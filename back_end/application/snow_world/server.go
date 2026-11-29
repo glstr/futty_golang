@@ -5,10 +5,10 @@ import (
 
 	"github.com/gin-contrib/cors"
 	"github.com/gin-gonic/gin"
-	"github.com/glstr/futty_golang/back_end/projects/datacollect/service/datacollect"
-	"github.com/glstr/futty_golang/back_end/projects/drama/service/drama"
-	"github.com/glstr/futty_golang/back_end/projects/storyjokes/service/storyjokes"
-	"github.com/glstr/futty_golang/back_end/projects/techinfo/service/techinfo"
+	"github.com/glstr/futty_golang/back_end/projects/data-display/service/datacollect"
+	"github.com/glstr/futty_golang/back_end/projects/drama_maker/service/drama"
+	"github.com/glstr/futty_golang/back_end/projects/drama_maker/service/storyjokes"
+	"github.com/glstr/futty_golang/back_end/projects/frontier-intel/service/techinfo"
 )
 
 func listenAddr() string {

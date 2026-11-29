@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/gin-gonic/gin"
-	"github.com/glstr/futty_golang/back_end/projects/baby/service/identity"
+	"github.com/glstr/futty_golang/back_end/projects/baby-journal/service/identity"
 	"github.com/glstr/futty_golang/back_end/projects/common/service/svcerr"
 )
 

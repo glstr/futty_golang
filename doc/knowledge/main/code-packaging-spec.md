@@ -1,15 +1,15 @@
 # 项目代码分包规范（约束说明）
 
-> 同步日期：2026-11-14。以仓库 `back_end/` 现状为准。Agent 落盘须同时遵守 Skill [backend-layering](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/backend-layering/SKILL.md)、[project-layout](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/project-layout/SKILL.md)。
+> 同步日期：2026-11-29。以仓库 `back_end/` 现状为准。Agent 落盘须同时遵守 Skill [backend-layering](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/backend-layering/SKILL.md)、[project-layout](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/project-layout/SKILL.md)。
 
-本文约束 **Golang 后端如何分包**：业务按 **application + projects** 组织；公共能力进 **infra**。
+本文约束 **Golang 后端如何分包**：业务按 **application + projects** 组织；公共能力进 **infra**。`projects/` 顶层与 `doc/rd/<分类>/` **同名对齐**。
 
 ## 1. 总原则
 
 1. Go 业务代码按两大类落盘：**application（应用）** 与 **projects（业务项目）**。
 2. **每一个独立的 HTTP/进程 Server** 对应 `application/` 下 **一个独立目录**。
-3. **每一个独立的业务功能**（作品墙入口或可独立演进的功能）对应 `projects/` 下 **一个独立目录**。
-4. 每个 `projects/<名>/` 内固定三层：**handler → service → repo**。
+3. **每一个 RD 分类**对应 `projects/` 下 **一个独立目录**（slug 与 `doc/rd/<分类>/` 一致）；分类内按领域再分子包。
+4. 每个 `projects/<分类>/` 内固定三层：**handler → service → repo**。
 5. 存储 client、工具、日志等横切包统一放 `infra/`，禁止再散落在 `back_end/` 顶层。
 
 **图 1：back_end 分包总览**
@@ -18,25 +18,38 @@
 flowchart TB
   subgraph apps [application]
     SW[snow_world]
-    CH[contenthub]
+    DW[drama_walker]
+    DO[drama_operations]
+    DM[drama_maker]
+    DS[drama_seller]
     IS[initschema]
   end
   subgraph projs [projects]
-    Baby[baby]
-    Pay[pay]
+    BJ[baby-journal]
+    Walker[drama_walker]
+    Ops[drama_operations]
+    Maker[drama_maker]
+    Seller[drama_seller]
+    AI[ai-workbench]
+    DD[data-display]
+    FI[frontier-intel]
+    WM[wechat-minigame]
     Common[common]
-    More["aicoding / skill / ..."]
   end
   subgraph infraBox [infra]
     DB[db / cache / rpc]
     Cross[utils / logger / context / global]
   end
-  SW --> Baby
-  SW --> Pay
+  SW --> BJ
+  SW --> AI
+  SW --> DD
+  SW --> FI
   SW --> Common
-  SW --> More
-  CH --> projects/contenthub
-  Baby --> DB
+  DW --> Walker
+  DO --> Ops
+  DM --> Maker
+  DS --> Seller
+  BJ --> DB
   Common --> Cross
 ```
 
@@ -47,7 +60,10 @@ flowchart TB
 | 目录 | 对应 Server / 用途 |
 |------|-------------------|
 | `application/snow_world/` | Snow World API（原 httpserver）：`:8882`，路由 `/snow/...` |
-| `application/contenthub/` | Content Hub / GlstrWorld API：独立进程，路由 `/content/...`、`/glstr/...` |
+| `application/drama_walker/` | 用户端：`:8883`，`/drama_walker/...` |
+| `application/drama_operations/` | 配置后台：`:8886`，`/ops/...` |
+| `application/drama_maker/` | 内容制作：`:8884`，drama/novel/imap/story_jokes |
+| `application/drama_seller/` | 分销空壳：`:8885`，仅 health |
 | `application/initschema/` | `snow init-mysql-schema` 等工具型应用组装 |
 
 典型内容：`server.go`、`router.go`、`controller/middleware/`、`controller/views/`。  
@@ -79,27 +95,24 @@ application/*/router → projects/*/handler → projects/*/service → projects/
                                                               ↘ infra/{db,cache,rpc,...}
 ```
 
-### 3.2 当前 project 一览（与作品墙对齐）
+### 3.2 当前 project 一览（与 `doc/rd/<分类>/` 对齐）
 
-**表 1：projects 与作品墙 / 域包**
+**表 1：projects 分类与主要领域包**
 
-| project | 作品墙 / 能力 | 主要领域包 |
-|---------|---------------|------------|
-| `baby` | 宝宝成长手账 | identity, record, growth, gift, explore, backup；service 另有 who |
-| `pay` | 商品与付费 | product |
-| `aicoding` | AI Coding 流程 | delivery |
-| `skill` | Skill 管理 | skill |
-| `codelayer` | 代码分层 | codelayer |
-| `formula` | 公式墙 | formula |
-| `imap` | 互动地图 | imap |
-| `novel` | 互动小说 | novel |
-| `datacollect` | 数据收集 | datacollect |
-| `techinfo` | 技术信息雷达 | techinfo |
-| `drama` | 短剧制作台 | drama |
-| `contenthub` | Content Hub | handler: catalog, glstrapi；service: contenthub, glstr |
-| `common` | 非作品墙共用 | media, video, material, chat, cmd, debug, router, abtest, …；svcerr 等 |
+| project（分类）       | 对应 RD 分类  | 主要领域包                                                                  |
+| ----------------- | --------- | ---------------------------------------------------------------------- |
+| `baby-journal`    | 宝宝手账      | identity, record, growth, gift, explore, backup；service 另有 who         |
+| `drama_walker`    | 内容分发用户端 | user, content, monetize, growth |
+| `drama_operations` | 配置后台 | product, ad, portrait, page |
+| `drama_maker`     | 内容制作      | drama, novel, imap, storyjokes                                         |
+| `drama_seller`    | 分销        | （占位）                                                                   |
+| `ai-workbench`    | AI 工作台    | delivery, skill, secondbrain                                           |
+| `data-display`    | 数据获取和展示   | datacollect, codelayer, material, abtest, filedisplay                  |
+| `frontier-intel`  | 前沿信息获取    | techinfo, intel                                                        |
+| `wechat-minigame` | 微信小游戏     | （按需建领域包）                                                               |
+| `common`          | 跨分类共享     | media, video, chat, cmd, debug, router, …；svcerr 等                     |
 
-对不上任何作品墙入口、又被多处复用的能力 → 放 `common`，不要新建模糊的「杂项」顶层包。
+跨分类复用 → 放 `common`；单分类内能力 → 放对应分类 project，不要再建旧式顶层包（baby/pay/aicoding 等已废弃）。
 
 ## 4. infra（基础设施）
 

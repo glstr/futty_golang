@@ -4,9 +4,9 @@ import (
 	"errors"
 	"net/http"
 
-	svcdatacollect "github.com/glstr/futty_golang/back_end/projects/datacollect/service/datacollect"
-	svcstoryjokes "github.com/glstr/futty_golang/back_end/projects/storyjokes/service/storyjokes"
-	svctechinfo "github.com/glstr/futty_golang/back_end/projects/techinfo/service/techinfo"
+	svcdatacollect "github.com/glstr/futty_golang/back_end/projects/data-display/service/datacollect"
+	svcstoryjokes "github.com/glstr/futty_golang/back_end/projects/drama_maker/service/storyjokes"
+	svctechinfo "github.com/glstr/futty_golang/back_end/projects/frontier-intel/service/techinfo"
 	"github.com/glstr/futty_golang/back_end/projects/common/service/svcerr"
 )
 

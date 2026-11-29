@@ -25,11 +25,12 @@ futty_golang/
 ├── go.work / go.work.sum / Dockerfile / README.md
 ├── front_end/                  # 前端项目
 │   ├── snow_world/             # 作品墙 React + Vite + TS
-│   └── content_hub/            # Content Hub 前端
+│   ├── drama_walker/           # 用户端
+│   └── drama_operations/       # 配置后台
 ├── ios_app/cotton_candy/
 ├── back_end/                   # 后端 Go module
 │   ├── main.go / actions/ conf/
-│   ├── application/            # 每独立 Server 一目录：snow_world / contenthub / initschema
+│   ├── application/            # 每独立 Server 一目录：snow_world / drama_walker / drama_operations / …
 │   ├── projects/               # 每独立业务一目录：*/{handler,service,repo}
 │   └── infra/                  # db cache rpc sqlkit models utils logger context global
 ├── scripts/ sql/ doc/ data/
@@ -128,7 +129,10 @@ scripts/
 ```
 application/
 ├── snow_world/              # Snow World API：server.go / router.go / controller/{middleware,views}
-├── contenthub/              # Content Hub API
+├── drama_walker/            # 用户端 API :8883
+├── drama_operations/        # 配置 API :8886
+├── drama_maker/             # 制作 API :8884
+├── drama_seller/            # 分销空壳 :8885
 └── initschema/              # schema 工具应用
 ```
 
@@ -144,9 +148,9 @@ projects/<project>/
 └── repo/<领域>/             # 抽象业务对象存储（可无）
 ```
 
-- 作品墙一入口一 project（baby/pay/…）；非墙上复用域 → `common`。
+- project 与 `doc/rd/<分类>/` 同名（baby-journal / drama_walker / drama_maker / drama_seller / …）；跨分类复用 → `common`。
 - handler 禁止 import repo / `infra/db`；须调 service。
-- 账号/手账/家庭/宝宝合在 `projects/baby/.../identity`。
+- 账号/手账/家庭/宝宝合在 `projects/baby-journal/.../identity`。
 
 ### 5.3 infra/ — 基础设施
 
@@ -217,17 +221,22 @@ doc/
 │   │   ├── project-overview.md
 │   │   ├── architecture-modules.md
 │   │   ├── code-packaging-spec.md
-│   │   └── directory-structure-spec.md   ← 本文件
-│   ├── domain/              # 各领域服务；子领域未规定的以 domain 为准
+│   │   ├── directory-structure-spec.md   ← 本文件
+│   │   └── ai-delivery.md                # Agent 交付：CLI 门禁真源
+│   ├── domain/              # 与 rd/projects 分类同名；子领域未规定的以 domain 为准
 │   │   ├── knowledge-domain-index.md
-│   │   └── <领域>/
-│   │       ├── knowledge-domain-<领域>-index.md  # 该领域唯一索引
-│   │       └── overview.md 等（总体设计/架构/规则/概念）
+│   │   └── <分类-slug|common>/
+│   │       ├── knowledge-domain-<分类>-index.md  # 该分类唯一索引
+│   │       └── overview.md 等（总体设计/架构/规则/概念；可含子主题 md）
 │   └── base/                # 接口、协议、存储等基础内容
 │       ├── knowledge-base-index.md
 │       ├── http-api.md / db-schema.md / storage-protocol.md / …
 │
-├── rd/RD<编号>-<名称>/      # 需求四件套（与 knowledge 同级，不占用三目录）
+├── rd/                      # 需求四件套（与 knowledge 同级，不占用三目录）
+│   ├── rd-index.md
+│   └── <分类-slug>/         # 业务分类层（见 §7.1）
+│       ├── <分类-slug>-index.md
+│       └── RD<编号>-<名称>/ # 单个需求四件套
 ├── template/                # 文档模板（与 knowledge 同级）
 └── .agent/                  # AI Agent 配置
     ├── agent-index.md
@@ -237,9 +246,26 @@ doc/
 
 详细规范见 `knowledge-builder` Skill。
 
-### 7.1 `doc/rd/` 四件套硬约束
+### 7.1 `doc/rd/` 分类层级 + 四件套硬约束
 
-每个 `doc/rd/RD<NNN>-<名称>/` **必须**包含：
+落盘路径：`doc/rd/<分类-slug>/RD<NNN>-<名称>/`。
+
+| 分类-slug | 中文分类 | 后端项目 |
+|-----------|----------|----------|
+| `baby-journal` | 宝宝手账 | `back_end/projects/baby-journal/` |
+| `drama_walker` | 内容分发用户端 | `back_end/projects/drama_walker/` |
+| `drama_operations` | 配置后台 | `back_end/projects/drama_operations/` |
+| `drama_maker` | 内容制作 | `back_end/projects/drama_maker/` |
+| `drama_seller` | 分销 | `back_end/projects/drama_seller/` |
+| `ai-workbench` | AI 工作台（Skill、AI 工作流、知识库） | `back_end/projects/ai-workbench/` |
+| `data-display` | 数据获取和展示 | `back_end/projects/data-display/` |
+| `frontier-intel` | 前沿信息获取 | `back_end/projects/frontier-intel/` |
+| `wechat-minigame` | 微信小游戏 | `back_end/projects/wechat-minigame/` |
+
+每个分类目录有 `<分类-slug>-index.md`；总索引为 `doc/rd/rd-index.md`。  
+**RD 序号按分类独立从 RD001 递增**（跨分类可同号）。跨分类共享代码仍放 `back_end/projects/common/`。
+
+每个 `RD<NNN>-<名称>/` **必须**包含：
 
 | 文件 | 约束摘要 |
 |------|----------|
@@ -250,6 +276,8 @@ doc/
 | `rd-RD<NNN>-<名称>-index.md` | 登记上述文档链接 |
 
 开新需求走 `rd-workflow`；缺件不算文档齐全。
+
+推进已有 RD 的七段门禁走 `delivery-workflow`；规则见 [ai-delivery.md](./ai-delivery.md)。单次 Agent 施工可写 `.scratch/<feature>/`，人确认后再并回本目录。仓库根 `GLOSSARY.md`、`docs/adr/`、`docs/agents/` 为 Matt/pstack 约定，不替代 `doc/rd/`。
 
 ## 8. 历史遗留目录（后续清理建议）
 
@@ -277,6 +305,7 @@ doc/
 ├─ Shell / Python / Node 项目脚本  → scripts/
 ├─ SQL 语句 / schema dump          → sql/
 ├─ 需求文档 / 知识 / 模板 / Skill  → doc/
+├─ Agent 单次施工票 / spec         → .scratch/<feature>/（非正式 RD）
 ├─ 运行时数据 / 媒体 / 备份 / 模型 → data/
 │
 ├─ 独立 Server 启停 / 路由 / 中间件 / views → back_end/application/<server>/
@@ -297,6 +326,8 @@ doc/
 
 | 日期 | 更新人 | 更新内容 |
 |------|-------|---------|
+| 2026-11-29 | AI | 链到 ai-delivery.md；§7.1 / §9 补充 Scratch vs RD |
+| 2026-11-29 | AI | §7.1：rd 增加分类层级 `doc/rd/<分类-slug>/RD…/` |
 | 2026-11-14 | AI | §7.1：rd 目录强制四件套（requirement / tech-design / progress / test-cases）+ 索引 |
 | 2026-11-14 | AI | 对齐 application/projects/infra；新增 code-packaging-spec；handler=流程编排、service=业务逻辑、repo=对象存储 |
 | 2026-10-03 | AI | repo 下三分 db/cache/rpc：存储进 db，缓存进 cache，其余进 rpc |

@@ -37,7 +37,7 @@ description: "本项目根目录落盘规范：front_end/ios_app/back_end/script
 
 ### 3.1 现有落点（保持，不要平行再造一套）
 
-- 前端：`front_end/snow_world/`
+- 前端：`front_end/snow_world/`、`front_end/drama_walker/`、`front_end/drama_operations/`
 - iOS：`ios_app/cotton_candy/`
 - 后端入口：`back_end/main.go`；HTTP：`back_end/application/snow_world/`（内部再走 `backend-layering`）
 - 启动脚本：`scripts/start_all.sh`

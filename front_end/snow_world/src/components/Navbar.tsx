@@ -29,11 +29,6 @@ function Navbar() {
             </Link>
           </li>
           <li className="navbar-item">
-            <Link to="/ads" className={location.pathname === '/ads' ? 'navbar-link active' : 'navbar-link'}>
-              广告
-            </Link>
-          </li>
-          <li className="navbar-item">
             <Link to="/ab" className={location.pathname === '/ab' ? 'navbar-link active' : 'navbar-link'}>
               实验
             </Link>
@@ -44,16 +39,6 @@ function Navbar() {
               className={location.pathname === '/data-display' ? 'navbar-link active' : 'navbar-link'}
             >
               数据台
-            </Link>
-          </li>
-          <li className="navbar-item">
-            <Link to="/recommend" className={location.pathname.startsWith('/recommend') ? 'navbar-link active' : 'navbar-link'}>
-              推荐
-            </Link>
-          </li>
-          <li className="navbar-item">
-            <Link to="/portrait" className={location.pathname.startsWith('/portrait') ? 'navbar-link active' : 'navbar-link'}>
-              画像
             </Link>
           </li>
           {import.meta.env.VITE_ENABLE_BABY !== 'false' && (

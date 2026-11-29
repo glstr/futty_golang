@@ -358,6 +358,26 @@
   }
 }
 
+.wall-hub-back {
+  margin: 0 0 1rem 0;
+  font-size: clamp(0.9rem, 2vw, 1rem);
+}
+
+.wall-hub-back a {
+  color: #646cff;
+  text-decoration: none;
+}
+
+.wall-hub-back a:hover {
+  text-decoration: underline;
+}
+
+@media (prefers-color-scheme: light) {
+  .wall-hub-back a {
+    color: #747bff;
+  }
+}
+
 @media (max-width: 640px) {
   .baby-entry-card {
     flex-direction: column;

@@ -34,9 +34,24 @@ func main() {
 				Action: actions.ActionInitMysqlSchema,
 			},
 			{
-				Name:   "contenthub",
-				Usage:  "start Content Hub API (video/novel catalog, :8883)",
-				Action: actions.ActionContentHub,
+				Name:   "drama_walker",
+				Usage:  "start drama_walker user API (:8883)",
+				Action: actions.ActionDramaWalker,
+			},
+			{
+				Name:   "drama_operations",
+				Usage:  "start drama_operations config API (:8886)",
+				Action: actions.ActionDramaOperations,
+			},
+			{
+				Name:   "drama_maker",
+				Usage:  "start drama_maker API (drama/novel/imap/story_jokes, :8884)",
+				Action: actions.ActionDramaMaker,
+			},
+			{
+				Name:   "drama_seller",
+				Usage:  "start drama_seller API (placeholder, :8885)",
+				Action: actions.ActionDramaSeller,
 			},
 		},
 	}

@@ -1,0 +1,25 @@
+.pt-page { max-width: 880px; margin: 0 auto; padding: 16px 16px 48px; color: #2c2420; }
+.pt-page h1 { font-size: 22px; margin: 8px 0; }
+.pt-nav, .pt-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.pt-nav a, .pt-actions button, .pt-card button {
+  border: 1px solid #d9cfc6; background: #fff; border-radius: 999px; padding: 6px 12px;
+  cursor: pointer; color: inherit; text-decoration: none; font-size: 14px;
+}
+.pt-nav a.active { background: #2c2420; color: #fff; border-color: #2c2420; }
+.pt-card { border: 1px solid #eadfd6; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; background: #fffdfb; }
+.pt-card h2 { font-size: 18px; margin: 0 0 6px; }
+.pt-meta { color: #7a6a60; font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; }
+.pt-tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.pt-tags span { background: #f3ebe4; border-radius: 999px; padding: 4px 10px; font-size: 13px; }
+.pt-error { color: #9b2c2c; }
+.pt-note { color: #8a5a2b; font-size: 14px; }
+.pt-form { display: grid; gap: 8px; margin: 12px 0; }
+.pt-form input, .pt-form select { padding: 8px; border: 1px solid #d9cfc6; border-radius: 8px; }
+.pt-row { display: flex; gap: 8px; flex-wrap: wrap; }
+.pt-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.pt-table th, .pt-table td { border-bottom: 1px solid #eadfd6; text-align: left; padding: 8px 4px; }
+.pt-table a { color: inherit; }
+@media (max-width: 640px) {
+  .pt-page { padding: 12px 12px 40px; }
+  .pt-table { display: block; overflow-x: auto; }
+}

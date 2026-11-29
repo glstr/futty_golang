@@ -7,23 +7,36 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 BIN_DIR="$PROJECT_ROOT/bin"
 LOG_DIR="$PROJECT_ROOT/log"
 FRONTEND_DIR="$PROJECT_ROOT/front_end/snow_world"
-CONTENTHUB_FE_DIR="$PROJECT_ROOT/front_end/content_hub"
+DRAMA_WALKER_FE_DIR="$PROJECT_ROOT/front_end/drama_walker"
+DRAMA_OPS_FE_DIR="$PROJECT_ROOT/front_end/drama_operations"
 BACKEND_LOG="$LOG_DIR/snow_backend.log"
 FRONTEND_LOG="$LOG_DIR/snow_frontend.log"
-CONTENTHUB_BE_LOG="$LOG_DIR/contenthub_backend.log"
-CONTENTHUB_FE_LOG="$LOG_DIR/contenthub_frontend.log"
+DRAMA_WALKER_BE_LOG="$LOG_DIR/drama_walker_backend.log"
+DRAMA_MAKER_BE_LOG="$LOG_DIR/drama_maker_backend.log"
+DRAMA_SELLER_BE_LOG="$LOG_DIR/drama_seller_backend.log"
+DRAMA_WALKER_FE_LOG="$LOG_DIR/drama_walker_frontend.log"
+DRAMA_OPS_FE_LOG="$LOG_DIR/drama_operations_frontend.log"
+DRAMA_OPS_BE_LOG="$LOG_DIR/drama_operations_backend.log"
 BACKEND_PID_FILE="$LOG_DIR/snow_backend.pid"
 FRONTEND_PID_FILE="$LOG_DIR/snow_frontend.pid"
-CONTENTHUB_BE_PID_FILE="$LOG_DIR/contenthub_backend.pid"
-CONTENTHUB_FE_PID_FILE="$LOG_DIR/contenthub_frontend.pid"
+DRAMA_WALKER_BE_PID_FILE="$LOG_DIR/drama_walker_backend.pid"
+DRAMA_MAKER_BE_PID_FILE="$LOG_DIR/drama_maker_backend.pid"
+DRAMA_SELLER_BE_PID_FILE="$LOG_DIR/drama_seller_backend.pid"
+DRAMA_WALKER_FE_PID_FILE="$LOG_DIR/drama_walker_frontend.pid"
+DRAMA_OPS_FE_PID_FILE="$LOG_DIR/drama_operations_frontend.pid"
+DRAMA_OPS_BE_PID_FILE="$LOG_DIR/drama_operations_backend.pid"
 
 BACKEND_PORT=8882
 BACKEND_HOST=0.0.0.0
 PPROF_PORT=8764
 FRONTEND_PORT=5173
 FRONTEND_HOST=0.0.0.0
-CONTENTHUB_BE_PORT=8883
-CONTENTHUB_FE_PORT=5174
+DRAMA_WALKER_BE_PORT=8883
+DRAMA_MAKER_BE_PORT=8884
+DRAMA_SELLER_BE_PORT=8885
+DRAMA_WALKER_FE_PORT=5174
+DRAMA_OPS_FE_PORT=5175
+DRAMA_OPS_BE_PORT=8886
 # 健康检查走 IPv4 回环，避免 macOS 上 localhost 解析到 ::1 而 0.0.0.0 只监听 IPv4
 HEALTH_HOST=127.0.0.1
 
@@ -206,15 +219,15 @@ print(pid)
 PY
 }
 
-health_check_contenthub_be() {
+health_check_drama_walker_be() {
     local max_attempts=15
     local attempt=1
-    log_info "等待 Content Hub API 就绪 (端口 $CONTENTHUB_BE_PORT)..."
+    log_info "等待 drama_walker API 就绪 (端口 $DRAMA_WALKER_BE_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$CONTENTHUB_BE_PORT/content/health" 2>/dev/null || echo "000")
+        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_WALKER_BE_PORT/drama_walker/health" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
-            log_success "Content Hub API 就绪 (HTTP=$code)"
+            log_success "drama_walker API 就绪 (HTTP=$code)"
             return 0
         fi
         printf "  尝试 %d/%d...\r" $attempt $max_attempts
@@ -222,19 +235,19 @@ health_check_contenthub_be() {
         attempt=$((attempt + 1))
     done
     echo ""
-    log_warn "Content Hub API 健康检查超时"
+    log_warn "drama_walker API 健康检查超时"
     return 1
 }
 
-health_check_contenthub_fe() {
+health_check_drama_walker_fe() {
     local max_attempts=20
     local attempt=1
-    log_info "等待 Content Hub 前端就绪 (端口 $CONTENTHUB_FE_PORT)..."
+    log_info "等待 drama_walker 前端就绪 (端口 $DRAMA_WALKER_FE_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$CONTENTHUB_FE_PORT/" 2>/dev/null || echo "000")
+        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_WALKER_FE_PORT/" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
-            log_success "Content Hub 前端就绪 (http://${FRONTEND_HOST}:$CONTENTHUB_FE_PORT)"
+            log_success "drama_walker 前端就绪 (http://${FRONTEND_HOST}:$DRAMA_WALKER_FE_PORT)"
             return 0
         fi
         printf "  尝试 %d/%d...\r" $attempt $max_attempts
@@ -242,7 +255,48 @@ health_check_contenthub_fe() {
         attempt=$((attempt + 1))
     done
     echo ""
-    log_warn "Content Hub 前端健康检查超时，Vite 可能仍在编译中"
+    log_warn "drama_walker 前端健康检查超时，Vite 可能仍在编译中"
+    return 1
+}
+
+
+health_check_drama_operations_be() {
+    local max_attempts=15
+    local attempt=1
+    log_info "等待 drama_operations API 就绪 (端口 $DRAMA_OPS_BE_PORT)..."
+    while [ $attempt -le $max_attempts ]; do
+        local code
+        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_OPS_BE_PORT/health" 2>/dev/null || echo "000")
+        if [ "$code" = "200" ]; then
+            log_success "drama_operations API 就绪 (HTTP=$code)"
+            return 0
+        fi
+        printf "  尝试 %d/%d...\r" $attempt $max_attempts
+        sleep 1
+        attempt=$((attempt + 1))
+    done
+    echo ""
+    log_warn "drama_operations API 健康检查超时"
+    return 1
+}
+
+health_check_drama_operations_fe() {
+    local max_attempts=20
+    local attempt=1
+    log_info "等待 drama_operations 前端就绪 (端口 $DRAMA_OPS_FE_PORT)..."
+    while [ $attempt -le $max_attempts ]; do
+        local code
+        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_OPS_FE_PORT/" 2>/dev/null || echo "000")
+        if [ "$code" = "200" ]; then
+            log_success "drama_operations 前端就绪 (http://${FRONTEND_HOST}:$DRAMA_OPS_FE_PORT)"
+            return 0
+        fi
+        printf "  尝试 %d/%d...\r" $attempt $max_attempts
+        sleep 1
+        attempt=$((attempt + 1))
+    done
+    echo ""
+    log_warn "drama_operations 前端健康检查超时，Vite 可能仍在编译中"
     return 1
 }
 
@@ -329,72 +383,182 @@ start_frontend() {
     health_check_frontend
 }
 
-start_contenthub_backend() {
+start_drama_walker_backend() {
     local rebuild_flag=$1
-    log_info "========== 启动 Content Hub API =========="
+    log_info "========== 启动 drama_walker API =========="
 
-    if check_port $CONTENTHUB_BE_PORT; then
+    if check_port $DRAMA_WALKER_BE_PORT; then
         local existing_pid
-        existing_pid=$(get_pid_by_port $CONTENTHUB_BE_PORT)
-        log_warn "Content Hub API 已在运行 (PID=$existing_pid, 端口 $CONTENTHUB_BE_PORT)"
+        existing_pid=$(get_pid_by_port $DRAMA_WALKER_BE_PORT)
+        log_warn "drama_walker API 已在运行 (PID=$existing_pid, 端口 $DRAMA_WALKER_BE_PORT)"
         if [ "$2" = "--restart" ]; then
             log_info "--restart 参数，先停止现有进程..."
-            stop_contenthub_backend
+            stop_drama_walker_backend
         else
-            health_check_contenthub_be
+            health_check_drama_walker_be
             return 0
         fi
     fi
 
     ensure_backend_binary "$rebuild_flag"
 
-    log_info "启动 contenthub，监听 ${BACKEND_HOST}:${CONTENTHUB_BE_PORT}..."
+    log_info "启动 drama_walker，监听 ${BACKEND_HOST}:${DRAMA_WALKER_BE_PORT}..."
     cd "$PROJECT_ROOT"
     export PROJECT_ROOT
-    export CONTENTHUB_LISTEN_ADDR="${BACKEND_HOST}:${CONTENTHUB_BE_PORT}"
-    export SNOW_CMD=contenthub
-    export SNOW_LOG="$CONTENTHUB_BE_LOG"
-    export SNOW_PORT="$CONTENTHUB_BE_PORT"
+    export DRAMA_WALKER_LISTEN_ADDR="${BACKEND_HOST}:${DRAMA_WALKER_BE_PORT}"
+    export SNOW_CMD=drama_walker
+    export SNOW_LOG="$DRAMA_WALKER_BE_LOG"
+    export SNOW_PORT="$DRAMA_WALKER_BE_PORT"
     local ch_pid
     ch_pid=$(daemonize_snow_cmd)
-    save_pid "$CONTENTHUB_BE_PID_FILE" "$ch_pid"
-    log_info "Content Hub API 已启动 (PID=$ch_pid, detached)"
-    log_info "Content Hub 日志: $CONTENTHUB_BE_LOG"
+    save_pid "$DRAMA_WALKER_BE_PID_FILE" "$ch_pid"
+    log_info "drama_walker API 已启动 (PID=$ch_pid, detached)"
+    log_info "drama_walker 日志: $DRAMA_WALKER_BE_LOG"
 
-    health_check_contenthub_be
+    health_check_drama_walker_be
 }
 
-start_contenthub_frontend() {
-    log_info "========== 启动 Content Hub 前端 (Vite) =========="
+health_check_drama_maker_be() {
+    local max_attempts=15
+    local attempt=1
+    log_info "等待 drama_maker API 就绪 (端口 $DRAMA_MAKER_BE_PORT)..."
+    while [ $attempt -le $max_attempts ]; do
+        local code
+        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_MAKER_BE_PORT/health" 2>/dev/null || echo "000")
+        if [ "$code" = "200" ]; then
+            log_success "drama_maker API 就绪 (HTTP=$code)"
+            return 0
+        fi
+        printf "  尝试 %d/%d...\r" $attempt $max_attempts
+        sleep 1
+        attempt=$((attempt + 1))
+    done
+    echo ""
+    log_warn "drama_maker API 健康检查超时"
+    return 1
+}
 
-    if check_port $CONTENTHUB_FE_PORT; then
+health_check_drama_seller_be() {
+    local max_attempts=15
+    local attempt=1
+    log_info "等待 drama_seller API 就绪 (端口 $DRAMA_SELLER_BE_PORT)..."
+    while [ $attempt -le $max_attempts ]; do
+        local code
+        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_SELLER_BE_PORT/health" 2>/dev/null || echo "000")
+        if [ "$code" = "200" ]; then
+            log_success "drama_seller API 就绪 (HTTP=$code)"
+            return 0
+        fi
+        printf "  尝试 %d/%d...\r" $attempt $max_attempts
+        sleep 1
+        attempt=$((attempt + 1))
+    done
+    echo ""
+    log_warn "drama_seller API 健康检查超时"
+    return 1
+}
+
+start_drama_maker_backend() {
+    local rebuild_flag=$1
+    log_info "========== 启动 drama_maker API =========="
+
+    if check_port $DRAMA_MAKER_BE_PORT; then
         local existing_pid
-        existing_pid=$(get_pid_by_port $CONTENTHUB_FE_PORT)
-        log_warn "Content Hub 前端已在运行 (PID=$existing_pid, 端口 $CONTENTHUB_FE_PORT)"
-        if [ "$1" = "--restart" ]; then
+        existing_pid=$(get_pid_by_port $DRAMA_MAKER_BE_PORT)
+        log_warn "drama_maker API 已在运行 (PID=$existing_pid, 端口 $DRAMA_MAKER_BE_PORT)"
+        if [ "$2" = "--restart" ]; then
             log_info "--restart 参数，先停止现有进程..."
-            stop_contenthub_frontend
+            stop_drama_maker_backend
         else
-            health_check_contenthub_fe
+            health_check_drama_maker_be
             return 0
         fi
     fi
 
-    if [ ! -d "$CONTENTHUB_FE_DIR/node_modules" ]; then
-        log_warn "未检测到 content_hub/node_modules，先执行 npm install..."
-        cd "$CONTENTHUB_FE_DIR"
+    ensure_backend_binary "$rebuild_flag"
+
+    log_info "启动 drama_maker，监听 ${BACKEND_HOST}:${DRAMA_MAKER_BE_PORT}..."
+    cd "$PROJECT_ROOT"
+    export PROJECT_ROOT
+    export DRAMA_MAKER_LISTEN_ADDR="${BACKEND_HOST}:${DRAMA_MAKER_BE_PORT}"
+    export SNOW_CMD=drama_maker
+    export SNOW_LOG="$DRAMA_MAKER_BE_LOG"
+    export SNOW_PORT="$DRAMA_MAKER_BE_PORT"
+    local ch_pid
+    ch_pid=$(daemonize_snow_cmd)
+    save_pid "$DRAMA_MAKER_BE_PID_FILE" "$ch_pid"
+    log_info "drama_maker API 已启动 (PID=$ch_pid, detached)"
+    log_info "drama_maker 日志: $DRAMA_MAKER_BE_LOG"
+
+    health_check_drama_maker_be
+}
+
+start_drama_seller_backend() {
+    local rebuild_flag=$1
+    log_info "========== 启动 drama_seller API =========="
+
+    if check_port $DRAMA_SELLER_BE_PORT; then
+        local existing_pid
+        existing_pid=$(get_pid_by_port $DRAMA_SELLER_BE_PORT)
+        log_warn "drama_seller API 已在运行 (PID=$existing_pid, 端口 $DRAMA_SELLER_BE_PORT)"
+        if [ "$2" = "--restart" ]; then
+            log_info "--restart 参数，先停止现有进程..."
+            stop_drama_seller_backend
+        else
+            health_check_drama_seller_be
+            return 0
+        fi
+    fi
+
+    ensure_backend_binary "$rebuild_flag"
+
+    log_info "启动 drama_seller，监听 ${BACKEND_HOST}:${DRAMA_SELLER_BE_PORT}..."
+    cd "$PROJECT_ROOT"
+    export PROJECT_ROOT
+    export DRAMA_SELLER_LISTEN_ADDR="${BACKEND_HOST}:${DRAMA_SELLER_BE_PORT}"
+    export SNOW_CMD=drama_seller
+    export SNOW_LOG="$DRAMA_SELLER_BE_LOG"
+    export SNOW_PORT="$DRAMA_SELLER_BE_PORT"
+    local ch_pid
+    ch_pid=$(daemonize_snow_cmd)
+    save_pid "$DRAMA_SELLER_BE_PID_FILE" "$ch_pid"
+    log_info "drama_seller API 已启动 (PID=$ch_pid, detached)"
+    log_info "drama_seller 日志: $DRAMA_SELLER_BE_LOG"
+
+    health_check_drama_seller_be
+}
+
+start_drama_walker_frontend() {
+    log_info "========== 启动 drama_walker 前端 (Vite) =========="
+
+    if check_port $DRAMA_WALKER_FE_PORT; then
+        local existing_pid
+        existing_pid=$(get_pid_by_port $DRAMA_WALKER_FE_PORT)
+        log_warn "drama_walker 前端已在运行 (PID=$existing_pid, 端口 $DRAMA_WALKER_FE_PORT)"
+        if [ "$1" = "--restart" ]; then
+            log_info "--restart 参数，先停止现有进程..."
+            stop_drama_walker_frontend
+        else
+            health_check_drama_walker_fe
+            return 0
+        fi
+    fi
+
+    if [ ! -d "$DRAMA_WALKER_FE_DIR/node_modules" ]; then
+        log_warn "未检测到 drama_walker/node_modules，先执行 npm install..."
+        cd "$DRAMA_WALKER_FE_DIR"
         npm install
     fi
 
-    log_info "启动 Content Hub Vite，监听 ${FRONTEND_HOST}:${CONTENTHUB_FE_PORT}..."
-    cd "$CONTENTHUB_FE_DIR"
-    nohup npm run dev -- --host "$FRONTEND_HOST" --port "$CONTENTHUB_FE_PORT" --strictPort >"$CONTENTHUB_FE_LOG" 2>&1 &
+    log_info "启动 drama_walker Vite，监听 ${FRONTEND_HOST}:${DRAMA_WALKER_FE_PORT}..."
+    cd "$DRAMA_WALKER_FE_DIR"
+    nohup npm run dev -- --host "$FRONTEND_HOST" --port "$DRAMA_WALKER_FE_PORT" --strictPort >"$DRAMA_WALKER_FE_LOG" 2>&1 &
     local fe_pid=$!
-    save_pid "$CONTENTHUB_FE_PID_FILE" "$fe_pid"
-    log_info "Content Hub 前端已启动 (PID=$fe_pid)"
-    log_info "Content Hub 前端日志: $CONTENTHUB_FE_LOG"
+    save_pid "$DRAMA_WALKER_FE_PID_FILE" "$fe_pid"
+    log_info "drama_walker 前端已启动 (PID=$fe_pid)"
+    log_info "drama_walker 前端日志: $DRAMA_WALKER_FE_LOG"
 
-    health_check_contenthub_fe
+    health_check_drama_walker_fe
 }
 
 stop_backend() {
@@ -425,34 +589,147 @@ stop_frontend() {
     rm -f "$FRONTEND_PID_FILE"
 }
 
-stop_contenthub_backend() {
-    log_info "停止 Content Hub API..."
+stop_drama_walker_backend() {
+    log_info "停止 drama_walker API..."
     local pid
-    pid=$(read_pid "$CONTENTHUB_BE_PID_FILE")
+    pid=$(read_pid "$DRAMA_WALKER_BE_PID_FILE")
     if [ -z "$pid" ]; then
-        pid=$(get_pid_by_port $CONTENTHUB_BE_PORT)
+        pid=$(get_pid_by_port $DRAMA_WALKER_BE_PORT)
     fi
-    kill_pid "$pid" "Content Hub API"
-    rm -f "$CONTENTHUB_BE_PID_FILE"
+    kill_pid "$pid" "drama_walker API"
+    rm -f "$DRAMA_WALKER_BE_PID_FILE"
 }
 
-stop_contenthub_frontend() {
-    log_info "停止 Content Hub 前端..."
+stop_drama_maker_backend() {
+    log_info "停止 drama_maker API..."
     local pid
-    pid=$(read_pid "$CONTENTHUB_FE_PID_FILE")
+    pid=$(read_pid "$DRAMA_MAKER_BE_PID_FILE")
     if [ -z "$pid" ]; then
-        pid=$(get_pid_by_port $CONTENTHUB_FE_PORT)
+        pid=$(get_pid_by_port $DRAMA_MAKER_BE_PORT)
     fi
-    kill_pid "$pid" "Content Hub 前端"
-    rm -f "$CONTENTHUB_FE_PID_FILE"
+    kill_pid "$pid" "drama_maker API"
+    rm -f "$DRAMA_MAKER_BE_PID_FILE"
+}
+
+stop_drama_seller_backend() {
+    log_info "停止 drama_seller API..."
+    local pid
+    pid=$(read_pid "$DRAMA_SELLER_BE_PID_FILE")
+    if [ -z "$pid" ]; then
+        pid=$(get_pid_by_port $DRAMA_SELLER_BE_PORT)
+    fi
+    kill_pid "$pid" "drama_seller API"
+    rm -f "$DRAMA_SELLER_BE_PID_FILE"
+}
+
+stop_drama_walker_frontend() {
+    log_info "停止 drama_walker 前端..."
+    local pid
+    pid=$(read_pid "$DRAMA_WALKER_FE_PID_FILE")
+    if [ -z "$pid" ]; then
+        pid=$(get_pid_by_port $DRAMA_WALKER_FE_PORT)
+    fi
+    kill_pid "$pid" "drama_walker 前端"
+    rm -f "$DRAMA_WALKER_FE_PID_FILE"
+}
+
+
+start_drama_operations_backend() {
+    local rebuild_flag=$1
+    log_info "========== 启动 drama_operations API =========="
+
+    if check_port $DRAMA_OPS_BE_PORT; then
+        local existing_pid
+        existing_pid=$(get_pid_by_port $DRAMA_OPS_BE_PORT)
+        log_warn "drama_operations API 已在运行 (PID=$existing_pid, 端口 $DRAMA_OPS_BE_PORT)"
+        if [ "$2" = "--restart" ]; then
+            log_info "--restart 参数，先停止现有进程..."
+            stop_drama_operations_backend
+        else
+            health_check_drama_operations_be
+            return 0
+        fi
+    fi
+
+    ensure_backend_binary "$rebuild_flag"
+
+    log_info "启动 drama_operations，监听 ${BACKEND_HOST}:${DRAMA_OPS_BE_PORT}..."
+    cd "$PROJECT_ROOT"
+    export PROJECT_ROOT
+    export DRAMA_OPERATIONS_LISTEN_ADDR="${BACKEND_HOST}:${DRAMA_OPS_BE_PORT}"
+    export SNOW_CMD=drama_operations
+    export SNOW_LOG="$DRAMA_OPS_BE_LOG"
+    export SNOW_PORT="$DRAMA_OPS_BE_PORT"
+    local ch_pid
+    ch_pid=$(daemonize_snow_cmd)
+    save_pid "$DRAMA_OPS_BE_PID_FILE" "$ch_pid"
+    log_info "drama_operations API 已启动 (PID=$ch_pid, detached)"
+    log_info "drama_operations 日志: $DRAMA_OPS_BE_LOG"
+
+    health_check_drama_operations_be
+}
+
+start_drama_operations_frontend() {
+    local restart_flag=$2
+    log_info "========== 启动 drama_operations 前端 (Vite) =========="
+    if check_port $DRAMA_OPS_FE_PORT; then
+        local existing_pid
+        existing_pid=$(get_pid_by_port $DRAMA_OPS_FE_PORT)
+        log_warn "drama_operations 前端已在运行 (PID=$existing_pid, 端口 $DRAMA_OPS_FE_PORT)"
+        if [ "$1" = "--restart" ] || [ "$restart_flag" = "--restart" ]; then
+            stop_drama_operations_frontend
+        else
+            health_check_drama_operations_fe
+            return 0
+        fi
+    fi
+    if [ ! -d "$DRAMA_OPS_FE_DIR/node_modules" ]; then
+        log_warn "未检测到 drama_operations/node_modules，先执行 npm install..."
+        cd "$DRAMA_OPS_FE_DIR"
+        npm install
+    fi
+    log_info "启动 drama_operations Vite，监听 ${FRONTEND_HOST}:${DRAMA_OPS_FE_PORT}..."
+    cd "$DRAMA_OPS_FE_DIR"
+    nohup npm run dev -- --host "$FRONTEND_HOST" --port "$DRAMA_OPS_FE_PORT" --strictPort >"$DRAMA_OPS_FE_LOG" 2>&1 &
+    local fe_pid=$!
+    save_pid "$DRAMA_OPS_FE_PID_FILE" "$fe_pid"
+    log_info "drama_operations 前端已启动 (PID=$fe_pid)"
+    health_check_drama_operations_fe
+}
+
+
+stop_drama_operations_backend() {
+    log_info "停止 drama_operations API..."
+    local pid
+    pid=$(read_pid "$DRAMA_OPS_BE_PID_FILE")
+    if [ -z "$pid" ]; then
+        pid=$(get_pid_by_port $DRAMA_OPS_BE_PORT)
+    fi
+    kill_pid "$pid" "drama_operations API"
+    rm -f "$DRAMA_OPS_BE_PID_FILE"
+}
+
+stop_drama_operations_frontend() {
+    log_info "停止 drama_operations 前端..."
+    local pid
+    pid=$(read_pid "$DRAMA_OPS_FE_PID_FILE")
+    if [ -z "$pid" ]; then
+        pid=$(get_pid_by_port $DRAMA_OPS_FE_PORT)
+    fi
+    kill_pid "$pid" "drama_operations 前端"
+    rm -f "$DRAMA_OPS_FE_PID_FILE"
 }
 
 stop_all() {
     log_info "========== 停止所有服务 =========="
     stop_backend
     stop_frontend
-    stop_contenthub_backend
-    stop_contenthub_frontend
+    stop_drama_walker_backend
+    stop_drama_maker_backend
+    stop_drama_seller_backend
+    stop_drama_operations_backend
+    stop_drama_walker_frontend
+    stop_drama_operations_frontend
     log_success "所有服务已停止"
 }
 
@@ -486,28 +763,62 @@ status_all() {
         printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "前端 Vite" "$FRONTEND_PORT" "已停止" ""
     fi
 
-    if check_port $CONTENTHUB_BE_PORT; then
+    if check_port $DRAMA_WALKER_BE_PORT; then
         local pid
-        pid=$(get_pid_by_port $CONTENTHUB_BE_PORT)
-        printf "%-15s %-10s ${GREEN}%-10s${NC} %-50s\n" "ContentHub API" "$CONTENTHUB_BE_PORT" "运行中" "PID=$pid"
+        pid=$(get_pid_by_port $DRAMA_WALKER_BE_PORT)
+        printf "%-15s %-10s ${GREEN}%-10s${NC} %-50s\n" "drama_walker" "$DRAMA_WALKER_BE_PORT" "运行中" "PID=$pid"
     else
-        printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "ContentHub API" "$CONTENTHUB_BE_PORT" "已停止" ""
+        printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "drama_walker" "$DRAMA_WALKER_BE_PORT" "已停止" ""
     fi
 
-    if check_port $CONTENTHUB_FE_PORT; then
+    if check_port $DRAMA_MAKER_BE_PORT; then
         local pid
-        pid=$(get_pid_by_port $CONTENTHUB_FE_PORT)
-        printf "%-15s %-10s ${GREEN}%-10s${NC} %-50s\n" "ContentHub FE" "$CONTENTHUB_FE_PORT" "运行中" "PID=$pid"
+        pid=$(get_pid_by_port $DRAMA_MAKER_BE_PORT)
+        printf "%-15s %-10s ${GREEN}%-10s${NC} %-50s\n" "drama_maker" "$DRAMA_MAKER_BE_PORT" "运行中" "PID=$pid"
     else
-        printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "ContentHub FE" "$CONTENTHUB_FE_PORT" "已停止" ""
+        printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "drama_maker" "$DRAMA_MAKER_BE_PORT" "已停止" ""
+    fi
+
+    if check_port $DRAMA_SELLER_BE_PORT; then
+        local pid
+        pid=$(get_pid_by_port $DRAMA_SELLER_BE_PORT)
+        printf "%-15s %-10s ${GREEN}%-10s${NC} %-50s\n" "drama_seller" "$DRAMA_SELLER_BE_PORT" "运行中" "PID=$pid"
+    else
+        printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "drama_seller" "$DRAMA_SELLER_BE_PORT" "已停止" ""
+    fi
+
+    if check_port $DRAMA_OPS_BE_PORT; then
+        local pid
+        pid=$(get_pid_by_port $DRAMA_OPS_BE_PORT)
+        printf "%-15s %-10s ${GREEN}%-10s${NC} %-50s\n" "drama_ops API" "$DRAMA_OPS_BE_PORT" "运行中" "PID=$pid"
+    else
+        printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "drama_ops API" "$DRAMA_OPS_BE_PORT" "已停止" ""
+    fi
+
+    if check_port $DRAMA_WALKER_FE_PORT; then
+        local pid
+        pid=$(get_pid_by_port $DRAMA_WALKER_FE_PORT)
+        printf "%-15s %-10s ${GREEN}%-10s${NC} %-50s\n" "Walker FE" "$DRAMA_WALKER_FE_PORT" "运行中" "PID=$pid"
+    else
+        printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "Walker FE" "$DRAMA_WALKER_FE_PORT" "已停止" ""
+    fi
+
+    if check_port $DRAMA_OPS_FE_PORT; then
+        local pid
+        pid=$(get_pid_by_port $DRAMA_OPS_FE_PORT)
+        printf "%-15s %-10s ${GREEN}%-10s${NC} %-50s\n" "Ops FE" "$DRAMA_OPS_FE_PORT" "运行中" "PID=$pid"
+    else
+        printf "%-15s %-10s ${RED}%-10s${NC} %-50s\n" "Ops FE" "$DRAMA_OPS_FE_PORT" "已停止" ""
     fi
 
     echo ""
     echo "日志文件:"
     echo "  后端: $BACKEND_LOG"
     echo "  前端: $FRONTEND_LOG"
-    echo "  Content Hub API: $CONTENTHUB_BE_LOG"
-    echo "  Content Hub 前端: $CONTENTHUB_FE_LOG"
+    echo "  drama_walker API: $DRAMA_WALKER_BE_LOG"
+    echo "  drama_maker API: $DRAMA_MAKER_BE_LOG"
+    echo "  drama_seller API: $DRAMA_SELLER_BE_LOG"
+    echo "  drama_walker 前端: $DRAMA_WALKER_FE_LOG"
     echo ""
     local lan_ip
     lan_ip=$(detect_lan_ip)
@@ -515,16 +826,20 @@ status_all() {
     echo "快速访问:"
     echo "  前端首页: http://${FRONTEND_HOST}:$FRONTEND_PORT/"
     echo "  素材页面: http://${FRONTEND_HOST}:$FRONTEND_PORT/tools/material"
-    echo "  Content Hub: http://${FRONTEND_HOST}:$CONTENTHUB_FE_PORT/"
+    echo "  drama_walker FE: http://${FRONTEND_HOST}:$DRAMA_WALKER_FE_PORT/"
     echo "  后端 API: http://${BACKEND_HOST}:$BACKEND_PORT/snow/get_material_list"
-    echo "  Content Hub API: http://${BACKEND_HOST}:$CONTENTHUB_BE_PORT/content/health"
+    echo "  drama_walker API: http://${BACKEND_HOST}:$DRAMA_WALKER_BE_PORT/drama_walker/health"
+    echo "  drama_maker API: http://${BACKEND_HOST}:$DRAMA_MAKER_BE_PORT/health"
+    echo "  drama_seller API: http://${BACKEND_HOST}:$DRAMA_SELLER_BE_PORT/health"
     echo "  pprof:    http://${BACKEND_HOST}:$PPROF_PORT/debug/pprof/"
     if [ "$lan_ip" != "$HEALTH_HOST" ] && [ "$lan_ip" != "$FRONTEND_HOST" ]; then
         echo "局域网:"
         echo "  前端: http://${lan_ip}:$FRONTEND_PORT/"
-        echo "  Content Hub: http://${lan_ip}:$CONTENTHUB_FE_PORT/"
+        echo "  drama_walker FE: http://${lan_ip}:$DRAMA_WALKER_FE_PORT/"
         echo "  后端: http://${lan_ip}:$BACKEND_PORT/snow/get_material_list"
-        echo "  Content Hub API: http://${lan_ip}:$CONTENTHUB_BE_PORT/content/health"
+        echo "  drama_walker API: http://${lan_ip}:$DRAMA_WALKER_BE_PORT/drama_walker/health"
+        echo "  drama_maker API: http://${lan_ip}:$DRAMA_MAKER_BE_PORT/health"
+        echo "  drama_seller API: http://${lan_ip}:$DRAMA_SELLER_BE_PORT/health"
     fi
 }
 
@@ -533,19 +848,19 @@ show_help() {
 用法: $0 <命令> [选项]
 
 命令:
-  start       启动所有服务 (snow 后端/前端 + Content Hub 后端/前端)
+  start       启动所有服务 (snow + drama_walker/maker/seller + drama_walker 前端)
   start-be    仅启动 snow 后端
   start-fe    仅启动 snow 前端
-  start-ch    仅启动 Content Hub (API + 前端)
+  start-ch    仅启动 drama_walker API + drama_walker 前端
   stop        停止所有服务
   stop-be     仅停止 snow 后端
   stop-fe     仅停止 snow 前端
-  stop-ch     仅停止 Content Hub
+  stop-ch     仅停止 drama_walker + drama_walker 前端
   restart     重启所有服务 (停止 → 启动)
   status      查看所有服务状态
   health      执行健康检查
   rebuild     强制重新构建后端并启动
-  logs [be|fe|ch-be|ch-fe]  查看日志
+  logs [be|fe|ch-be|ch-fe|maker|seller]  查看日志
 
 选项:
   --rebuild   启动时强制重新构建后端
@@ -553,12 +868,12 @@ show_help() {
   -h, --help  显示此帮助信息
 
 示例:
-  $0 start                    # 一键启动全部（含 Content Hub）
+  $0 start                    # 一键启动全部
   $0 start --rebuild          # 启动前强制重新构建后端
-  $0 start-ch                 # 只启 Content Hub
+  $0 start-ch                 # 只启 drama_walker API + 用户端 FE
   $0 restart                  # 重启所有服务
   $0 status                   # 查看运行状态
-  $0 logs ch-fe               # 查看 Content Hub 前端日志
+  $0 logs ch-fe               # 查看 drama_walker 前端日志
   $0 stop                     # 停止所有服务
 EOF
 }
@@ -572,26 +887,38 @@ follow_logs() {
         log_info "查看前端日志 (Ctrl+C 退出): $FRONTEND_LOG"
         tail -f "$FRONTEND_LOG"
     elif [ "$target" = "ch-be" ]; then
-        log_info "查看 Content Hub API 日志 (Ctrl+C 退出): $CONTENTHUB_BE_LOG"
-        tail -f "$CONTENTHUB_BE_LOG"
+        log_info "查看 drama_walker API 日志 (Ctrl+C 退出): $DRAMA_WALKER_BE_LOG"
+        tail -f "$DRAMA_WALKER_BE_LOG"
     elif [ "$target" = "ch-fe" ]; then
-        log_info "查看 Content Hub 前端日志 (Ctrl+C 退出): $CONTENTHUB_FE_LOG"
-        tail -f "$CONTENTHUB_FE_LOG"
+        log_info "查看 drama_walker 前端日志 (Ctrl+C 退出): $DRAMA_WALKER_FE_LOG"
+        tail -f "$DRAMA_WALKER_FE_LOG"
+    elif [ "$target" = "maker" ]; then
+        log_info "查看 drama_maker API 日志 (Ctrl+C 退出): $DRAMA_MAKER_BE_LOG"
+        tail -f "$DRAMA_MAKER_BE_LOG"
+    elif [ "$target" = "seller" ]; then
+        log_info "查看 drama_seller API 日志 (Ctrl+C 退出): $DRAMA_SELLER_BE_LOG"
+        tail -f "$DRAMA_SELLER_BE_LOG"
     else
-        log_info "最近日志摘要（Ctrl+C 退出跟踪请指定 be|fe|ch-be|ch-fe）"
+        log_info "最近日志摘要（Ctrl+C 退出跟踪请指定 be|fe|ch-be|ch-fe|maker|seller）"
         echo "===== snow 后端 ====="
         tail -n 5 "$BACKEND_LOG" 2>/dev/null || echo "(暂无日志)"
         echo ""
         echo "===== snow 前端 ====="
         tail -n 5 "$FRONTEND_LOG" 2>/dev/null || echo "(暂无日志)"
         echo ""
-        echo "===== Content Hub API ====="
-        tail -n 5 "$CONTENTHUB_BE_LOG" 2>/dev/null || echo "(暂无日志)"
+        echo "===== drama_walker API ====="
+        tail -n 5 "$DRAMA_WALKER_BE_LOG" 2>/dev/null || echo "(暂无日志)"
         echo ""
-        echo "===== Content Hub 前端 ====="
-        tail -n 5 "$CONTENTHUB_FE_LOG" 2>/dev/null || echo "(暂无日志)"
+        echo "===== drama_maker API ====="
+        tail -n 5 "$DRAMA_MAKER_BE_LOG" 2>/dev/null || echo "(暂无日志)"
         echo ""
-        log_warn "实时跟踪: $0 logs be|fe|ch-be|ch-fe"
+        echo "===== drama_seller API ====="
+        tail -n 5 "$DRAMA_SELLER_BE_LOG" 2>/dev/null || echo "(暂无日志)"
+        echo ""
+        echo "===== drama_walker 前端 ====="
+        tail -n 5 "$DRAMA_WALKER_FE_LOG" 2>/dev/null || echo "(暂无日志)"
+        echo ""
+        log_warn "实时跟踪: $0 logs be|fe|ch-be|ch-fe|maker|seller"
     fi
 }
 
@@ -600,8 +927,12 @@ run_health_check() {
     health_check_backend || true
     health_check_pprof || true
     health_check_frontend || true
-    health_check_contenthub_be || true
-    health_check_contenthub_fe || true
+    health_check_drama_walker_be || true
+    health_check_drama_maker_be || true
+    health_check_drama_seller_be || true
+    health_check_drama_operations_be || true
+    health_check_drama_walker_fe || true
+    health_check_drama_operations_fe || true
     log_success "健康检查完成"
 }
 
@@ -612,8 +943,12 @@ case "$COMMAND" in
     start)
         start_backend "$@"
         start_frontend "$@"
-        start_contenthub_backend "$@"
-        start_contenthub_frontend "$@"
+        start_drama_walker_backend "$@"
+        start_drama_maker_backend "$@"
+        start_drama_seller_backend "$@"
+        start_drama_operations_backend "$@"
+        start_drama_walker_frontend "$@"
+        start_drama_operations_frontend "$@"
         echo ""
         status_all
         ;;
@@ -626,8 +961,8 @@ case "$COMMAND" in
         status_all
         ;;
     start-ch)
-        start_contenthub_backend "$@"
-        start_contenthub_frontend "$@"
+        start_drama_walker_backend "$@"
+        start_drama_walker_frontend "$@"
         echo ""
         status_all
         ;;
@@ -641,16 +976,20 @@ case "$COMMAND" in
         stop_frontend
         ;;
     stop-ch)
-        stop_contenthub_backend
-        stop_contenthub_frontend
+        stop_drama_walker_backend
+        stop_drama_walker_frontend
         ;;
     restart)
         stop_all
         sleep 1
         start_backend "$@"
         start_frontend "$@"
-        start_contenthub_backend "$@"
-        start_contenthub_frontend "$@"
+        start_drama_walker_backend "$@"
+        start_drama_maker_backend "$@"
+        start_drama_seller_backend "$@"
+        start_drama_operations_backend "$@"
+        start_drama_walker_frontend "$@"
+        start_drama_operations_frontend "$@"
         echo ""
         status_all
         ;;
@@ -662,12 +1001,19 @@ case "$COMMAND" in
         ;;
     rebuild)
         stop_backend
-        stop_contenthub_backend
+        stop_drama_walker_backend
+        stop_drama_maker_backend
+        stop_drama_seller_backend
+        stop_drama_operations_backend
         build_backend
         start_backend
         start_frontend
-        start_contenthub_backend
-        start_contenthub_frontend
+        start_drama_walker_backend
+        start_drama_maker_backend
+        start_drama_seller_backend
+        start_drama_operations_backend
+        start_drama_walker_frontend
+        start_drama_operations_frontend
         echo ""
         status_all
         ;;

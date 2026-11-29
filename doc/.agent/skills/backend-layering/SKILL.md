@@ -1,6 +1,6 @@
 ---
 name: "backend-layering"
-description: "back_end 分包分层：actions/application/snow_world + projects/<作品|common>/{handler,service,repo}。Invoke when writing, adding, or moving Go files under back_end."
+description: "back_end 分包分层：actions/application/snow_world + projects/<分类|common>/{handler,service,repo}。Invoke when writing, adding, or moving Go files under back_end."
 ---
 
 # Backend Layering（back_end 分包规范）
@@ -20,7 +20,7 @@ Go module：`github.com/glstr/futty_golang/back_end`。
 
 ## 2. 前置检查
 
-- [ ] 业务域落在 `back_end/projects/<作品墙项目|common>/{handler,service,repo}/`；基础设施落在 `back_end/infra/{db,cache,rpc,sqlkit,models,utils,logger,context,global}/`；禁止再创建 `dal/`、顶层 `service/<领域>/`、或 `application/**/controller/handler/<领域>/`
+- [ ] 业务域落在 `back_end/projects/<分类|common>/{handler,service,repo}/`（分类与 `doc/rd/<分类>/` 对齐）；基础设施落在 `back_end/infra/{db,cache,rpc,sqlkit,models,utils,logger,context,global}/`；禁止再创建 `dal/`、顶层 `service/<领域>/`、或 `application/**/controller/handler/<领域>/`
 - [ ] 新代码依赖方向符合第 4 节 DAG，禁止下层 import 上层
 - [ ] 建表/改表 SQL 仍落 `sql/`（本 Skill 不替代 `mysql-schema-applier`）
 
@@ -51,25 +51,22 @@ Go module：`github.com/glstr/futty_golang/back_end`。
 | models | `back_end/infra/models/` | 跨域遗留模型（禁止扩张） | 旧共享模型 | 新业务模型 |
 **Go 脚本工具**不要新建 `back_end/cmd/<tool>/main.go` 独立二进制。与 httpserver 一样：`actions.ActionXxx` + `application/<name>`，挂到 `snow <command>`。示例：`snow init-mysql-schema` → `actions.ActionInitMysqlSchema` → `application/initschema`。
 
-### 3.1 按作品墙项目分包（强制）
+### 3.1 按 RD 业务分类分包（强制）
 
-业务 handler / service / repo **按作品墙项目收拢**到 `back_end/projects/<key>/`，项目内保留原领域子包名。禁止再往旧扁平路径 `back_end/service/<领域>`、`application/**/handler/<领域>`、`back_end/repo/<业务域>` 加文件。
+业务 handler / service / repo **按与 `doc/rd/<分类>/` 对齐的分类**收拢到 `back_end/projects/<分类>/`，分类内按领域子包划分。禁止再往旧扁平 `projects/<旧作品key>/` 加文件。
 
-| 项目 key | 作品墙 | 领域包（handler/service/repo 按有则放） |
-|----------|--------|----------------------------------------|
-| `baby` | 宝宝成长手账 | identity, record, growth, gift, explore, backup；service 另有 `who` |
-| `pay` | 商品与付费 | product |
-| `aicoding` | AI Coding 流程 | delivery |
-| `skill` | Skill 管理 | skill |
-| `codelayer` | 代码分层 | codelayer |
-| `formula` | 公式墙 | formula |
-| `imap` | 互动地图 | imap |
-| `novel` | 互动小说 | novel |
-| `datacollect` | 数据收集 | datacollect |
-| `techinfo` | 技术信息雷达 | techinfo |
-| `drama` | 短剧制作台 | drama |
-| `contenthub` | Content Hub | handler: catalog, glstrapi；service: contenthub, glstr |
-| `common` | 非作品墙 | media, video, material, abtest, adplatform, datadisplay, portrait, recommend, chat, cmd, debug, router；另 service: nettool, task, svcerr, sqlop, pcloud, model |
+| 分类 key | 对应 RD 分类 | 领域包（handler/service/repo 按有则放） |
+|----------|--------------|----------------------------------------|
+| `baby-journal` | 宝宝手账 | identity, record, growth, gift, explore, backup；service 另有 `who` |
+| `drama_walker` | 内容分发用户端 | user, content, monetize, growth |
+| `drama_operations` | 配置后台 | product, ad, portrait, page |
+| `drama_maker` | 内容制作 | drama, novel, imap, storyjokes |
+| `drama_seller` | 分销 | （占位，暂无领域包） |
+| `ai-workbench` | AI 工作台 | delivery, skill, secondbrain |
+| `data-display` | 数据获取和展示 | datacollect, codelayer, material, abtest, datadisplay |
+| `frontier-intel` | 前沿信息获取 | techinfo, intel |
+| `wechat-minigame` | 微信小游戏 | （按需追加） |
+| `common` | 跨分类共享 | media, video, chat, cmd, debug, router；service: nettool, task, svcerr, sqlop, pcloud, model |
 
 共享包：
 
@@ -77,9 +74,9 @@ Go module：`github.com/glstr/futty_golang/back_end`。
 |----|------|------|
 | svcerr | `projects/common/service/svcerr` | 跨领域业务错误 |
 | sqlkit | `back_end/infra/sqlkit` | SQL Builder 与扫描辅助 |
-| identity | `projects/baby/{handler,service,repo}/identity` | 账号/手账/家庭/宝宝合包，避免循环 import |
+| identity | `projects/baby-journal/{handler,service,repo}/identity` | 账号/手账/家庭/宝宝合包，避免循环 import |
 
-`projects/common/service/model/` 仍为旧领域模型，禁止扩张；新模型放对应 `projects/<项目>/repo/<领域>/` 或 `back_end/infra/models/`。
+`projects/common/service/model/` 仍为旧领域模型，禁止扩张；新模型放对应 `projects/<分类>/repo/<领域>/` 或 `back_end/infra/models/`。
 
 基础设施统一落在 `back_end/infra/`；禁止再在顶层放 `utils/`/`logger/`/`context/`/`global/`，禁止再创建 `back_end/repo/{db,cache,rpc,...}`。
 
@@ -114,7 +111,7 @@ actions → application/snow_world → projects/*/handler → projects/*/service
 ### 5.1 先定层再落文件
 
 1. CLI 新子命令 → `actions/` + `application/<工具名>/`（挂 `snow <command>`，禁止 `back_end/cmd/` 新 main）
-2. HTTP 路由/启停 → `application/snow_world/`（Content Hub → `application/contenthub/`）
+2. HTTP 路由/启停 → `application/snow_world/`；用户端 → `application/drama_walker/`；配置后台 → `application/drama_operations/`；制作 → `application/drama_maker/`；分销 → `application/drama_seller/`
 3. URL 入参出参 → `projects/<项目>/handler/<领域>` + 必要时 `views`
 4. 「先做什么再做什么」的用例 → `projects/<项目>/service/<领域>`
 5. 领域对象与持久化语义 → `projects/<项目>/repo/<领域>`
@@ -155,6 +152,6 @@ actions → application/snow_world → projects/*/handler → projects/*/service
 - 规范原文：[飞书 Wiki](https://m17ztitv4v8.feishu.cn/wiki/KStBw1lYyiPanDkpTlcca5VBnSg)
 - CLI 入口：[actions.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/actions/actions.go)
 - HTTP 应用：[server.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/application/snow_world/server.go)
-- handler 示例：[baby.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/baby/handler/identity/baby.go)
+- handler 示例：[baby.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/baby-journal/handler/identity/baby.go)
 - 顶级落盘：[project-layout/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/project-layout/SKILL.md)
 - Skill 索引：[agent-skills-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/agent-skills-index.md)

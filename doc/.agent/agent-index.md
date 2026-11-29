@@ -23,5 +23,5 @@ Agent 相关目录，存放技能与命令。
 | 在 back_end 分包写 Go 代码 / 加 HTTP 接口 / 仓储 | **backend-layering**（actions / application/httpserver / service / repo；db·cache·rpc）|
 | 检索 AI Coding 主流方式、知识库、流程、harness、成熟应用模式及优缺点 | **ai-coding-landscape**（应用模式写怎么用、优点、缺点；先读基线再检索；不改仓库）|
 | 调研海外支付平台的能力、价格、接入、促销、扣费失败、汇率 | **overseas-payment-research**（苹果、Google Play、Stripe、PayPal；官方文档成文）|
-| 从需求做到上线 / 检查 RD 下一阶段 | **delivery-workflow**（需求、技术文档、代码、自测、上线；前一阶段未过不做后面）|
+| 从需求做到部署就绪 / 检查 RD 下一阶段 | **delivery-workflow**（Delivery CLI 为门禁真源；先 next；RD 正式、Scratch 施工；人批 CR）|
 | 整理/重写调研或技术方案（流程图、架构图、数据流、状态机、ER、对照表、附录参考） | **visual-research-doc**（飞书用 whiteboard Mermaid；文末附录原始参考）|

@@ -4,47 +4,30 @@ import (
 	"path/filepath"
 
 	"github.com/gin-gonic/gin"
-	hab "github.com/glstr/futty_golang/back_end/projects/common/handler/abtest"
-	had "github.com/glstr/futty_golang/back_end/projects/common/handler/adplatform"
-	hdd "github.com/glstr/futty_golang/back_end/projects/common/handler/datadisplay"
-	hbackup "github.com/glstr/futty_golang/back_end/projects/baby/handler/backup"
+	hab "github.com/glstr/futty_golang/back_end/projects/data-display/handler/abtest"
+	hdd "github.com/glstr/futty_golang/back_end/projects/data-display/handler/datadisplay"
+	hbackup "github.com/glstr/futty_golang/back_end/projects/baby-journal/handler/backup"
 	hchat "github.com/glstr/futty_golang/back_end/projects/common/handler/chat"
 	hcmd "github.com/glstr/futty_golang/back_end/projects/common/handler/cmd"
-	hcodelayer "github.com/glstr/futty_golang/back_end/projects/codelayer/handler/codelayer"
-	hdatacollect "github.com/glstr/futty_golang/back_end/projects/datacollect/handler/datacollect"
-	hclipper "github.com/glstr/futty_golang/back_end/projects/clipper/handler/clipper"
-	hcontract "github.com/glstr/futty_golang/back_end/projects/contract/handler/contract"
-	hdevtool "github.com/glstr/futty_golang/back_end/projects/devtool/handler/devtool"
-	hnewsletter "github.com/glstr/futty_golang/back_end/projects/newsletter/handler/newsletter"
-	hairesume "github.com/glstr/futty_golang/back_end/projects/airesume/handler/airesume"
-	hcourses "github.com/glstr/futty_golang/back_end/projects/courses/handler/courses"
-	hintel "github.com/glstr/futty_golang/back_end/projects/intel/handler/intel"
-	hsecondbrain "github.com/glstr/futty_golang/back_end/projects/secondbrain/handler/secondbrain"
-	htemplates "github.com/glstr/futty_golang/back_end/projects/templates/handler/templates"
-	hstoryjokes "github.com/glstr/futty_golang/back_end/projects/storyjokes/handler/storyjokes"
-	htechinfo "github.com/glstr/futty_golang/back_end/projects/techinfo/handler/techinfo"
+	hcodelayer "github.com/glstr/futty_golang/back_end/projects/data-display/handler/codelayer"
+	hdatacollect "github.com/glstr/futty_golang/back_end/projects/data-display/handler/datacollect"
+	hintel "github.com/glstr/futty_golang/back_end/projects/frontier-intel/handler/intel"
+	hsecondbrain "github.com/glstr/futty_golang/back_end/projects/ai-workbench/handler/secondbrain"
+	htechinfo "github.com/glstr/futty_golang/back_end/projects/frontier-intel/handler/techinfo"
 	hdebug "github.com/glstr/futty_golang/back_end/projects/common/handler/debug"
-	hdelivery "github.com/glstr/futty_golang/back_end/projects/aicoding/handler/delivery"
-	hdrama "github.com/glstr/futty_golang/back_end/projects/drama/handler/drama"
-	hexplore "github.com/glstr/futty_golang/back_end/projects/baby/handler/explore"
-	hblog "github.com/glstr/futty_golang/back_end/projects/blog/handler/blog"
-	hformula "github.com/glstr/futty_golang/back_end/projects/formula/handler/formula"
-	hgift "github.com/glstr/futty_golang/back_end/projects/baby/handler/gift"
-	hgrowth "github.com/glstr/futty_golang/back_end/projects/baby/handler/growth"
-	hidentity "github.com/glstr/futty_golang/back_end/projects/baby/handler/identity"
-	himap "github.com/glstr/futty_golang/back_end/projects/imap/handler/imap"
-	hmaterial "github.com/glstr/futty_golang/back_end/projects/common/handler/material"
+	hdelivery "github.com/glstr/futty_golang/back_end/projects/ai-workbench/handler/delivery"
+	hexplore "github.com/glstr/futty_golang/back_end/projects/baby-journal/handler/explore"
+	hgift "github.com/glstr/futty_golang/back_end/projects/baby-journal/handler/gift"
+	hgrowth "github.com/glstr/futty_golang/back_end/projects/baby-journal/handler/growth"
+	hidentity "github.com/glstr/futty_golang/back_end/projects/baby-journal/handler/identity"
+	hmaterial "github.com/glstr/futty_golang/back_end/projects/data-display/handler/material"
 	hmedia "github.com/glstr/futty_golang/back_end/projects/common/handler/media"
-	hnovel "github.com/glstr/futty_golang/back_end/projects/novel/handler/novel"
-	hproduct "github.com/glstr/futty_golang/back_end/projects/pay/handler/product"
-	hportrait "github.com/glstr/futty_golang/back_end/projects/common/handler/portrait"
-	hrecommend "github.com/glstr/futty_golang/back_end/projects/common/handler/recommend"
-	hrecord "github.com/glstr/futty_golang/back_end/projects/baby/handler/record"
+	hrecord "github.com/glstr/futty_golang/back_end/projects/baby-journal/handler/record"
 	hrouter "github.com/glstr/futty_golang/back_end/projects/common/handler/router"
-	hskill "github.com/glstr/futty_golang/back_end/projects/skill/handler/skill"
+	hskill "github.com/glstr/futty_golang/back_end/projects/ai-workbench/handler/skill"
 	hvideo "github.com/glstr/futty_golang/back_end/projects/common/handler/video"
 	"github.com/glstr/futty_golang/back_end/application/snow_world/controller/middleware"
-	"github.com/glstr/futty_golang/back_end/projects/baby/service/identity"
+	"github.com/glstr/futty_golang/back_end/projects/baby-journal/service/identity"
 	"github.com/glstr/futty_golang/back_end/infra/utils"
 )
 
@@ -135,21 +118,7 @@ func LoadRouter(e *gin.Engine) error {
 	auth.GET("/physical/list", read, hexplore.PhysicalList)
 	auth.POST("/physical/add", write, hexplore.PhysicalAdd)
 
-	auth.POST("/blog/save", hblog.BlogSave)
-	auth.POST("/blog/publish", hblog.BlogPublish)
-	auth.POST("/blog/unpublish", hblog.BlogUnpublish)
-	auth.POST("/blog/delete", hblog.BlogDelete)
-	auth.GET("/blog/revisions", hblog.BlogRevisions)
-	auth.POST("/blog/restore", hblog.BlogRestore)
-	auth.GET("/blog/stats", hblog.BlogStats)
-
 	open := e.Group("/snow", middleware.OptionalLogin)
-	open.POST("/imap/room/create", himap.RoomCreate)
-	open.POST("/imap/room/join", himap.RoomJoin)
-	open.GET("/imap/room/state", himap.RoomState)
-	open.POST("/imap/room/leave", himap.RoomLeave)
-	open.POST("/imap/room/sync", himap.RoomSync)
-	open.GET("/imap/route", himap.Route)
 	open.GET("/ab/layer/list", hab.LayerList)
 	open.POST("/ab/layer/save", hab.LayerSave)
 	open.POST("/ab/layer/delete", hab.LayerDelete)
@@ -176,37 +145,6 @@ func LoadRouter(e *gin.Engine) error {
 	open.GET("/dd/export", hdd.Export)
 	open.POST("/dd/delete", hdd.Delete)
 
-	open.GET("/ad/account/list", had.NetworkList)
-	open.POST("/ad/account/save", had.AccountSave)
-	open.POST("/ad/account/delete", had.AccountDelete)
-	open.POST("/ad/revenue/sync", had.RevenueSync)
-	open.POST("/ad/revenue/sample", had.RevenueSample)
-	open.GET("/ad/revenue/summary", had.RevenueSummary)
-	open.GET("/formula/list", hformula.FormulaList)
-	open.GET("/formula/detail", hformula.FormulaDetail)
-	open.POST("/formula/create", hformula.FormulaCreate)
-	open.POST("/formula/update", hformula.FormulaUpdate)
-	open.POST("/formula/delete", hformula.FormulaDelete)
-	open.POST("/formula/preview", hformula.FormulaPreview)
-
-	open.GET("/blog/list", hblog.BlogList)
-	open.GET("/blog/detail", hblog.BlogDetail)
-	open.POST("/blog/view", hblog.BlogView)
-	open.GET("/blog/reading_history", hblog.BlogReadingHistoryGet)
-	open.POST("/blog/reading_history", hblog.BlogReadingHistoryPost)
-	open.GET("/product/list", hproduct.ProductList)
-	open.POST("/product/create", hproduct.ProductCreate)
-	open.POST("/product/update", hproduct.ProductUpdate)
-	open.POST("/product/delete", hproduct.ProductDelete)
-	open.POST("/product/paywall", hproduct.ProductPaywall)
-	open.GET("/stripe/callback/list", hproduct.StripeCallbackList)
-	open.GET("/novel/list", hnovel.NovelList)
-	open.POST("/novel/create", hnovel.NovelCreate)
-	open.GET("/novel/detail", hnovel.NovelDetail)
-	open.POST("/novel/save", hnovel.NovelSave)
-	open.POST("/novel/delete", hnovel.NovelDelete)
-	open.POST("/novel/ensure_demo", hnovel.NovelEnsureDemo)
-	open.POST("/novel/playstate", hnovel.NovelPlayState)
 	open.GET("/delivery/list", hdelivery.DeliveryList)
 	open.GET("/delivery/detail", hdelivery.DeliveryDetail)
 	open.GET("/delivery/projects/stats", hdelivery.DeliveryStats)
@@ -221,50 +159,6 @@ func LoadRouter(e *gin.Engine) error {
 	open.GET("/skill/eval", hskill.SkillEvalGet)
 	open.POST("/skill/eval/save", hskill.SkillEvalSave)
 	open.POST("/skill/eval/seed", hskill.SkillEvalSeed)
-
-	open.GET("/drama/project/list", hdrama.ProjectList)
-	open.POST("/drama/project/create", hdrama.ProjectCreate)
-	open.GET("/drama/project/detail", hdrama.ProjectDetail)
-	open.POST("/drama/project/advance", hdrama.ProjectAdvance)
-	open.POST("/drama/project/queue/pause", hdrama.QueuePause)
-	open.POST("/drama/project/queue/resume", hdrama.QueueResume)
-	open.POST("/drama/script/generate", hdrama.ScriptGenerate)
-	open.POST("/drama/script/save", hdrama.ScriptSave)
-	open.POST("/drama/asset/upsert", hdrama.AssetUpsert)
-	open.POST("/drama/episode/storyboard", hdrama.Storyboard)
-	open.POST("/drama/shot/action", hdrama.ShotAction)
-	open.POST("/drama/compose/run", hdrama.Compose)
-	open.POST("/drama/qa/submit", hdrama.QASubmit)
-
-	open.GET("/portrait/users", hportrait.Users)
-	open.GET("/portrait/user", hportrait.User)
-	open.POST("/portrait/event", hportrait.Event)
-	open.POST("/portrait/tag", hportrait.Tag)
-	open.GET("/portrait/segments", hportrait.Segments)
-	open.POST("/portrait/segment/save", hportrait.SaveSegment)
-	open.POST("/portrait/segment/delete", hportrait.DeleteSegment)
-	open.GET("/portrait/segment", hportrait.Segment)
-	open.POST("/portrait/reset", hportrait.Reset)
-
-	open.GET("/recommend/users", hrecommend.Users)
-	open.GET("/recommend/items", hrecommend.Items)
-	open.POST("/recommend/item/save", hrecommend.SaveItem)
-	open.POST("/recommend/item/status", hrecommend.SetStatus)
-	open.POST("/recommend/feed", hrecommend.Feed)
-	open.POST("/recommend/event", hrecommend.Record)
-	open.GET("/recommend/profile", hrecommend.Profile)
-	open.GET("/recommend/activity", hrecommend.Activity)
-	open.GET("/recommend/weights", hrecommend.GetWeights)
-	open.POST("/recommend/weights", hrecommend.SetWeights)
-	open.GET("/recommend/pins", hrecommend.Pins)
-	open.POST("/recommend/pin", hrecommend.SetPin)
-	open.GET("/recommend/blacklist", hrecommend.Blacklist)
-	open.POST("/recommend/blacklist", hrecommend.SetBlack)
-	open.GET("/recommend/metrics", hrecommend.Metrics)
-	open.GET("/recommend/replay", hrecommend.Replay)
-	open.POST("/recommend/reset", hrecommend.Reset)
-	open.GET("/drama/provider/config", hdrama.ProviderConfigGet)
-	open.POST("/drama/provider/config", hdrama.ProviderConfigSave)
 
 	open.GET("/data_collect/records", hdatacollect.List)
 	open.POST("/data_collect/record", hdatacollect.Create)
@@ -281,32 +175,6 @@ func LoadRouter(e *gin.Engine) error {
 	open.PUT("/tech_info/schedule", htechinfo.Schedule)
 	open.GET("/tech_info/pending_summary", htechinfo.PendingSummary)
 	open.PATCH("/tech_info/item/:id/summary", htechinfo.SetSummary)
-	open.GET("/story_jokes/list", hstoryjokes.List)
-	open.POST("/story_jokes/run", hstoryjokes.Run)
-	open.PUT("/story_jokes/schedule", hstoryjokes.Schedule)
-
-	open.GET("/contract/workspace", hcontract.Workspace)
-	open.GET("/contract/list", hcontract.List)
-	open.POST("/contract/create", hcontract.Create)
-	open.PATCH("/contract/:id", hcontract.Update)
-	open.DELETE("/contract/:id", hcontract.Delete)
-	open.GET("/contract/export", hcontract.Export)
-	open.POST("/contract/import", hcontract.Import)
-	open.POST("/contract/set_pro", hcontract.SetPro)
-
-	open.GET("/clipper/list", hclipper.List)
-	open.POST("/clipper/create", hclipper.Create)
-	open.DELETE("/clipper/:id", hclipper.Delete)
-	open.POST("/clipper/set_pro", hclipper.SetPro)
-
-	open.POST("/devtool/convert", hdevtool.Convert)
-	open.GET("/devtool/usage", hdevtool.Usage)
-	open.POST("/devtool/key", hdevtool.EnsureKey)
-
-	open.GET("/templates/list", htemplates.List)
-	open.GET("/templates/detail/:id", htemplates.Detail)
-	open.POST("/templates/unlock", htemplates.Unlock)
-	open.GET("/templates/download/:id", htemplates.Download)
 
 	open.GET("/secondbrain/list", hsecondbrain.List)
 	open.POST("/secondbrain/create", hsecondbrain.Create)
@@ -315,39 +183,12 @@ func LoadRouter(e *gin.Engine) error {
 	open.POST("/secondbrain/share/:id", hsecondbrain.Share)
 	open.GET("/secondbrain/share/:token", hsecondbrain.GetShare)
 
-	open.GET("/newsletter/list", hnewsletter.List)
-	open.GET("/newsletter/detail", hnewsletter.Detail)
-	open.POST("/newsletter/save", hnewsletter.Save)
-	open.POST("/newsletter/publish", hnewsletter.Publish)
-	open.POST("/newsletter/subscribe", hnewsletter.Subscribe)
-	open.GET("/newsletter/rss.xml", hnewsletter.RSS)
-
-	open.GET("/ai_resume/workspace", hairesume.Workspace)
-	open.POST("/ai_resume/rewrite", hairesume.Rewrite)
-	open.POST("/ai_resume/set_pro", hairesume.SetPro)
-	open.POST("/ai_resume/buy_credits", hairesume.BuyCredits)
-
-	open.GET("/courses/list", hcourses.List)
-	open.GET("/courses/detail/:id", hcourses.Detail)
-	open.POST("/courses/mark_lesson", hcourses.MarkLesson)
-	open.POST("/courses/set_pro", hcourses.SetPro)
-
 	open.GET("/intel/list", hintel.List)
 	open.POST("/intel/rules", hintel.CreateRule)
 	open.PATCH("/intel/rules/:id", hintel.UpdateRule)
 	open.DELETE("/intel/rules/:id", hintel.DeleteRule)
 	open.POST("/intel/run", hintel.Run)
 	open.POST("/intel/set_pro", hintel.SetPro)
-
-	e.GET("/snow/paywall/list", hproduct.PaywallList)
-	e.GET("/snow/pay/providers", hproduct.PayProviders)
-	e.POST("/snow/pay/checkout", hproduct.PayCheckout)
-	e.POST("/snow/pay/confirm_mock", hproduct.PayConfirmMock)
-	e.GET("/snow/pay/order", hproduct.PayOrder)
-	e.POST("/snow/stripe/webhook", hproduct.StripeWebhook)
-	e.POST("/snow/paypal/webhook", hproduct.PayPalWebhook)
-	e.POST("/snow/apple/webhook", hproduct.AppleWebhook)
-	e.POST("/snow/google/webhook", hproduct.GoogleWebhook)
 
 	e.POST("/snow/router/trace", hrouter.TraceRouterHandler)
 	e.POST("/snow/router/get", hrouter.GetRouterInfoHandler)

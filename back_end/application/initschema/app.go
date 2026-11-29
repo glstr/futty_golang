@@ -7,28 +7,24 @@ import (
 	"strings"
 
 	"github.com/glstr/futty_golang/back_end/infra/global"
-	rab "github.com/glstr/futty_golang/back_end/projects/common/repo/abtest"
-	rad "github.com/glstr/futty_golang/back_end/projects/common/repo/adplatform"
-	rdd "github.com/glstr/futty_golang/back_end/projects/common/repo/datadisplay"
-	rblog "github.com/glstr/futty_golang/back_end/projects/blog/repo/blog"
-	rformula "github.com/glstr/futty_golang/back_end/projects/formula/repo/formula"
-	rdata "github.com/glstr/futty_golang/back_end/projects/baby/repo/identity"
+	rab "github.com/glstr/futty_golang/back_end/projects/data-display/repo/abtest"
+	rad "github.com/glstr/futty_golang/back_end/projects/drama_operations/repo/ad"
+	rdd "github.com/glstr/futty_golang/back_end/projects/data-display/repo/datadisplay"
+	rdata "github.com/glstr/futty_golang/back_end/projects/baby-journal/repo/identity"
 	rmedia "github.com/glstr/futty_golang/back_end/projects/common/repo/media"
-	rproduct "github.com/glstr/futty_golang/back_end/projects/pay/repo/product"
-	rrecord "github.com/glstr/futty_golang/back_end/projects/baby/repo/record"
-	svcab "github.com/glstr/futty_golang/back_end/projects/common/service/abtest"
-	svcad "github.com/glstr/futty_golang/back_end/projects/common/service/adplatform"
-	svcdd "github.com/glstr/futty_golang/back_end/projects/common/service/datadisplay"
-	svcbackup "github.com/glstr/futty_golang/back_end/projects/baby/service/backup"
-	svcexplore "github.com/glstr/futty_golang/back_end/projects/baby/service/explore"
-	svcblog "github.com/glstr/futty_golang/back_end/projects/blog/service/blog"
-	svcformula "github.com/glstr/futty_golang/back_end/projects/formula/service/formula"
-	svcgift "github.com/glstr/futty_golang/back_end/projects/baby/service/gift"
-	svcgrowth "github.com/glstr/futty_golang/back_end/projects/baby/service/growth"
-	svcidentity "github.com/glstr/futty_golang/back_end/projects/baby/service/identity"
+	rproduct "github.com/glstr/futty_golang/back_end/projects/drama_operations/repo/product"
+	rrecord "github.com/glstr/futty_golang/back_end/projects/baby-journal/repo/record"
+	svcab "github.com/glstr/futty_golang/back_end/projects/data-display/service/abtest"
+	svcad "github.com/glstr/futty_golang/back_end/projects/drama_operations/service/ad"
+	svcdd "github.com/glstr/futty_golang/back_end/projects/data-display/service/datadisplay"
+	svcbackup "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/backup"
+	svcexplore "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/explore"
+	svcgift "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/gift"
+	svcgrowth "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/growth"
+	svcidentity "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/identity"
 	svcmedia "github.com/glstr/futty_golang/back_end/projects/common/service/media"
-	svcproduct "github.com/glstr/futty_golang/back_end/projects/pay/service/product"
-	svcrecord "github.com/glstr/futty_golang/back_end/projects/baby/service/record"
+	svcproduct "github.com/glstr/futty_golang/back_end/projects/drama_operations/service/product"
+	svcrecord "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/record"
 	"github.com/glstr/futty_golang/back_end/infra/utils"
 )
 
@@ -54,12 +50,6 @@ var tableDDLs = []struct {
 	{"pay_order", rproduct.CreatePayOrderTableDDL()},
 	{"pay_subscription", rproduct.CreatePaySubscriptionTableDDL()},
 	{"stripe_event", rproduct.CreateStripeEventTableDDL()},
-	{rformula.WallFormulaTableName, rformula.CreateWallFormulaTableDDL()},
-	{rblog.BlogPostTableName, rblog.CreateBlogPostTableDDL()},
-	{rblog.BlogPostRevisionTableName, rblog.CreateBlogPostRevisionTableDDL()},
-	{rblog.BlogReadingHistoryTableName, rblog.CreateBlogReadingHistoryTableDDL()},
-	{rblog.BlogViewDailyTableName, rblog.CreateBlogViewDailyTableDDL()},
-	{rblog.BlogViewFingerprintTableName, rblog.CreateBlogViewFingerprintTableDDL()},
 	{rad.AccountTable, rad.CreateAccountTableDDL()},
 	{rad.RevenueTable, rad.CreateRevenueTableDDL()},
 	{rab.LayerTable, rab.CreateLayerTableDDL()},
@@ -115,8 +105,6 @@ func Run(opt Options) error {
 		{"BackupService", func() error { return svcbackup.GetBackupService().InitSchema() }},
 		{"ExploreService", func() error { return svcexplore.GetExploreService().InitSchema() }},
 		{"ProductService", func() error { return svcproduct.GetProductService().InitSchema() }},
-		{"FormulaService", func() error { return svcformula.GetFormulaService().InitSchema() }},
-		{"BlogService", func() error { return svcblog.GetBlogService().InitSchema() }},
 		{"AdService", func() error { return svcad.GetService().InitSchema() }},
 		{"AbService", func() error { return svcab.GetService().InitSchema() }},
 		{"DataDisplayService", func() error { return svcdd.GetService().InitSchema() }},

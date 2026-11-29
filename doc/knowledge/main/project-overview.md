@@ -17,7 +17,7 @@ Futty Golang 是一个全栈式的个人展示与工具服务平台，包含 Gol
 ### 3.1 分层架构
 
 ```
-前端 snow_world / content_hub
+前端 snow_world / drama_walker / drama_operations
         │ HTTP JSON
 application/<server>   （独立 Server：路由 / CORS / 中间件 / views）
         │
@@ -42,16 +42,25 @@ infra/{db,cache,rpc,...}  基础设施
 | Projects | `back_end/projects/<名>/{handler,service,repo}` | 每独立业务功能一目录；作品墙对齐 |
 | Infra | `back_end/infra/` | db/cache/rpc/sqlkit + utils/logger/context/global |
 | Data | `data/` | 静态数据文件（与 Go 仓储包区分） |
-| 前端 | `front_end/snow_world/`、`content_hub/` | React + Vite |
+| 前端 | `front_end/snow_world/`、`drama_walker/`、`drama_operations/` | React + Vite |
 | iOS | `ios_app/` | 原生 iOS |
 | SQL / Scripts | `sql/`、`scripts/` | schema 与脚本 |
 | Actions | `back_end/actions/` | CLI 启动 |
 
 ## 4. 领域间划分
 
-- **domain/material** - 素材展示领域（素材 CRUD、搜索、列表）
-- **domain/llm** - 大模型领域（聊天、模型调用、上下文管理）
-- **domain/es** - ES 存储领域（文档写入、读取、搜索、Kibana 集成）
+知识库 `domain/` 与 `doc/rd/<分类>/`、`back_end/projects/<分类>/` **同名对齐**：
+
+- **domain/baby-journal** - 宝宝手账（含棉花糖等子主题）
+- **domain/drama_walker** - 内容分发用户端（user/content/monetize/growth）
+- **domain/drama_operations** - 配置后台（商品/付费模板、广告、画像、页面模板）
+- **domain/drama_maker** - 内容制作（短剧台、小说、地图、抓取等）
+- **domain/drama_seller** - 分销（占位）
+- **domain/ai-workbench** - AI 工作台（Skill、门禁、第二大脑）。仓库级 Agent 交付规则见 [ai-delivery.md](./ai-delivery.md)
+- **domain/data-display** - 数据获取和展示（含素材、ES 等子主题）
+- **domain/frontier-intel** - 前沿信息获取
+- **domain/wechat-minigame** - 微信小游戏
+- **domain/common** - 跨分类共享（llm/chat、router、video、file、cmd、debug）
 
 ## 5. 核心流程
 
@@ -71,6 +80,10 @@ infra/{db,cache,rpc,...}  基础设施
 3. 依次初始化：配置 -> 日志 -> 客户端资源 -> pprof
 4. 启动 Gin HTTP Server (端口 8882)
 5. pprof 调试端口 (8764) 后台监听
+
+### 5.3 Agent 交付流程
+
+推进 **RD** 时：先跑 Delivery CLI `next`，只做下一 **Delivery Gate**；页面绿灯与自述不算 **All Passed**。细则见 [ai-delivery.md](./ai-delivery.md)。
 
 ## 6. 服务部署
 

@@ -7,19 +7,15 @@ import (
 	"github.com/glstr/futty_golang/back_end/infra/global"
 	"github.com/glstr/futty_golang/back_end/infra/logger"
 	"github.com/glstr/futty_golang/back_end/infra/db/seaweedfs"
-	svcab "github.com/glstr/futty_golang/back_end/projects/common/service/abtest"
-	svcad "github.com/glstr/futty_golang/back_end/projects/common/service/adplatform"
-	svcdd "github.com/glstr/futty_golang/back_end/projects/common/service/datadisplay"
-	svcbackup "github.com/glstr/futty_golang/back_end/projects/baby/service/backup"
-	svcexplore "github.com/glstr/futty_golang/back_end/projects/baby/service/explore"
-	svcblog "github.com/glstr/futty_golang/back_end/projects/blog/service/blog"
-	svcformula "github.com/glstr/futty_golang/back_end/projects/formula/service/formula"
-	svcgift "github.com/glstr/futty_golang/back_end/projects/baby/service/gift"
-	svcgrowth "github.com/glstr/futty_golang/back_end/projects/baby/service/growth"
-	svcidentity "github.com/glstr/futty_golang/back_end/projects/baby/service/identity"
+	svcab "github.com/glstr/futty_golang/back_end/projects/data-display/service/abtest"
+	svcdd "github.com/glstr/futty_golang/back_end/projects/data-display/service/datadisplay"
+	svcbackup "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/backup"
+	svcexplore "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/explore"
+	svcgift "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/gift"
+	svcgrowth "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/growth"
+	svcidentity "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/identity"
 	svcmedia "github.com/glstr/futty_golang/back_end/projects/common/service/media"
-	svcproduct "github.com/glstr/futty_golang/back_end/projects/pay/service/product"
-	svcrecord "github.com/glstr/futty_golang/back_end/projects/baby/service/record"
+	svcrecord "github.com/glstr/futty_golang/back_end/projects/baby-journal/service/record"
 	"github.com/glstr/futty_golang/back_end/infra/utils"
 )
 
@@ -132,26 +128,6 @@ func initDBSchema() error {
 		logger.Warn("initDBSchema explore failed: %v (HTTP server still OK)", err)
 	} else {
 		logger.Notice("initDBSchema explore ensured")
-	}
-	if err := svcproduct.GetProductService().InitSchema(); err != nil {
-		logger.Warn("initDBSchema product failed: %v (HTTP server still OK)", err)
-	} else {
-		logger.Notice("initDBSchema product/pay_order ensured")
-	}
-	if err := svcformula.GetFormulaService().InitSchema(); err != nil {
-		logger.Warn("initDBSchema wall_formula failed: %v (HTTP server still OK)", err)
-	} else {
-		logger.Notice("initDBSchema wall_formula ensured")
-	}
-	if err := svcblog.GetBlogService().InitSchema(); err != nil {
-		logger.Warn("initDBSchema blog tables failed: %v (HTTP server still OK)", err)
-	} else {
-		logger.Notice("initDBSchema blog tables ensured")
-	}
-	if err := svcad.GetService().InitSchema(); err != nil {
-		logger.Warn("initDBSchema adplatform failed: %v (HTTP server still OK)", err)
-	} else {
-		logger.Notice("initDBSchema ad_network_account/ad_revenue_daily ensured")
 	}
 	if err := svcab.GetService().InitSchema(); err != nil {
 		logger.Warn("initDBSchema abtest failed: %v (HTTP server still OK)", err)

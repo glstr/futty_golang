@@ -1,0 +1,22 @@
+.rec-page { max-width: 880px; margin: 0 auto; padding: 16px 16px 48px; color: #2c2420; }
+.rec-page h1 { font-size: 22px; margin: 8px 0; }
+.rec-nav, .rec-users { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 16px; }
+.rec-nav a, .rec-users button, .rec-actions button, .rec-card button {
+  border: 1px solid #d9cfc6; background: #fff; border-radius: 999px; padding: 6px 12px; cursor: pointer; color: inherit; text-decoration: none; font-size: 14px;
+}
+.rec-nav a.active, .rec-users button.active { background: #2c2420; color: #fff; border-color: #2c2420; }
+.rec-card { border: 1px solid #eadfd6; border-radius: 12px; padding: 12px 14px; margin: 0 0 10px; background: #fffdfb; }
+.rec-card h2 { font-size: 18px; margin: 0 0 6px; }
+.rec-meta { color: #7a6a60; font-size: 13px; display: flex; gap: 8px; flex-wrap: wrap; }
+.rec-reason { margin-top: 8px; font-size: 14px; }
+.rec-actions { display: flex; gap: 8px; margin-top: 10px; }
+.rec-note { color: #8a5a2b; font-size: 14px; }
+.rec-error { color: #9b2c2c; }
+.rec-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.rec-table th, .rec-table td { border-bottom: 1px solid #eadfd6; text-align: left; padding: 6px 4px; }
+.rec-form { display: grid; gap: 8px; margin: 12px 0; }
+.rec-form input, .rec-form select { padding: 8px; border: 1px solid #d9cfc6; border-radius: 8px; }
+@media (max-width: 640px) {
+  .rec-page { padding: 12px 12px 40px; }
+  .rec-table { display: block; overflow-x: auto; }
+}

@@ -518,7 +518,7 @@ func BabyCreateHandler(c *gin.Context) {
    - 监控面板（如有 Kibana/Grafana）固定 3 张图：接口 5xx 率、API-07 P95、backup_task 成功率
 5. **全量**
    - `VITE_ENABLE_BABY=true` 重发前端；Navbar Tab 全部用户可见
-   - 发 Changelog：`doc/rd/RD<XXX>-<名称>/changelog.md` + 社群/邮件
+   - 发 Changelog：`doc/rd/<分类>/RD<XXX>-<名称>/changelog.md` + 社群/邮件
 
 ### 9.3 回滚方案（每步失败随时可退，不用进机房）
 

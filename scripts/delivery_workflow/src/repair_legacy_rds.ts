@@ -63,7 +63,7 @@ function remapCodePath(p: string): string | null {
     candidates.push(`back_end/projects/common/service/${m[1]}/${m[2]}`)
     // recommend lives under common
     if (m[1] === 'recommend') {
-      candidates.push(`back_end/projects/common/service/recommend/${m[2]}`)
+      candidates.push(`back_end/projects/drama_walker/service/recommend/${m[2]}`)
     }
   }
 
@@ -178,57 +178,52 @@ function guessCodePaths(id: string): string[] {
     'es-storage': ['front_end/snow_world/src/pages/ESStorage.tsx'],
     'cotton-candy-home': ['front_end/snow_world/src/pages/Home.tsx'],
     'local-picture-metadata': [
-      'back_end/projects/common/service/material/material.go',
+      'back_end/projects/data-display/service/material/material.go',
       'front_end/snow_world/src/pages/Material.tsx',
     ],
     'baby-growth-journal': [
       'front_end/snow_world/src/pages/BabyHome/BabyHome.tsx',
       'back_end/application/snow_world/router.go',
     ],
-    'product-paywall': ['front_end/snow_world/src/pages/Pay/PayHome.tsx', 'back_end/projects/pay'],
-    'web-desktop-pet': ['front_end/snow_world/src/components/pet/DesktopPet.tsx'],
+    'product-paywall': ['front_end/drama_operations/src/pages/Pay/PayHome.tsx', 'back_end/projects/drama_operations'],
     'skill-management-panel': [
       'front_end/snow_world/src/pages/SkillAdmin/SkillAdmin.tsx',
-      'back_end/projects/skill',
+      'back_end/projects/ai-workbench',
     ],
-    'aliyun-baby-journal-deploy': ['doc/rd/RD009-aliyun-baby-journal-deploy/requirement.md'],
-    'formula-wall-display': [
-      'front_end/snow_world/src/pages/FormulaWall/FormulaList.tsx',
-      'back_end/projects/formula',
-    ],
-    'glstr-world': ['front_end/content_hub', 'back_end/application/contenthub'],
+    'aliyun-baby-journal-deploy': ['doc/rd/baby-journal/RD003-aliyun-baby-journal-deploy/requirement.md'],
+    'gldrama': ['front_end/drama_walker', 'back_end/application/drama_walker'],
     'ai-drama-studio': [
       'front_end/snow_world/src/pages/DramaStudio/DramaBoard.tsx',
-      'back_end/projects/drama',
+      'back_end/projects/drama_maker',
     ],
     'ad-network-platform': ['front_end/snow_world/src/pages/AdPlatform/AdPlatform.tsx'],
     'fetal-movement': ['ios_app'],
     'interactive-novel': [
       'front_end/snow_world/src/pages/InteractiveNovel/NovelEditor.tsx',
-      'back_end/projects/novel/service/novel/novel.go',
+      'back_end/projects/drama_maker/service/novel/novel.go',
     ],
     'interactive-map': ['front_end/snow_world/src/pages/InteractiveMap/InteractiveMap.tsx'],
     'data-collect-display': [
       'front_end/snow_world/src/pages/DataCollect/DataCollect.tsx',
-      'back_end/projects/datacollect/service/datacollect/service.go',
+      'back_end/projects/data-display/service/datacollect/service.go',
     ],
     'simple-recommender': [
       'front_end/snow_world/src/pages/Recommend',
-      'back_end/projects/common/service/recommend/service.go',
+      'back_end/projects/drama_walker/service/growth/service.go',
     ],
     'code-layer-deps': [
       'front_end/snow_world/src/pages/CodeLayer/CodeLayer.tsx',
-      'back_end/projects/codelayer/service/codelayer/scan.go',
+      'back_end/projects/data-display/service/codelayer/scan.go',
     ],
     'ab-experiment-platform': ['front_end/snow_world/src/pages/ABTest/ABTest.tsx'],
     'file-data-display': ['front_end/snow_world/src/pages/DataDisplay/DataDisplay.tsx'],
-    'content-admin': ['front_end/content_hub'],
+    'content-admin': ['front_end/drama_walker'],
     'user-portrait': ['front_end/snow_world/src/pages/Portrait'],
     'ai-coding-workbench': [
       'scripts/delivery_workflow/src/cli.ts',
-      'back_end/projects/aicoding/service/delivery/delivery.go',
+      'back_end/projects/ai-workbench/service/delivery/delivery.go',
     ],
-    'tech-info-radar': ['back_end/projects/techinfo'],
+    'tech-info-radar': ['back_end/projects/frontier-intel'],
   }
   for (const g of pageMap[name] || []) {
     if (exists(g)) guesses.push(g)
@@ -256,8 +251,22 @@ function guessCodePaths(id: string): string[] {
       }
     }
   }
-  // always include requirement as last resort document truth
+  // always include requirement as last resort document truth (flat + category layouts)
   guesses.push(`doc/rd/${id}/requirement.md`)
+  const cats = [
+    'baby-journal',
+    'drama_walker',
+    'drama_operations',
+    'drama_maker',
+    'drama_seller',
+    'ai-workbench',
+    'data-display',
+    'frontier-intel',
+    'wechat-minigame',
+  ]
+  for (const c of cats) {
+    guesses.push(`doc/rd/${c}/${id}/requirement.md`)
+  }
   return [...new Set(guesses.filter((x) => exists(x)))]
 }
 
@@ -287,7 +296,26 @@ function ensureWorkflowEnv(dir: string, id: string) {
   // dedupe existing
   const uniq = [...new Set(codes.filter((c) => exists(c)))]
   if (uniq.length === 0) {
-    uniq.push(`doc/rd/${id}/requirement.md`)
+    const cats = [
+      'baby-journal',
+      'drama_walker',
+      'drama_operations',
+      'drama_maker',
+      'drama_seller',
+      'ai-workbench',
+      'data-display',
+      'frontier-intel',
+      'wechat-minigame',
+    ]
+    let hit = `doc/rd/${id}/requirement.md`
+    for (const c of cats) {
+      const p = `doc/rd/${c}/${id}/requirement.md`
+      if (exists(p)) {
+        hit = p
+        break
+      }
+    }
+    uniq.push(hit)
   }
   const existsCheck = (rel: string) => `test -e ${rel}`
 
@@ -338,7 +366,7 @@ function main() {
   const report: { id: string; actions: string[]; after?: string }[] = []
 
   for (const id of dirs) {
-    if (id === 'RD026-ai-coding-workbench') {
+    if (id === 'RD002-ai-coding-workbench') {
       report.push({ id, actions: ['skip self RD026'] })
       continue
     }

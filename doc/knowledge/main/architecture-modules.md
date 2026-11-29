@@ -14,7 +14,7 @@
 | `doc` | 项目知识库 |
 | `data` | 项目用到的数据 |
 
-当前落点：`front_end/snow_world/`、`front_end/content_hub/`、`ios_app/cotton_candy/`、`back_end/main.go`、`scripts/start_all.sh`、`sql/snow_schema.sql`、`doc/`、`data/`。Skill 只写 `doc/.agent/skills/`（`.cursor/skills`、`.trae/skills` 为软链）。
+当前落点：`front_end/snow_world/`、`front_end/drama_walker/`、`ios_app/cotton_candy/`、`back_end/main.go`、`scripts/start_all.sh`、`sql/snow_schema.sql`、`doc/`、`data/`。Skill 只写 `doc/.agent/skills/`（`.cursor/skills`、`.trae/skills` 为软链）。
 
 ## 1. 代码目录结构总览
 
@@ -23,16 +23,20 @@ futty_golang/
 ├── go.work / go.work.sum
 ├── front_end/
 │   ├── snow_world/              # 作品墙前端 :5173
-│   └── content_hub/             # Content Hub 前端 :5174
+│   ├── drama_walker/            # 用户端 :5174
+│   └── drama_operations/        # 配置后台 :5175
 ├── ios_app/cotton_candy/
 ├── back_end/
 │   ├── main.go / actions/       # CLI
 │   ├── application/
 │   │   ├── snow_world/          # Snow API :8882（server/router/middleware/views）
-│   │   ├── contenthub/          # Content Hub API
+│   │   ├── drama_walker/        # 用户端 :8883（/drama_walker）
+│   │   ├── drama_operations/    # 配置后台 :8886（/ops）
+│   │   ├── drama_maker/         # 内容制作 :8884
+│   │   ├── drama_seller/        # 分销空壳 :8885
 │   │   └── initschema/          # schema 工具应用
 │   ├── projects/                # 业务项目（作品墙对齐）
-│   │   ├── baby|pay|aicoding|skill|codelayer|formula|imap|novel|datacollect|drama|contenthub|common/
+│   │   ├── baby-journal|drama_walker|drama_operations|drama_maker|drama_seller|ai-workbench|data-display|frontier-intel|wechat-minigame|common/
 │   │   └── <project>/{handler,service,repo}/<领域>/
 │   ├── infra/                   # db cache rpc sqlkit models utils logger context global
 │   └── conf/
@@ -67,27 +71,25 @@ flowchart TB
 | IP 库 | `data/ip2region_v4.xdb` | nettool 属地查询 |
 | 手账媒体 | `data/baby-growth/` | 图片/音视频 |
 | 备份 | `data/backup/` | zip |
-| Content Hub | `data/content_hub/` | catalog / 上传 |
+| gldrama | `data/gldrama/` | catalog / 上传 |
 | 短剧台 | `data/drama_studio/` | store.json 等 |
 
-### 3.2 业务按 projects 划分
+### 3.2 业务按 projects 划分（与 `doc/rd/<分类>/` 对齐）
 
-| project | 核心路径 | 功能说明 |
+| project（分类） | 核心路径 | 功能说明 |
 |---------|----------|----------|
-| baby | `projects/baby/{handler,service,repo}/…` | 账号/家庭/宝宝/手账/成长/礼物/探索/备份 |
-| pay | `projects/pay/…/product` | 商品与付费墙 |
-| aicoding | `projects/aicoding/…/delivery` | AI Coding 五阶段门禁 |
-| skill | `projects/skill/…/skill` | Skill 管理与评分 |
-| codelayer | `projects/codelayer/…/codelayer` | Go/TS 分层依赖扫描 |
-| formula | `projects/formula/…/formula` | 公式墙 |
-| imap | `projects/imap/…/imap` | 互动地图 |
-| novel | `projects/novel/…/novel` | 互动小说 |
-| datacollect | `projects/datacollect/…/datacollect` | 数据收集 |
-| drama | `projects/drama/…/drama` | 短剧制作台 |
-| contenthub | `projects/contenthub/…` | Content Hub / Glstr API |
-| common | `projects/common/…` | media/chat/cmd/debug/router/abtest 等非墙上域；`svcerr` |
+| baby-journal | `projects/baby-journal/{handler,service,repo}/…` | 账号/家庭/宝宝/手账/成长/礼物/探索/备份 |
+| drama_walker | `projects/drama_walker/…` | 用户端：user/content/monetize/growth |
+| drama_operations | `projects/drama_operations/…` | 配置：product/ad/portrait/page |
+| drama_maker | `projects/drama_maker/…` | 短剧台、小说、地图、笑话抓取、内容后台 |
+| drama_seller | `projects/drama_seller/…` | 分销占位 |
+| ai-workbench | `projects/ai-workbench/…` | AI Coding 门禁、Skill、第二大脑 |
+| data-display | `projects/data-display/…` | 数据收集、代码分层、素材、A/B、文件展示 |
+| frontier-intel | `projects/frontier-intel/…` | 技术信息雷达、关键词情报 |
+| wechat-minigame | `projects/wechat-minigame/` | 微信小游戏后端落点（按需） |
+| common | `projects/common/…` | media/chat/cmd/debug/router 等跨分类共享；`svcerr` |
 
-知识库旧 domain 目录（material/llm/…）仍可作领域说明；**代码落点以 projects 为准**。
+知识库 `domain/<分类>/` 与上表 projects / `doc/rd/<分类>/` 同名对齐（另有 `domain/common/`）；**代码落点以 projects 为准**。
 
 ## 4. 核心数据流
 
@@ -112,7 +114,7 @@ main.go → actions.ActionHttpServer
   → snow_world.StartHttpServer()  → :8882
 ```
 
-Content Hub 走 `actions` 中独立 contenthub 启动链，只加载对应 application。
+drama_walker / drama_operations / drama_maker / drama_seller 走 `actions` 中独立启动链，各自加载对应 application。
 
 ## 5. 跨模块标准约定
 
@@ -137,28 +139,32 @@ func XXXHandler(c *gin.Context) {
 
 | 路径 | 页面 | 说明 |
 |------|------|------|
-| `/` `/profile` | Profile | **作品墙** |
-| `/baby/*` | 宝宝手账 | baby |
-| `/pay` | 商品付费 | pay |
-| `/ai-coding` | AI Coding | aicoding |
-| `/skills` | Skill 管理 | skill |
-| `/code-layers` | 代码分层 | codelayer |
-| `/formulas` | 公式墙 | formula |
-| `/imap` | 互动地图 | imap |
-| `/novels` | 互动小说 | novel |
-| `/data-collect` | 数据收集 | datacollect |
-| `/drama` | 短剧制作台 | drama |
-| Content Hub | 外链 `:5174` | contenthub |
+| `/` `/profile` | Profile | **作品墙**：按 RD 分类各一个入口 |
+| `/wall/:slug` | CategoryHub | 分类落地页，列出该分类下作品 |
+| `/baby/*` | 宝宝手账 | baby-journal |
+| `/pay` `/ads` `/recommend` `/portrait` | 遗留路由（避免死链） | 配置已迁 drama_operations :5175 |
+| `/drama` `/imap` `/novels` `/story-jokes` | 内容制作 | drama_maker |
+| （暂无） | 分销占位 | drama_seller |
+| `/ai-coding` `/skills` `/second-brain` | AI 工作台 | ai-workbench |
+| `/data-collect` `/code-layers` `/ab` … | 数据展示 | data-display |
+| `/tech-info` `/intel-radar` | 前沿信息 | frontier-intel |
+| `/casual-game` | 小游戏 | wechat-minigame |
+| drama_walker / 配置后台 | 外链 `:5174` / `:5175` | 同一分类落地页两项 |
 
-另有 `/chat`、`/tools/*`、`/cotton-candy` 等工具页，后端多落 `projects/common`。
+分类配置：`front_end/snow_world/src/config/wallCategories.ts`。另有 `/tools/*` 等工具页，后端多落 `projects/common`。
 
 ## 7. 启动端口与外部依赖
 
 | 端口/地址 | 归属 | 作用 |
 |----------|------|------|
 | :8882 | application/snow_world | Snow HTTP API |
+| :8883 | application/drama_walker | 用户端 `/drama_walker` |
+| :8884 | application/drama_maker | 内容制作 API |
+| :8885 | application/drama_seller | 分销空壳 |
 | :5173 | front_end/snow_world | 作品墙前端 |
-| :5174 | front_end/content_hub | Content Hub 前端 |
+| :5174 | front_end/drama_walker | drama_walker 用户端 |
+| :5175 | front_end/drama_operations | 配置后台 |
+| :8886 | application/drama_operations | 运营配置 API |
 | :8764 | pprof | 性能分析 |
 | 3306 | MySQL | 主库 snow |
 | Gemini / ES / Kibana 等 | 外部 | 见 infra/rpc、infra/db |
@@ -168,4 +174,4 @@ func XXXHandler(c *gin.Context) {
 1. `infra/sqlkit` WHERE 拼接是否缺 `=` 需复核。
 2. 部分 `infra/rpc`、cache 仍为占位。
 3. ES 初始化是否已挂入 snow_world 启动链需按配置确认。
-4. 知识库 `domain/*` 索引路径若仍写旧 `service/` 扁平路径，以本文 / code-packaging-spec 为准逐步改。
+4. 知识库 `domain/<分类>/` 内子主题若仍写旧扁平 `service/` 路径，以本文 / code-packaging-spec 为准逐步改。

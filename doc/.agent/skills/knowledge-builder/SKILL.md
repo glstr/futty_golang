@@ -43,11 +43,11 @@ doc/
 │   ├── main/                          # 项目总体
 │   │   ├── knowledge-main-index.md    # main 唯一索引
 │   │   └── *.md                       # 总体设计 / 模块架构 / 代码整体分层 / 基础规则等
-│   ├── domain/                        # 各领域服务
+│   ├── domain/                        # 与 doc/rd、<projects> 分类同名（+ common）
 │   │   ├── knowledge-domain-index.md  # domain 唯一索引
-│   │   └── <领域>/
-│   │       ├── knowledge-domain-<领域>-index.md  # 该领域唯一索引
-│   │       └── *.md                   # 总体设计、模块架构、分层、业务规则、业务概念等
+│   │   └── <分类-slug|common>/
+│   │       ├── knowledge-domain-<分类>-index.md  # 该分类唯一索引
+│   │       └── *.md                   # overview + 可选子主题；总体设计/架构/规则/概念
 │   └── base/                          # 接口 / 协议 / 存储等基础
 │       ├── knowledge-base-index.md    # base 唯一索引
 │       └── *.md
@@ -79,19 +79,19 @@ doc/
 | `doc/knowledge/main/` | `knowledge-main-index.md` |
 | `doc/knowledge/domain/` | `knowledge-domain-index.md` |
 | `doc/knowledge/base/` | `knowledge-base-index.md` |
-| `doc/knowledge/domain/<领域>/` | `knowledge-domain-<领域>-index.md` |
+| `doc/knowledge/domain/<分类-slug|common>/` | `knowledge-domain-<分类>-index.md` |
 
 3. **禁止**再使用裸名 `index.md` 作为知识库索引（与路径索引并存视为违规，须合并后删除 `index.md`）。
 4. 新增/删除正文文档后，必须更新**本目录**唯一索引，并视情况更新上级索引登记行。
 
 ### 3.4 领域子目录推荐正文（非索引）
 
-新建 `domain/<领域>/` 时至少：
+新建 `domain/<分类>/` 时至少（分类 slug 与 `doc/rd/<分类>/` 对齐；跨分类用 `common`）：
 
 | 文件 | 用途 |
 |------|------|
-| `overview.md` | 领域总体设计：功能、边界、核心流程 |
-| `knowledge-domain-<领域>-index.md` | 本目录唯一索引（文档列表 + 关联代码） |
+| `overview.md` | 分类总体设计：功能、边界、核心流程 |
+| `knowledge-domain-<分类>-index.md` | 本目录唯一索引（文档列表 + 关联代码） |
 
 按需追加（文件名自定，须登记进唯一索引）：模块架构、分层说明、业务规则、业务概念等。未写明的条款继承 §3.2。
 
@@ -105,11 +105,11 @@ doc/
 2. 写入/校正四层索引：`knowledge-index.md`、`knowledge-main-index.md`、`knowledge-domain-index.md`、`knowledge-base-index.md`。
 3. `knowledge-index.md` 子目录列表**只**含 main / domain / base。
 
-### 4.2 新增领域
+### 4.2 新增分类领域
 
-1. `mkdir doc/knowledge/domain/<领域>`
+1. `mkdir doc/knowledge/domain/<分类-slug>`（须与 `doc/rd/<分类>/` / `projects/<分类>/` 一致，或 `common`）
 2. 写 `overview.md`（总体设计）
-3. 写唯一索引 `knowledge-domain-<领域>-index.md`（含 overview 与关联代码；**不要**再写 `index.md`）
+3. 写唯一索引 `knowledge-domain-<分类>-index.md`（含 overview 与关联代码；**不要**再写 `index.md`）
 4. 在 `knowledge-domain-index.md` 追加一行
 5. 若用户要同步架构总览，再改 `main/architecture-modules.md`（须用户明确要求同步时，或本任务即改知识库）
 
@@ -121,9 +121,9 @@ doc/
 ### 4.4 索引格式示例
 
 ```markdown
-# knowledge-domain-<领域> 索引
+# knowledge-domain-<分类> 索引
 
-<一句话领域说明>
+<一句话分类说明>
 
 ## 文档
 
@@ -131,7 +131,7 @@ doc/
 
 ## 关联代码
 
-- `back_end/projects/<领域>/...` - …
+- `back_end/projects/<分类>/...` - …
 ```
 
 ---

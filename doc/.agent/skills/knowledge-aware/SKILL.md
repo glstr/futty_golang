@@ -53,22 +53,24 @@ description: "代码/架构改动前先读 doc/knowledge 三目录(main/domain/b
 
 | 关键词/操作 | 位置 |
 |-------------|------|
-| material / 素材 | `domain/material/` |
-| chat / gemini / llm | `domain/llm/` |
-| es / kibana | `domain/es/` |
-| router / traceroute | `domain/router/` |
-| video | `domain/video/` |
-| file / upload | `domain/file/` |
-| cmd | `domain/cmd/` |
-| debug | `domain/debug/` |
-| cotton-candy / 棉花糖 | `domain/cotton-candy/` |
+| 宝宝手账 / baby / 棉花糖 | `domain/baby-journal/`（棉花糖见 `cotton-candy.md`） |
+| 分发 / 变现 / drama_walker 用户端 | `domain/drama_walker/` |
+| 配置后台 / 商品模板 / 广告配置 / 画像配置 | `domain/drama_operations/` |
+| 内容制作 / 短剧台 / 互动小说 / 地图 | `domain/drama_maker/` |
+| 分销 | `domain/drama_seller/` |
+| AI 工作台 / Skill / 第二大脑 / 门禁 | `domain/ai-workbench/` |
+| 数据展示 / material / 素材 / es / kibana / A/B | `domain/data-display/`（素材/ES 见子主题 md） |
+| 前沿 / 雷达 / 情报 | `domain/frontier-intel/` |
+| 微信小游戏 / 超休闲 | `domain/wechat-minigame/` |
+| chat / gemini / llm / router / video / file / cmd / debug | `domain/common/` |
 | API / 接口 / /snow/ | `base/http-api.md` |
 | MySQL / 表 / DDL | `base/db-schema.md` |
 | 配置 / 协议 / 存储 / ES / MQ / 日志 | `base/storage-protocol.md` |
 | 架构 / 模块 / 分层 / 启动 | `main/architecture-modules.md`、`main/code-packaging-spec.md` |
+| 交付门禁 / Delivery CLI / All Passed / Scratch | `main/ai-delivery.md`（领域工作台见 `domain/ai-workbench/`） |
 | 项目总览 | `main/project-overview.md` |
 | 目录落盘规范 | `main/directory-structure-spec.md` |
-| 需求 RDxxx | `doc/rd/RDxxx/` |
+| 需求 RDxxx | `doc/rd/<分类>/RDxxx/`（见 `doc/rd/rd-index.md`） |
 
 **第三步：** 读相关代码；知识库与代码冲突时**以代码为准**，写入时再标 ⚠️ 差异。
 
@@ -115,6 +117,7 @@ description: "代码/架构改动前先读 doc/knowledge 三目录(main/domain/b
 | 改动 | 写入 |
 |------|------|
 | 启动 / 端口 / 模块划分 / 整体分层 | `main/architecture-modules.md`、`main/code-packaging-spec.md`、`main/project-overview.md` 等，并更新 `knowledge-main-index.md` |
+| Agent 交付规则 / 七段门禁真源 | `main/ai-delivery.md` |
 
 ### 4.5 需求（非 knowledge，同级 rd）
 
@@ -171,6 +174,6 @@ description: "代码/架构改动前先读 doc/knowledge 三目录(main/domain/b
 
 **「新增 POST /snow/material_post」**
 
-1. 读 `domain/material/`、`base/http-api.md`、`main/architecture-modules.md`
+1. 读 `domain/data-display/`（含 `material.md`）、`base/http-api.md`、`main/architecture-modules.md`
 2. 改 handler / service / router
 3. 只交付代码说明；用户再说「同步」时才更新 `http-api.md`、material overview 与 `knowledge-domain-material-index.md`

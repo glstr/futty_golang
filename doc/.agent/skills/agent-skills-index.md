@@ -40,8 +40,8 @@ doc/.agent/skills/
 │   ├── SKILL.md                   # 九维调研步骤：能力、概念、价格、接入、促销、扣费失败、汇率
 │   └── references/
 │       └── dimensions.md          # 维度定义、报告骨架、官方入口
-├── delivery-workflow/             # 需求到上线的顺序门禁
-│   └── SKILL.md                   # 需求、技术文档、代码、自测、上线，每次只做下一阶段
+├── delivery-workflow/             # 需求到部署就绪的七段 Delivery Gate
+│   └── SKILL.md                   # Delivery CLI 为唯一真源；先 next；RD vs Scratch；人批 CR
 ├── visual-research-doc/           # 调研/技术方案可视化整理（适量图+表+附录）
 │   ├── SKILL.md                   # 图文表混排；图题不进目录；附录原始参考
 │   └── references/
@@ -70,7 +70,7 @@ doc/.agent/skills/
 | 10 | **backend-layering** | 在 `back_end/` **新增/改写/移动 Go 代码**、加 HTTP 接口或仓储时必须遵守分包分层：`actions` CLI、`application/snow_world` 路由；业务落 `projects/<作品墙|common>/{handler,service,repo}/<领域>`；共享 `svcerr`；基础设施 `infra/{db,cache,rpc,sqlkit,models,utils,logger,context,global}` | [backend-layering/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/backend-layering/SKILL.md) |
 | 11 | **ai-coding-landscape** | 用户询问 **AI Coding 主流方式 / 落地 / 新思路 / 成熟应用模式 / 优缺点**、知识库、规格流程、**harness**，或应用方式（计划模式、worktree、云端 issue、MCP、hooks、评审）时，检索思路、开源库与落地 case。应用模式必须写怎么用、优点、缺点，且每条利弊附来源；基线目录必须再经实时检索核对，不直接改仓库 | [ai-coding-landscape/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/ai-coding-landscape/SKILL.md) |
 | 12 | **overseas-payment-research** | 用户要求调研**海外支付平台**（苹果 App Store、Google Play、Stripe、PayPal 等）的能力、基础概念、商品价格、接入、一次性与订阅促销、扣费失败、支付方式和汇率时，按官方文档成文。安装或联调 Stripe CLI 不走本 Skill | [overseas-payment-research/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/overseas-payment-research/SKILL.md) |
-| 13 | **delivery-workflow** | 用户要求**从需求做到上线**、检查某个 RD 能否进入下一阶段，或落地需求、技术文档、代码、自测、上线的顺序门禁。开新需求目录仍走 rd-workflow；只启动服务仍走 local-deployer | [delivery-workflow/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/delivery-workflow/SKILL.md) |
+| 13 | **delivery-workflow** | 用户要求**从需求做到部署就绪**、检查某个 RD 下一阶段，或落地本仓 AI 交付工作流。先跑 Delivery CLI `next`，只做下一阶段；页面/自述不算 All Passed。开新需求仍走 rd-workflow；只启动服务仍走 local-deployer | [delivery-workflow/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/delivery-workflow/SKILL.md) |
 | 14 | **visual-research-doc** | 用户要求**整理/重写调研或技术方案文档**、飞书文档「可视化 / 加流程图 / 用图表呈现」、或点名架构图、数据流转、状态机、ER 图时：适量流程图/架构图（建议 3～6 张，非全文皆图）、对照用表、**图题/表题不进目录**、文末附录原始参考；写入飞书走 feishu-cli | [visual-research-doc/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/visual-research-doc/SKILL.md) |
 | 15 | **illustrated-doc** | 用户要求**生成/撰写/起草文档**，或文档需配**流程图、架构图、对象关系图、功能/数据对照表、名词解释**时：有流程必画流程图、有架构必画架构图、有对象关系必画关系图、有对比必用表；文字准确简练；新名词必须有名词解释。调研飞书重写优先 visual-research-doc；RD 立项走 rd-workflow | [illustrated-doc/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/illustrated-doc/SKILL.md) |
 | 16 | **tech-info-summarize** | 用户要求**技术信息摘要**、补 RD027 pending 条目的应用场景/原理/指标/局限，或说「给技术信息补摘要」时：拉 pending → 写四维 → PATCH 回写 | [tech-info-summarize/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/tech-info-summarize/SKILL.md) |

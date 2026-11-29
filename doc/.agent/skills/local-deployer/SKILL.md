@@ -24,17 +24,17 @@ description: "在本地部署和启动项目所有服务（后端API、前端、
 
 | 命令 | 作用 |
 |------|------|
-| `./scripts/start_all.sh start` | **一键启动**：snow 后端/前端 + Content Hub API/前端 |
+| `./scripts/start_all.sh start` | **一键启动**：snow + drama_walker/maker/seller/operations + walker/ops 前端 |
 | `./scripts/start_all.sh start --rebuild` | 启动前**强制重新构建**后端（代码改动后用） |
 | `./scripts/start_all.sh start --restart` | 若服务已运行则先停止再启动（覆盖式重启） |
 | `./scripts/start_all.sh start-be` | 仅启动 snow 后端 |
 | `./scripts/start_all.sh start-fe` | 仅启动 snow 前端 |
-| `./scripts/start_all.sh start-ch` | 仅启动 Content Hub（API :8883 + 前端 :5174） |
-| `./scripts/start_all.sh stop` | 停止所有服务（含 Content Hub） |
-| `./scripts/start_all.sh stop-be` / `stop-fe` / `stop-ch` | 单独停止 snow 后端 / 前端 / Content Hub |
+| `./scripts/start_all.sh start-ch` | 仅启动 drama_walker API :8883 + 用户端 :5174 |
+| `./scripts/start_all.sh stop` | 停止所有服务（含 drama_* 与 walker/ops FE） |
+| `./scripts/start_all.sh stop-be` / `stop-fe` / `stop-ch` | 单独停止 snow 后端 / 前端 / walker FE |
 | `./scripts/start_all.sh restart` | 停止 → 启动 全量重启 |
 | `./scripts/start_all.sh status` | 查看所有服务运行状态 + 端口 + PID + 快速链接 |
-| `./scripts/start_all.sh health` | 健康检查（snow API + pprof + Vite + Content Hub） |
+| `./scripts/start_all.sh health` | 健康检查（snow + drama_* API + Vite 前端） |
 | `./scripts/start_all.sh rebuild` | 强制重建后端二进制并重启所有服务 |
 | `./scripts/start_all.sh logs be` / `fe` / `ch-be` / `ch-fe` | 实时查看对应日志 |
 | `./scripts/start_all.sh -h` | 显示完整帮助 |
@@ -59,8 +59,12 @@ description: "在本地部署和启动项目所有服务（后端API、前端、
 | **Golang HTTP API (snow)** | `scripts/start_all.sh start-be` | **8882** | 自建 | 所有 `/snow/...` 接口，CORS 全开 |
 | **pprof** | 随 snow 自动 goroutine 启动 | **8764** | 自建 | Go 性能分析（`/debug/pprof`）；`tool/httpserver.go` 已改为失败仅 Warn，不 panic 连带退出 HTTP |
 | **前端 Snow World (Vite Dev)** | `scripts/start_all.sh start-fe` | **5173** | 自建 | 开发模式热更新；首次自动 `npm install` |
-| **Content Hub API** | `scripts/start_all.sh start-ch`（或随 `start`） | **8883** | 自建 | `/content/...` 视频/小说目录；`bin/snow contenthub` |
-| **Content Hub 前端** | 同上 | **5174** | 自建 | `front_end/content_hub` Vite |
+| **drama_walker API** | `scripts/start_all.sh start-ch`（或随 `start`） | **8883** | 自建 | `/drama_walker/...` 用户端；`bin/snow drama_walker` |
+| **drama_operations API** | 随 `start` | **8886** | 自建 | `/ops/...` 配置；`bin/snow drama_operations` |
+| **drama_maker API** | 随 `start` | **8884** | 自建 | drama/novel/imap/story_jokes；`bin/snow drama_maker` |
+| **drama_seller API** | 随 `start` | **8885** | 自建 | 健康检查空壳；`bin/snow drama_seller` |
+| **drama_walker 前端** | 同上 | **5174** | 自建 | `front_end/drama_walker` Vite（代理到 :8883） |
+| **drama_operations 前端** | 随 `start` | **5175** | 自建 | `front_end/drama_operations` Vite（代理到 :8886） |
 | **MySQL** | 本机 Docker/ brew / 自带 | **3306** | 外部 | db=`snow`, user=`snow`, pwd=`301025` |
 | **Elasticsearch** | Docker / 自带 | **9200** | 外部 | repo/db/es 写入/读取/搜索 |
 | **Kibana** | Docker / 自带 | **5601** | 外部 | 前端 ESStorage 页 iframe 嵌入 |

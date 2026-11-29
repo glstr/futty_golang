@@ -413,11 +413,24 @@ def upsert_index(dirpath: Path, meta: dict) -> None:
         idx_path.write_text(text, encoding="utf-8")
 
 
+def iter_rd_dirs() -> list[Path]:
+    """Yield RD dirs under doc/rd/<category>/RD* (and legacy flat doc/rd/RD*)."""
+    out: list[Path] = []
+    for p in sorted(RD_ROOT.iterdir()):
+        if not p.is_dir():
+            continue
+        if re.match(r"^RD\d{3}-", p.name):
+            out.append(p)
+            continue
+        for child in sorted(p.glob("RD*")):
+            if child.is_dir() and re.match(r"^RD\d{3}-", child.name):
+                out.append(child)
+    return out
+
+
 def main() -> None:
     created = []
-    for dirpath in sorted(RD_ROOT.glob("RD*")):
-        if not dirpath.is_dir():
-            continue
+    for dirpath in iter_rd_dirs():
         req_path = dirpath / "requirement.md"
         if not req_path.exists():
             print(f"SKIP {dirpath.name}: no requirement.md")

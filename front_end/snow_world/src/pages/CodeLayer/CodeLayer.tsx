@@ -9,7 +9,7 @@ import {
 import './CodeLayer.css'
 
 type Lang = 'go' | 'ts'
-type Project = 'snow_world' | 'content_hub'
+type Project = 'snow_world' | 'drama_walker' | 'drama_operations'
 type Filter = 'all' | 'violation' | 'same' | 'cycle'
 
 const RELATION_LABEL: Record<string, string> = {
@@ -144,10 +144,17 @@ function CodeLayer() {
               </button>
               <button
                 type="button"
-                className={project === 'content_hub' ? 'on' : ''}
-                onClick={() => setProject('content_hub')}
+                className={project === 'drama_walker' ? 'on' : ''}
+                onClick={() => setProject('drama_walker')}
               >
-                content_hub
+                drama_walker
+              </button>
+              <button
+                type="button"
+                className={project === 'drama_operations' ? 'on' : ''}
+                onClick={() => setProject('drama_operations')}
+              >
+                drama_operations
               </button>
             </div>
           )}

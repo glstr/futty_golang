@@ -169,7 +169,7 @@ AI 终于能走**完整审批流程**了，不用再切飞书手动填：
 
 ```bash
 # 例：把 RD004 技术方案同步到飞书
-cat doc/rd/RD004-local-picture-metadata/requirement.md \
+cat doc/rd/RD003-local-picture-metadata/requirement.md \
   | lark-cli docs +create \
       --title "RD004 本地图片元信息管理 · 技术方案" --markdown
 ```

@@ -142,10 +142,10 @@ done
 ## 6. 对应代码 / 文档位置（链接）
 
 ### 6.1 真实源（修改 DDL 必须改这里，静态 SQL 会被 --dump 覆盖）
-- BabyProfile DDL 常量：[baby_profile_repo.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/baby/repo/identity/baby_profile_repo.go)
+- BabyProfile DDL 常量：[baby_profile_repo.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/baby-journal/repo/identity/baby_profile_repo.go)
 - LocalPicture DDL 常量：[local_picture_repo.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/common/repo/media/local_picture_repo.go)
 - DDL 导出函数（--dump-sql 用）：[initschema/app.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/application/initschema/app.go)
-- Service InitSchema()（第二轨跑的链路）：[baby.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/baby/service/identity/baby.go) / [local_picture.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/common/service/media/local_picture.go)
+- Service InitSchema()（第二轨跑的链路）：[baby.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/baby-journal/service/identity/baby.go) / [local_picture.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/projects/common/service/media/local_picture.go)
 
 ### 6.2 一键脚本（本 Skill 直接调用）
 - 外壳脚本（含 build / --dump / --dry 封装）：[init_mysql_schema.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/init_mysql_schema.sh)

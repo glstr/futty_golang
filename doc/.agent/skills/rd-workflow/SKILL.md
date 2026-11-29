@@ -14,9 +14,9 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 > - 与 `skill-factory`：`skill-factory` 只用来创建 Skill 本身，不参与 RD 流程。
 >
 > 输出产物是什么？
-> 1. 新建目录 `doc/rd/RD<XXX>-<名称>/`
+> 1. 新建目录 `doc/rd/<分类>/<RD<XXX>-<名称>>/`（分类见 §0.4a）
 > 2. 目录内写入 **5 个文件**（四件套 + 索引）：`requirement.md`（背景/场景/功能/交互 + §4.2 / §7）/ `tech-design.md`（架构/方案/功能拆解/接口协议）/ `progress.md`（任务拆分 + 勾选）/ `test-cases.md`（场景/步骤/预期/完成情况）/ `rd-RD<XXX>-<名称>-index.md`
-> 3. 对话中输出「新增 RD 摘要 + 下一步动作建议 + 知识库同步清单（含 rd-index.md 更新条目）」，等待用户确认后执行同步。
+> 3. 对话中输出「新增 RD 摘要 + 下一步动作建议 + 知识库同步清单（含 rd-index.md / `<分类>-index.md` 更新条目）」，等待用户确认后执行同步。
 > 4. 已有 RD **新增功能**时，顺序固定：先改 `requirement.md` + `tech-design.md` + `test-cases.md` 骨架 → 再写代码 → **代码完成后再**更新 `progress.md` 与 `test-cases.md` 完成情况（见 §0.7 / §3.6）。
 >
 > ⚠️ 触发优先级：用户说开新需求 / 写 PRD / 给已有 RD 加功能 → **只走本 Skill**，不要让 knowledge-aware 或 knowledge-builder 独立输出 RD 相关文档。
@@ -27,10 +27,11 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 
 1. **四件套不可缺省**：所有 RD 默认同时产出 `requirement.md` + `tech-design.md` + `progress.md` + `test-cases.md`（另加本 RD 索引）。除非用户明确说明「这是小需求（≤1 人日、不涉及 DB/API、纯前端样式）」，且技术负责人确认，才可跳过 Tech Design **全量章节**；此时 PRD §1 必须标注 `Tech Design: 无需`，并保留 Tech Design 文件占位。**progress / test-cases 不可豁免。**
 2. **PRD 先于 Tech Design，不得倒序**：Tech Design §2 需求映射表的每一行，必须能在 PRD §4.2 Feature List 的 F 编号中找到对应；绝不允许 Tech Design 先写了一堆接口，再回头倒逼 PRD 补 F 编号。
-3. **RD 编号唯一递增**：`doc/rd/` 下现有最大 RD<NNN> 编号 + 1 = 新 RD 编号；禁止手动指定跳号、复用已删除编号；禁止两个目录同号不同名。
-4. **目录命名强制 `RD<NNN>-<kebab-case中文名转拼音或短名>`**：如 `RD006-baby-growth-journal`，禁止空格、中文、下划线、大写字母（NNN 是 3 位零填充数字）。
-5. **知识库同步清单必须等待用户明确确认后才写入 `doc/rd/rd-index.md`**：禁止在用户未确认前修改 rd-index；未登记 rd-index 的 RD 视为「草稿，不算正式立项」。
-6. **四件套内容硬约束**（章节样板：PRD/Tech/progress 对照 RD005；test-cases 对照 `doc/template/test-cases-template.md`）：
+3. **RD 编号按分类独立递增**：只在目标 `doc/rd/<分类>/` 内扫描 `RD*`，取该分类最大 NNN + 1；**跨分类允许同号**。禁止在同一分类内跳号、复用已删编号、或同号不同名。
+4. **目录命名强制 `RD<NNN>-<kebab-case中文名转拼音或短名>`**：如 `drama_walker/RD001-product-paywall`，禁止空格、中文、下划线、大写字母（NNN 是 3 位零填充数字）。
+4a. **必须落在分类目录下**：`doc/rd/<分类-slug>/RD<NNN>-<kebab>/`。分类 slug 白名单：`baby-journal`、`drama_walker`、`drama_operations`、`drama_maker`、`drama_seller`、`ai-workbench`、`data-display`、`frontier-intel`、`wechat-minigame`。开新需求时向用户确认分类；未指定则必须先问清分类，禁止臆造。每分类有 `<slug>-index.md`。后端代码落点对齐 `back_end/projects/<同一分类-slug>/`。
+5. **知识库同步清单必须等待用户明确确认后才写入 `doc/rd/rd-index.md` 与对应 `<分类>-index.md`**：禁止在用户未确认前修改索引；未登记 rd-index 的 RD 视为「草稿，不算正式立项」。
+6. **四件套内容硬约束**（章节样板：PRD/Tech/progress 对照 `baby-journal/RD002-baby-growth-journal`；test-cases 对照 `doc/template/test-cases-template.md`）：
    - **需求文档**必须写清：**需求背景、业务场景、业务功能、交互流程**；并有 §4.2 功能列表 + §7 验收标准（每个进入本版的 F 至少一条 AC）。复杂规则写在 §5。
    - **技术文档**必须写清：**系统架构设计、技术方案说明、功能拆解、接口协议说明**；§2 每个 F 一行映射，§11 任务能对上 progress。范围不超过 PRD §2.3。
    - **进度文档**必须**拆分具体任务**，按 F 分组用 `[x]` / `[ ]` **跟踪完成状态**，并有总览计数。禁止用一段「已完成 / 进行中」代替逐条勾选。
@@ -70,15 +71,16 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
   1. `doc/rd/rd-index.md` — 列出现有所有 RD，拿到最新 NNN 编号，确认不撞号；
   2. `doc/template/template-index.md` — 确认 PRD/Tech 两模板的最新定位描述与 12 章节速览卡；
   3. **格式样板必读**（四件套对照写，不另起更短结构）：
-     - `doc/rd/RD005-baby-growth-journal/requirement.md`（背景/场景/功能/交互；§4.2 / §5 / §7）
-     - `doc/rd/RD005-baby-growth-journal/tech-design.md`（架构/方案/§2 映射/接口/§11 任务）
-     - `doc/rd/RD005-baby-growth-journal/progress.md`（按 F 分组勾选）
+     - `doc/rd/baby-journal/RD002-baby-growth-journal/requirement.md`（背景/场景/功能/交互；§4.2 / §5 / §7）
+     - `doc/rd/baby-journal/RD002-baby-growth-journal/tech-design.md`（架构/方案/§2 映射/接口/§11 任务）
+     - `doc/rd/baby-journal/RD002-baby-growth-journal/progress.md`（按 F 分组勾选）
      - `doc/template/test-cases-template.md`（场景/步骤/预期/完成情况）
 - [ ] **确认目录规范**：Read `doc/knowledge/main/directory-structure-spec.md` §7 / §7.1，确认 rd 四件套硬约束。
 - [ ] **向用户确认 3 个必要参数（缺一不可）**（若用户原话里已给出可跳过对应提问）：
   1. **RD 名称**（2~10 个中文词或英文短名，用于生成 kebab-case 目录后缀，例：「宝宝成长日记」→ `baby-growth-journal`）
   2. **一句话核心价值**（填到 PRD §1 卡片 + Tech Design §1 卡片，例：「为棉花糖 App 新增 0~5 岁宝宝生长曲线+身高体重记录」）
   3. **提出人 / 产品 Owner 姓名 + 技术 Lead 姓名**（填到两份文档 §1）；若后续有变更，用户可自行修改。
+  4. **业务分类**（§0.4a 八选一；决定 `doc/rd/<分类-slug>/` 落点）
 
 ---
 
@@ -86,21 +88,23 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 
 ### 3.1 主流程（用户 80% 情况：开一个全新 RD，默认双文档都要）
 
-1. **步骤 1：分配唯一 RD 编号**
-   - 遍历 `doc/rd/` 下所有子目录名，正则 `^RD(\d{3})-` 提取出所有 NNN；
-   - `newNNN = max(existing NNN list, or 0) + 1`，格式化为 3 位零填充（例：max=5 → 006）；
-   - 如果 `doc/rd/` 空 → newNNN = 001；
-   - **若用户主动指定了编号**（例：用户原话「开 RD010」但现有最大是 005）→ 发出警告「现有最大 RD 编号是 RD005，你指定的 RD010 会跳过 006~009，确认要跳号吗？默认不建议」，默认行为：**拒绝跳号，强制用 newNNN**，除非用户明确二次回复「就用 RD010，跳号没关系」。
+1. **步骤 1：确认分类 + 分配该分类内 RD 编号**
+   - **先确认分类 slug**（§0.4a）；用户未指定 → 先问清分类再落盘；
+   - 仅遍历 `doc/rd/{category}/RD*`，正则 `^RD(\d{3})-` 提取该分类 NNN；
+   - `newNNN = max(existing in category, or 0) + 1`，格式化为 3 位零填充（例：该类 max=5 → 006）；
+   - 如果该分类尚无 RD → newNNN = 001；
+   - **若用户主动指定了编号**且大于 max+1 → 警告跳号；默认拒绝，除非用户二次确认。
 
 2. **步骤 2：生成目录名 + 创建目录**
    - 目录名：`RD{newNNN}-{kebab-case-of-name}`；
      - 中文名称转 kebab-case 规则：取 3~8 个核心词拼音，用连字符；若用户给了英文名直接用；
      - 例：「宝宝成长日记」→ `baby-growth-journal`；「素材展示页优化」→ `material-display-v2`；
-   - 用 `RunCommand` 执行 `mkdir -p doc/rd/RD{newNNN}-{kebab}`；
+   - 用 `RunCommand` 执行 `mkdir -p doc/rd/{category}/RD{newNNN}-{kebab}`；
+   - 若分类目录尚无 `<category>-index.md`，按现有分类索引格式补建；
    - 校验返回码 0，若错误 → 映射 §4 失败处理表。
 
 3. **步骤 3：按 RD005 写 requirement.md（背景 / 场景 / 功能 / 交互必写）**
-   - **章节**：与 `doc/rd/RD005-baby-growth-journal/requirement.md` 对齐，保留 §1～§12 与变更记录。字段名、表头不要改成另一套。
+   - **章节**：与 `doc/rd/baby-journal/RD002-baby-growth-journal/requirement.md` 对齐，保留 §1～§12 与变更记录。字段名、表头不要改成另一套。
    - **§1 卡片**填用户已给的事实：RD 编号、中文名称、一句话价值、提出人、产品负责人、`{Today} / v0.1（草稿）`、状态 `Draft`。没给的姓名写 `待定`。
    - **必写内容**：
      - **需求背景**：§2.1（痛点/机会/现状/不做的后果）；
@@ -109,10 +113,10 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
      - **交互流程**：§5 按有争议或复杂的 F 展开字段/流程/边界；一句话能说清的可留在 §4.2。
    - **验收标准（必有）**：§7 用表，列「AC 编号、验收项、操作步骤/输入、预期结果、通过标记」。本版每个 F 至少一条 AC。另写 §7.3 全局回归。
    - 用户原话里已经有功能：按原话拆 F 和 AC，**不增加**用户没提的功能。用户还没说清功能：§4.2 与 §7 保留表头，表体一行写「待补充」，并在文首注明「功能拆解未定稿，不能开发」。
-   - **写入**：Write `doc/rd/RD{newNNN}-{kebab}/requirement.md`。
+   - **写入**：Write `doc/rd/{category}/RD{newNNN}-{kebab}/requirement.md`。
 
 4. **步骤 4：按 RD005 写 tech-design.md（架构 / 方案 / 功能拆解 / 接口协议必写）**
-   - **章节**：与 `doc/rd/RD005-baby-growth-journal/tech-design.md` 对齐（§1 技术卡片至 §12 参考链接，含变更记录）。
+   - **章节**：与 `doc/rd/baby-journal/RD002-baby-growth-journal/tech-design.md` 对齐（§1 技术卡片至 §12 参考链接，含变更记录）。
    - §1 填对应 RD、文档名、技术负责人、`{Today}`、版本。PRD §4.2 仍是「待补充」时，状态写 `Placeholder（待功能拆解定稿）`；已有 F 列表时写 `草稿`。
    - **必写内容**：
      - **系统架构设计**：§3（架构图 + 选型）；
@@ -120,11 +124,11 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
      - **功能拆解**：§2 需求映射——PRD 每个 F 恰好一行（落点不确定写「待设计」，禁止漏/多 F）；
      - **接口协议说明**：§4（路径、请求/响应、错误码约定）；无新接口时写明「本 RD 无新增 HTTP 接口」并说明原因。
    - **§11 任务拆解**：每个子任务一条，交付物能对应 progress 勾选项。PRD 未拆功能时，§11 只留表头并写「待 §4.2 定稿后拆」。
-   - **写入**：Write `doc/rd/RD{newNNN}-{kebab}/tech-design.md`。
+   - **写入**：Write `doc/rd/{category}/RD{newNNN}-{kebab}/tech-design.md`。
 
 5. **步骤 5：按功能拆解写 progress.md**
-   - **写入**：`doc/rd/RD{newNNN}-{kebab}/progress.md`
-   - 格式对照 `doc/rd/RD005-baby-growth-journal/progress.md`：文首说明对照哪份 PRD/TD、统计日、完成只认已落地代码或已写完文档；然后是总览表、`[x]`/`[ ]`、按 F 分组、已完成明细、建议的下一步。
+   - **写入**：`doc/rd/{category}/RD{newNNN}-{kebab}/progress.md`
+   - 格式对照 `doc/rd/baby-journal/RD002-baby-growth-journal/progress.md`：文首说明对照哪份 PRD/TD、统计日、完成只认已落地代码或已写完文档；然后是总览表、`[x]`/`[ ]`、按 F 分组、已完成明细、建议的下一步。
    - **PRD §4.2 已有 F 时（默认）**：每个 F 一组，标题写成 `## N. {功能名} {F编号}（已完成数/本组总数）`。组内每条是该 F 拆出的小需求（来自 §7 的 AC，或 §5/技术文档 §11 里可单独验收的表、接口、页面），编号稳定（A1、B1…），一句话写验收物。创建当天这些条目标 `[ ]`，已完成明细先空着或只记文档骨架。总览数字等于全部勾选项，不能只按 F 的个数计。
    - **PRD §4.2 仍是「待补充」时**：只用下面的文档骨架，并在「建议的下一步」写明先补功能拆解和验收标准。F 列表一定稿，同一回合改成按 F 分组，删掉「待拆」占位。
    - 骨架（仅功能未拆开时使用）：
@@ -156,7 +160,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 
      | 编号 | 完成依据 |
      |------|----------|
-     | D1 | `doc/rd/RD{newNNN}-{kebab}/` 四件套 + 索引已存在 |
+     | D1 | `doc/rd/{category}/RD{newNNN}-{kebab}/` 四件套 + 索引已存在 |
 
      ## 建议的下一步
 
@@ -164,7 +168,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
      ```
 
 5b. **步骤 5b：按功能拆解写 test-cases.md**
-   - **写入**：`doc/rd/RD{newNNN}-{kebab}/test-cases.md`
+   - **写入**：`doc/rd/{category}/RD{newNNN}-{kebab}/test-cases.md`
    - **模板**：对照 `doc/template/test-cases-template.md`。
    - **PRD §4.2 已有 F 时**：每个 F 至少一条 TC；每条必须含 **场景、操作步骤、预期结果、完成情况**（创建当天完成情况全为 `[ ]`，实际结果写「—」）。可从 §7 AC 衍生，编号如 `TC-F01-01`。
    - **PRD 仍待补充时**：只写测试卡片 + 空分组表头，文首注明「功能未定稿，Case 待补；不能提测」。
@@ -182,7 +186,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
    - 摘要格式（Markdown）：
      ```
      ✅ RD{newNNN}「{中文名称}」文档骨架创建成功。
-     📁 目录：doc/rd/RD{newNNN}-{kebab}/
+     📁 目录：doc/rd/{category}/RD{newNNN}-{kebab}/
      📄 五份文件已创建（四件套 + 索引）：
         1. requirement.md（背景/场景/功能/交互；§4.2 + §7 或待补充）
         2. tech-design.md（架构/方案/功能拆解/接口协议；§2 每 F 一行）
@@ -220,7 +224,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 
 ### 3.3 分支 B：用户只说「给 RD00X 写 Tech Design」但 PRD 已存在
 
-- **先检查**：Read `doc/rd/RD00X-*/requirement.md` 是否存在；
+- **先检查**：Read `doc/rd/<分类>/RD00X-*/requirement.md` 是否存在；
   - **不存在**：提示「先建 PRD 再写 Tech Design，请 Invoke 本 Skill 创建完整 RD」→ 停；
   - **存在但 PRD §4.2 没有 F、或 §7 没有 AC**：先补功能拆解和验收标准，再写 Tech Design。用户仍要求先出技术文档时，按步骤 4 写齐 RD005 章节，§2 / §11 标「待补充」，progress / test-cases 保持骨架。
   - **§4.2 与 §7 已有内容**：按步骤 4、5、5b 把每个 F 写入 §2、progress 分组与 test-cases。index 已存在则补链接（含 test-cases.md），不覆盖正文。
@@ -229,7 +233,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 
 - **现象**：分配编号时发现 `RD{newNNN}-*/` 目录已存在（或用户指定的编号冲突）；
 - 处理：
-  1. 输出警告：「RD{指定编号} 已存在，现有目录是 `doc/rd/RD{指定编号}-{原名}/`，你要的是：① 在已有 RD 上修改（走 knowledge-aware Edit 即可，不需要本 Skill），② 强制新建重名目录（覆盖有风险），还是③ 换一个新编号？」
+  1. 输出警告：「RD{指定编号} 已存在，现有目录是 `doc/rd/<分类>/RD{指定编号}-{原名}/`，你要的是：① 在已有 RD 上修改（走 knowledge-aware Edit 即可，不需要本 Skill），② 强制新建重名目录（覆盖有风险），还是③ 换一个新编号？」
   2. **默认不覆盖**：除非用户明确选 ② 并二次确认「我确认要覆盖，后果自负」，否则拒绝写入，提示用户重新 Invoke 时换编号。
 
 ### 3.5 进度文档更新（**仅在代码完成之后**）
@@ -237,7 +241,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 触发：某条小需求的**代码已落地**（或用户明确只要刷新/查看进度）。  
 **不触发**：只改了 requirement / tech-design、代码还没写——此时不要把新功能勾成 `[x]`；新增功能的文档阶段走 §3.6，progress 留到代码后再动。
 
-样板：`doc/rd/RD005-baby-growth-journal/progress.md`。
+样板：`doc/rd/baby-journal/RD002-baby-growth-journal/progress.md`。
 
 1. 定位 `doc/rd/RD<NNN>-*/progress.md`。不存在则按步骤 5 补建，并在 index 补上链接。若仍是「已完成 / 进行中」散文，或只有文档骨架但 PRD §4.2 已有 F，先改成按 F 分组再勾选。
 2. 跟进规则（每个拆解功能都要有进度）：
@@ -288,7 +292,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 
 | 现象 / 错误信息原文 | 可能原因（Top 3） | 处理方式（操作级） |
 |-------------------|------------------|------------------|
-| `mkdir: cannot create directory 'doc/rd/RD006-xxx': File exists` | 编号撞了 / 目录已存在 | 走 §3.4 分支 C，让用户三选一 |
+| `mkdir: cannot create directory 'doc/rd/<分类>/RD006-xxx': File exists` | 编号撞了 / 目录已存在 | 走 §3.4 分支 C，让用户三选一 |
 | `Write 失败：permission denied` 或文件只读 | 用户手动改了 doc 权限 / git 状态锁定 | `RunCommand chmod -R u+w doc/rd/` 后重试；若仍是 lock → 让用户手动解锁 `chmod` 或清理 `.git/index.lock` |
 | 「步骤 2.3 要向用户确认 3 参数」时用户回复含糊不清（只说「随便填」） | 用户没准备好 / 想让 Agent 代填 | 若用户说「随便填」→ **不**允许留白，使用占位符（提出人 = `待定`、产品 Owner = `待定`、技术 Lead = `待定`），并在输出摘要结尾加红字「⚠️ §1 有 {N} 项字段是占位符待定状态，请务必在评审前手动修改」 |
 | 步骤 1 正则提取编号失败（rd-index 和实际目录对不上） | 有人手动把目录改名了但没更新 rd-index | 以 `ls doc/rd/` **实际目录**为准提取编号，rd-index 仅作参考；同步清单末尾加一条建议「建议后续补一次 rd-index.md 与实际目录的对齐检查」 |
@@ -308,11 +312,11 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 | 📘 模板索引（四件套定位说明） | 用于回答「各模板区别是什么」 | [template-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/template/template-index.md) |
 | 📘 RD 总索引（同步清单的目标文件） | 步骤 7 同步清单写入目标 | [rd-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/rd-index.md) |
 | 📘 目录结构规范 §7 / §7.1 | 检查 RD 四件套硬约束 | [directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/main/directory-structure-spec.md) |
-| 📚 参考真实 RD001 小需求 | 1 周以内小需求写法参考 | [RD001 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/RD001-material-display/requirement.md) |
-| 📚 参考真实 RD003 中等需求 | MVP/P1 分层写法参考 | [RD003 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/RD003-cotton-candy-home/requirement.md) |
-| 📚 格式样板 RD005 需求 | 后续 requirement.md 照此写，必须有 §4.2 功能拆解与 §7 验收标准 | [RD005 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/RD005-baby-growth-journal/requirement.md) |
-| 📚 格式样板 RD005 技术设计 | 后续 tech-design.md 照此写，§2 每 F 一行，§11 任务拆解 | [RD005 tech-design.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/RD005-baby-growth-journal/tech-design.md) |
-| 📚 格式样板 RD005 进度 | 后续 progress.md 照此写，按每个 F 分组勾选 | [RD005 progress.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/RD005-baby-growth-journal/progress.md) |
+| 📚 参考真实 RD001 小需求 | 1 周以内小需求写法参考 | [RD001 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/data-display/RD001-material-display/requirement.md) |
+| 📚 参考真实 RD003 中等需求 | MVP/P1 分层写法参考 | [RD003 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD001-cotton-candy-home/requirement.md) |
+| 📚 格式样板 RD005 需求 | 后续 requirement.md 照此写，必须有 §4.2 功能拆解与 §7 验收标准 | [RD005 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD002-baby-growth-journal/requirement.md) |
+| 📚 格式样板 RD005 技术设计 | 后续 tech-design.md 照此写，§2 每 F 一行，§11 任务拆解 | [RD005 tech-design.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD002-baby-growth-journal/tech-design.md) |
+| 📚 格式样板 RD005 进度 | 后续 progress.md 照此写，按每个 F 分组勾选 | [RD005 progress.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD002-baby-growth-journal/progress.md) |
 | 📚 测试 Case 模板 | 后续 test-cases.md 照此写 | [test-cases-template.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/template/test-cases-template.md) |
 | 🛠️ 关联 Skill：knowledge-aware | 创建前必 Invoke 读知识库 | [knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/knowledge-aware/SKILL.md) |
 | 🛠️ 关联 Skill：knowledge-builder | 如需额外生成 domain 目录（overview + 路径名-index）时 | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/.agent/skills/knowledge-builder/SKILL.md) |
@@ -330,8 +334,8 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 ### 期望 Agent 的输出（格式 & 内容）
 1. **先 Invoke knowledge-aware 读 doc-index → rd-index → template-index → directory-structure-spec**（前置检查 §2.1）；
 2. **执行主流程 3.1：**
-   - 遍历 doc/rd/，发现当前最大是 RD005 → newNNN = 006；
-   - 中文名「宝宝成长日记」→ kebab = `baby-growth-journal` → 目录 `doc/rd/RD006-baby-growth-journal/`；
+   - 递归扫描 doc/rd/<分类>/RD*，发现当前最大是 RD005 → newNNN = 006；
+   - 中文名「宝宝成长日记」→ kebab = `baby-growth-journal` → 目录 `doc/rd/baby-journal/RD006-baby-growth-journal/`；
    - 按 RD005 写 requirement.md：背景/场景/功能/交互 + §4.2 / §7；
    - 按 RD005 写 tech-design.md：架构/方案/§2 映射/接口协议/§11 任务；
    - 写 `progress.md`：每个 F 一组 `[ ]`；写 `test-cases.md`：每个 F 至少一条 TC（场景/步骤/预期，完成情况 `[ ]`）；

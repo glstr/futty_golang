@@ -2,6 +2,7 @@ import { Routes, Route, useLocation } from 'react-router-dom'
 import { lazy, Suspense, useEffect } from 'react'
 import Navbar from './components/Navbar'
 import Profile from './pages/Profile'
+import CategoryHub from './pages/CategoryHub'
 import TraceRouter from './pages/TraceRouter'
 import Revenue from './pages/Revenue'
 import AdPlatform from './pages/AdPlatform/AdPlatform'
@@ -16,9 +17,6 @@ import SkillAdmin from './pages/SkillAdmin/SkillAdmin'
 import CodeLayer from './pages/CodeLayer/CodeLayer'
 import AICodingWorkflow from './pages/AICodingWorkflow/AICodingWorkflow'
 import AICodingProjects from './pages/AICodingProjects/AICodingProjects'
-import FormulaList from './pages/FormulaWall/FormulaList'
-import FormulaEditor from './pages/FormulaWall/FormulaEditor'
-import FormulaDetail from './pages/FormulaWall/FormulaDetail'
 import DramaProjectList from './pages/DramaStudio/DramaProjectList'
 import NovelList from './pages/InteractiveNovel/NovelList'
 import NovelEditor from './pages/InteractiveNovel/NovelEditor'
@@ -27,22 +25,12 @@ import DramaBoard from './pages/DramaStudio/DramaBoard'
 import DataCollect from './pages/DataCollect/DataCollect'
 import TechInfo from './pages/TechInfo/TechInfo'
 import StoryJokes from './pages/StoryJokes/StoryJokes'
-import Contract from './pages/Contract/Contract'
-import WebClipper from './pages/WebClipper/WebClipper'
-import DevTool from './pages/DevTool/DevTool'
-import Templates from './pages/Templates/Templates'
 import SecondBrain, { SecondBrainShare } from './pages/SecondBrain/SecondBrain'
-import Newsletter from './pages/Newsletter/Newsletter'
-import UIKit from './pages/UIKit/UIKit'
 import CasualGame from './pages/CasualGame/CasualGame'
-import CreatorCover from './pages/CreatorCover/CreatorCover'
-import AIResume from './pages/AIResume/AIResume'
-import Courses from './pages/Courses/Courses'
 import IntelRadar from './pages/IntelRadar/IntelRadar'
 import RecommendPage from './pages/Recommend/Recommend'
 import PortraitPage from './pages/Portrait/Portrait'
 import BabyGate from './pages/Account/BabyGate'
-import DesktopPet from './components/pet/DesktopPet'
 import './App.css'
 
 const BabyHome = lazy(() => import('./pages/BabyHome/BabyHome'))
@@ -62,10 +50,6 @@ const PhysicalPage = lazy(() => import('./pages/Physical/Physical'))
 const PrivacyPage = lazy(() => import('./pages/Privacy/Privacy'))
 const MapPage = lazy(() => import('./pages/Map/Map'))
 const InteractiveMap = lazy(() => import('./pages/InteractiveMap/InteractiveMap'))
-const BlogList = lazy(() => import('./pages/Blog/BlogList'))
-const BlogEditor = lazy(() => import('./pages/Blog/BlogEditor'))
-const BlogRead = lazy(() => import('./pages/Blog/BlogRead'))
-const BlogReadingHistory = lazy(() => import('./pages/Blog/BlogReadingHistory'))
 const ENABLE_BABY = import.meta.env.VITE_ENABLE_BABY !== 'false'
 
 function App() {
@@ -81,6 +65,7 @@ function App() {
       <Routes>
         <Route path="/" element={<Profile />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/wall/:slug" element={<CategoryHub />} />
         <Route path="/tools/trace-router" element={<TraceRouter />} />
         <Route path="/tools/revenue" element={<Revenue />} />
         <Route path="/ads" element={<AdPlatform />} />
@@ -95,66 +80,13 @@ function App() {
         <Route path="/code-layers" element={<CodeLayer />} />
         <Route path="/ai-coding" element={<AICodingWorkflow />} />
         <Route path="/ai-coding/projects" element={<AICodingProjects />} />
-        <Route path="/formulas" element={<FormulaList />} />
-        <Route path="/formulas/new" element={<FormulaEditor />} />
-        <Route path="/formulas/:id" element={<FormulaDetail />} />
-        <Route path="/formulas/:id/edit" element={<FormulaEditor />} />
         <Route path="/drama" element={<DramaProjectList />} />
         <Route path="/data-collect" element={<DataCollect />} />
         <Route path="/tech-info" element={<TechInfo />} />
-        <Route
-          path="/blog"
-          element={
-            <Suspense fallback={null}>
-              <BlogList />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/blog/history"
-          element={
-            <Suspense fallback={null}>
-              <BlogReadingHistory />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/blog/new"
-          element={
-            <Suspense fallback={null}>
-              <BlogEditor />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/blog/:id/edit"
-          element={
-            <Suspense fallback={null}>
-              <BlogEditor />
-            </Suspense>
-          }
-        />
-        <Route
-          path="/blog/:id"
-          element={
-            <Suspense fallback={null}>
-              <BlogRead />
-            </Suspense>
-          }
-        />
         <Route path="/story-jokes" element={<StoryJokes />} />
-        <Route path="/micro-saas" element={<Contract />} />
-        <Route path="/web-clipper" element={<WebClipper />} />
-        <Route path="/devtool" element={<DevTool />} />
-        <Route path="/templates" element={<Templates />} />
         <Route path="/second-brain" element={<SecondBrain />} />
         <Route path="/second-brain/s/:token" element={<SecondBrainShare />} />
-        <Route path="/newsletter" element={<Newsletter />} />
-        <Route path="/ui-kit" element={<UIKit />} />
         <Route path="/casual-game" element={<CasualGame />} />
-        <Route path="/creator-cover" element={<CreatorCover />} />
-        <Route path="/ai-resume" element={<AIResume />} />
-        <Route path="/courses/*" element={<Courses />} />
         <Route path="/intel-radar" element={<IntelRadar />} />
         <Route path="/recommend/*" element={<RecommendPage />} />
         <Route path="/portrait/*" element={<PortraitPage />} />
@@ -293,7 +225,6 @@ function App() {
           </>
         )}
       </Routes>
-      <DesktopPet />
     </>
   )
 }

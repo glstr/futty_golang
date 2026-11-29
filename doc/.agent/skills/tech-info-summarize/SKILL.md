@@ -52,6 +52,6 @@ description: "为技术信息雷达 pending 条目写五维摘要并 PATCH 回�
 
 ## 5. 代码 / 文档位置
 
-- API：`back_end/projects/techinfo/handler/techinfo/handler.go`
-- PRD：[RD027 requirement](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/RD027-tech-info-radar/requirement.md)
+- API：`back_end/projects/frontier-intel/handler/techinfo/handler.go`
+- PRD：[RD027 requirement](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/frontier-intel/RD001-tech-info-radar/requirement.md)
 - 渠道：`data/tech_info/channels.json`

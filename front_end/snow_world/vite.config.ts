@@ -85,6 +85,11 @@ function dataPetStaticPlugin(): Plugin {
 const lanApiHost = `http://${lanIPv4()}:8882`
 
 // https://vite.dev/config/
+const walkerTarget = process.env.VITE_DRAMA_WALKER_API || 'http://127.0.0.1:8883'
+const makerTarget = process.env.VITE_DRAMA_MAKER_API || 'http://127.0.0.1:8884'
+const opsTarget = process.env.VITE_DRAMA_OPERATIONS_API || 'http://127.0.0.1:8886'
+const snowTarget = process.env.VITE_SNOW_API || 'http://127.0.0.1:8882'
+
 export default defineConfig({
   plugins: [react(), snowLanHostPlugin(lanApiHost), dataPetStaticPlugin()],
   server: {
@@ -92,6 +97,54 @@ export default defineConfig({
     port: 5173,
     fs: {
       allow: [path.resolve(__dirname, '../..')],
+    },
+    proxy: {
+      // drama_walker 用户端
+      '/drama_walker': { target: walkerTarget, changeOrigin: true },
+      // 遗留 /snow/{product,pay,ad,...} 改写到 operations /ops
+      '/snow/product': {
+        target: opsTarget,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/snow/, '/ops'),
+      },
+      '/snow/pay': {
+        target: opsTarget,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/snow/, '/ops'),
+      },
+      '/snow/paywall': {
+        target: opsTarget,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/snow/, '/ops'),
+      },
+      '/snow/stripe': {
+        target: opsTarget,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/snow/, '/ops'),
+      },
+      '/snow/ad': {
+        target: opsTarget,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/snow/, '/ops'),
+      },
+      '/snow/recommend': {
+        target: opsTarget,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/snow/, '/ops'),
+      },
+      '/snow/portrait': {
+        target: opsTarget,
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/snow/, '/ops'),
+      },
+      '/ops': { target: opsTarget, changeOrigin: true },
+      // drama_maker
+      '/snow/drama': { target: makerTarget, changeOrigin: true },
+      '/snow/novel': { target: makerTarget, changeOrigin: true },
+      '/snow/imap': { target: makerTarget, changeOrigin: true },
+      '/snow/story_jokes': { target: makerTarget, changeOrigin: true },
+      // 其余 /snow 仍走 snow_world
+      '/snow': { target: snowTarget, changeOrigin: true },
     },
   },
 })

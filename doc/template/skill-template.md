@@ -97,7 +97,7 @@ description: "Does X specific thing clearly. Invoke when user asks for Y specifi
 | 📘 Skill 构建验证规范 | 写 Skill 之前的依据 & 验证通过标准 | [skill-build-and-validate.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/base/skill-build-and-validate.md) |
 | 🛠️ 自动化验证脚本 | 创建 Skill 后一键合规检查 | [validate_skill.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/validate_skill.sh) |
 | 📚 关联 domain 知识 | （可选：对应业务领域 overview）| [overview.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/domain/<领域>/overview.md) |
-| 🧾 关联 RD | （可选：对应需求文档）| [requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/RD<xxx>/requirement.md) |
+| 🧾 关联 RD | （可选：对应需求文档）| [requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/<分类>/RD<xxx>/requirement.md) |
 | 📁 references/ | （可选）深度参考文件链接 | `references/<your>.md` |
 | 📁 templates/ | （可选）可复用模板链接 | `templates/<your>.md` |
 

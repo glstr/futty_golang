@@ -215,8 +215,8 @@ lark-cli apps +cache-clear --app-id cli_xxx --environment prod --yes       # 真
 再加一步：**把 RD 文档、Release Note、本周 Bug 修复清单也同步到飞书云文档** —— 方便非技术同事阅读 / 评论 / @ 协作。
 
 ```bash
-# 例：把 doc/rd/RD004-local-picture-metadata/requirement.md → 飞书云文档
-cat doc/rd/RD004-local-picture-metadata/requirement.md | \
+# 例：把 doc/rd/data-display/RD003-local-picture-metadata/requirement.md → 飞书云文档
+cat doc/rd/data-display/RD003-local-picture-metadata/requirement.md | \
   lark-cli docs +create --title "RD004 本地图片元信息管理 - 技术方案" --markdown
 # 返回文档链接：https://xxx.feishu.cn/docx/xxxxx
 ```
