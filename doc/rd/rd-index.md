@@ -192,5 +192,10 @@
 
 ### [微信小游戏](./wechat-minigame/wechat-minigame-index.md)
 
-本分类暂无已登记 RD（《大明县令》在集成分支开发中）。
+- [RD001 《大明县令》（方案 A：一日县政）](./wechat-minigame/RD001-daming-xianling/) - 微信小游戏里按时辰办早堂与中堂，日结继承四维；不含登录、广告、月卡
+  - [rd-RD001-daming-xianling-index.md](./wechat-minigame/RD001-daming-xianling/rd-RD001-daming-xianling-index.md)
+  - [requirement.md 需求文档](./wechat-minigame/RD001-daming-xianling/requirement.md)
+  - [tech-design.md 技术设计](./wechat-minigame/RD001-daming-xianling/tech-design.md)
+  - [progress.md 进度](./wechat-minigame/RD001-daming-xianling/progress.md)
+  - [test-cases.md 测试 Case](./wechat-minigame/RD001-daming-xianling/test-cases.md)
 
