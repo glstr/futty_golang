@@ -26,7 +26,6 @@ import DataCollect from './pages/DataCollect/DataCollect'
 import TechInfo from './pages/TechInfo/TechInfo'
 import StoryJokes from './pages/StoryJokes/StoryJokes'
 import SecondBrain, { SecondBrainShare } from './pages/SecondBrain/SecondBrain'
-import CasualGame from './pages/CasualGame/CasualGame'
 import IntelRadar from './pages/IntelRadar/IntelRadar'
 import RecommendPage from './pages/Recommend/Recommend'
 import PortraitPage from './pages/Portrait/Portrait'
@@ -86,7 +85,6 @@ function App() {
         <Route path="/story-jokes" element={<StoryJokes />} />
         <Route path="/second-brain" element={<SecondBrain />} />
         <Route path="/second-brain/s/:token" element={<SecondBrainShare />} />
-        <Route path="/casual-game" element={<CasualGame />} />
         <Route path="/intel-radar" element={<IntelRadar />} />
         <Route path="/recommend/*" element={<RecommendPage />} />
         <Route path="/portrait/*" element={<PortraitPage />} />
