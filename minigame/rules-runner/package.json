@@ -1,0 +1,11 @@
+{
+  "name": "daming-xianling-rules",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "tsx --test ../assets/scripts/day/**/*.test.ts"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.2"
+  }
+}
