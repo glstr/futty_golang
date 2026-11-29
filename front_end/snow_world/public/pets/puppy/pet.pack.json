@@ -1,0 +1,16 @@
+{
+  "id": "puppy",
+  "name": "默认小狗",
+  "engine": "spritesheet",
+  "version": 1,
+  "hit": 128,
+  "sprites": {
+    "stand": { "file": "stand.svg", "frames": 1, "fps": 1 },
+    "walk": { "file": "walk.svg", "frames": 1, "fps": 8 },
+    "yawn": { "file": "yawn.svg", "frames": 1, "fps": 1 },
+    "sleep": { "file": "sleep.svg", "frames": 1, "fps": 1 },
+    "drag": { "file": "drag.svg", "frames": 1, "fps": 1 },
+    "fall": { "file": "fall.svg", "frames": 1, "fps": 1 },
+    "land": { "file": "land.svg", "frames": 1, "fps": 1 }
+  }
+}

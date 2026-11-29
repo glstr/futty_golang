@@ -1,0 +1,16 @@
+{
+  "name": "delivery-workflow",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "RD 七段交付门禁 CLI",
+  "scripts": {
+    "cli": "tsx src/cli.ts",
+    "self-test": "tsx src/cli.ts self-test"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.2"
+  }
+}

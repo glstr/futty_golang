@@ -1,0 +1,20 @@
+.ms-root { min-height: calc(100vh - 64px); background: #FFFBF7; padding: 16px 16px calc(32px + env(safe-area-inset-bottom)); color: #5A4B43; box-sizing: border-box; }
+.ms-head { max-width: 880px; margin: 0 auto 12px; }
+.ms-head h1 { margin: 8px 0 4px; }
+.ms-head p, .ms-head a { color: #A9978B; }
+.ms-tabs { max-width: 880px; margin: 0 auto 12px; display: flex; gap: 8px; flex-wrap: wrap; }
+.ms-tabs button { border: 1px solid #F2E6D5; background: #fff; border-radius: 999px; padding: 6px 12px; color: #5A4B43; }
+.ms-tabs button.on { background: #E7F6EF; border-color: #8FCBB0; }
+.ms-grid { max-width: 880px; margin: 0 auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.ms-card { border: 2px dashed #E7D8C8; background: #fff; border-radius: 14px; padding: 12px; text-align: left; color: #A9978B; }
+.ms-card.on { border-style: solid; border-color: #8FCBB0; color: #5A4B43; background: #F4FBF7; }
+.ms-card span { font-size: 28px; display: block; }
+.ms-card strong { display: block; margin: 6px 0; }
+.ms-card em { font-style: normal; font-size: 12px; }
+.ms-msg { max-width: 880px; margin: 0 auto 8px; color: #C47A6A; }
+
+@media (max-width: 640px) {
+  .ms-root { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .ms-head h1 { font-size: 24px; }
+  .ms-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 140px), 1fr)); }
+}

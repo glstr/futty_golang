@@ -1,0 +1,304 @@
+.ti-root {
+  --ti-bg0: #071018;
+  --ti-bg1: #0c1a24;
+  --ti-line: rgba(64, 196, 180, 0.22);
+  --ti-glow: rgba(56, 210, 190, 0.35);
+  --ti-text: #d7f6f0;
+  --ti-muted: #7aa8a0;
+  --ti-accent: #3ad6c4;
+  --ti-panel: rgba(10, 28, 36, 0.82);
+  min-height: calc(100vh - 64px);
+  color: var(--ti-text);
+  background:
+    radial-gradient(ellipse 70% 45% at 85% 8%, rgba(40, 180, 200, 0.16), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 8% 90%, rgba(20, 120, 140, 0.12), transparent 50%),
+    linear-gradient(160deg, var(--ti-bg0), var(--ti-bg1) 55%, #0a141c);
+  padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  font-family: 'JetBrains Mono', 'SF Mono', 'Menlo', 'PingFang SC', monospace;
+  position: relative;
+  overflow: hidden;
+}
+
+.ti-root::before {
+  content: '';
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(var(--ti-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--ti-line) 1px, transparent 1px);
+  background-size: 48px 48px;
+  opacity: 0.35;
+  mask-image: radial-gradient(ellipse at center, black 30%, transparent 85%);
+}
+
+.ti-wrap {
+  position: relative;
+  width: min(1100px, 100%);
+  margin: 0 auto;
+  z-index: 1;
+}
+
+.ti-back {
+  color: var(--ti-muted);
+  text-decoration: none;
+  font-size: 13px;
+}
+
+.ti-back:hover {
+  color: var(--ti-accent);
+}
+
+.ti-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: 10px 0 18px;
+}
+
+.ti-header h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  background: linear-gradient(90deg, #9ff5e8, #5ec8ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ti-sub {
+  margin: 8px 0 0;
+  color: var(--ti-muted);
+  font-size: 13px;
+  max-width: 52ch;
+  line-height: 1.5;
+  font-family: 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+}
+
+.ti-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.ti-btn,
+.ti-select {
+  border: 1px solid rgba(58, 214, 196, 0.45);
+  background: rgba(12, 40, 48, 0.9);
+  color: var(--ti-text);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.ti-btn {
+  box-shadow: 0 0 0 1px rgba(58, 214, 196, 0.08), 0 0 18px rgba(58, 214, 196, 0.12);
+}
+
+.ti-btn:hover:not(:disabled) {
+  border-color: var(--ti-accent);
+  box-shadow: 0 0 22px var(--ti-glow);
+}
+
+.ti-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ti-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.ti-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid rgba(90, 140, 150, 0.35);
+  background: transparent;
+  color: var(--ti-muted);
+  border-radius: 999px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 13px;
+}
+
+.ti-tab.active {
+  color: var(--ti-bg0);
+  background: linear-gradient(120deg, #5ce0cf, #4ab8d8);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.ti-tab svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.ti-status {
+  margin: 0 0 14px;
+  padding: 10px 12px;
+  border: 1px solid rgba(58, 214, 196, 0.25);
+  border-radius: 8px;
+  background: var(--ti-panel);
+  color: var(--ti-muted);
+  font-size: 12px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.ti-err {
+  color: #ff9b8a;
+  margin: 0 0 12px;
+  font-size: 13px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.ti-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.ti-card {
+  position: relative;
+  border: 1px solid rgba(58, 214, 196, 0.28);
+  border-radius: 12px;
+  background:
+    linear-gradient(145deg, rgba(14, 36, 46, 0.95), rgba(8, 20, 28, 0.92));
+  padding: 14px 14px 12px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.03), 0 10px 28px rgba(0, 0, 0, 0.35);
+  overflow: hidden;
+}
+
+.ti-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, var(--ti-accent), transparent);
+  opacity: 0.8;
+}
+
+.ti-card-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 8px;
+}
+
+.ti-card-title {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.35;
+  font-family: 'PingFang SC', sans-serif;
+  font-weight: 600;
+  color: #e8fffa;
+}
+
+.ti-badge {
+  flex-shrink: 0;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid rgba(58, 214, 196, 0.4);
+  color: var(--ti-accent);
+  letter-spacing: 0.04em;
+}
+
+.ti-badge.academic {
+  color: #8ec8ff;
+  border-color: rgba(120, 180, 255, 0.45);
+}
+
+.ti-meta {
+  margin: 0 0 10px;
+  font-size: 11px;
+  color: var(--ti-muted);
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.ti-dims {
+  display: grid;
+  gap: 8px;
+}
+
+.ti-dim {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  align-items: start;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #b7d8d2;
+}
+
+.ti-dim strong {
+  display: block;
+  color: #9feadf;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  margin-bottom: 2px;
+  font-weight: 600;
+}
+
+.ti-dim svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--ti-accent);
+}
+
+.ti-pending {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px dashed rgba(58, 214, 196, 0.35);
+  color: #9fd0c8;
+  font-size: 12px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.ti-link {
+  display: inline-flex;
+  margin-top: 12px;
+  color: var(--ti-accent);
+  font-size: 12px;
+  text-decoration: none;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.ti-link:hover {
+  text-decoration: underline;
+}
+
+.ti-empty {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px 16px;
+  color: var(--ti-muted);
+  border: 1px dashed rgba(58, 214, 196, 0.3);
+  border-radius: 12px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+@media (max-width: 640px) {
+  .ti-header {
+    flex-direction: column;
+  }
+}

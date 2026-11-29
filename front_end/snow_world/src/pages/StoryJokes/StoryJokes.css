@@ -1,0 +1,206 @@
+.sj-root {
+  --sj-bg0: #14100c;
+  --sj-bg1: #1c1610;
+  --sj-line: rgba(214, 168, 96, 0.2);
+  --sj-text: #f3e6d0;
+  --sj-muted: #a89274;
+  --sj-accent: #e8b45a;
+  --sj-panel: rgba(36, 28, 18, 0.88);
+  min-height: calc(100vh - 64px);
+  color: var(--sj-text);
+  background:
+    radial-gradient(ellipse 60% 40% at 90% 5%, rgba(220, 150, 60, 0.14), transparent 55%),
+    radial-gradient(ellipse 45% 35% at 5% 85%, rgba(160, 90, 40, 0.1), transparent 50%),
+    linear-gradient(165deg, var(--sj-bg0), var(--sj-bg1) 55%, #120e0a);
+  padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', 'PingFang SC', serif;
+}
+
+.sj-wrap {
+  width: min(960px, 100%);
+  margin: 0 auto;
+}
+
+.sj-back {
+  color: var(--sj-muted);
+  text-decoration: none;
+  font-size: 13px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.sj-back:hover {
+  color: var(--sj-accent);
+}
+
+.sj-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  margin: 10px 0 18px;
+}
+
+.sj-header h1 {
+  margin: 0;
+  font-size: clamp(26px, 4vw, 34px);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  color: #f7d9a0;
+}
+
+.sj-sub {
+  margin: 8px 0 0;
+  color: var(--sj-muted);
+  font-size: 14px;
+  max-width: 52ch;
+  line-height: 1.55;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.sj-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.sj-btn,
+.sj-select {
+  border: 1px solid rgba(232, 180, 90, 0.45);
+  background: rgba(48, 36, 20, 0.92);
+  color: var(--sj-text);
+  border-radius: 8px;
+  padding: 8px 14px;
+  font: inherit;
+  font-size: 13px;
+  font-family: 'PingFang SC', sans-serif;
+  cursor: pointer;
+}
+
+.sj-btn:disabled,
+.sj-select:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.sj-btn:hover:not(:disabled) {
+  border-color: var(--sj-accent);
+  background: rgba(70, 50, 24, 0.95);
+}
+
+.sj-tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.sj-tab {
+  border: 1px solid var(--sj-line);
+  background: transparent;
+  color: var(--sj-muted);
+  border-radius: 999px;
+  padding: 7px 16px;
+  font-size: 13px;
+  font-family: 'PingFang SC', sans-serif;
+  cursor: pointer;
+}
+
+.sj-tab.active {
+  color: #1a1208;
+  background: linear-gradient(120deg, #f0c878, #d99840);
+  border-color: transparent;
+  font-weight: 600;
+}
+
+.sj-sum {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  margin-bottom: 10px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: var(--sj-panel);
+  border: 1px solid var(--sj-line);
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 13px;
+  color: var(--sj-accent);
+}
+
+.sj-status {
+  margin: 0 0 8px;
+  color: var(--sj-muted);
+  font-size: 12px;
+  font-family: 'PingFang SC', sans-serif;
+  line-height: 1.5;
+}
+
+.sj-err {
+  margin: 0 0 10px;
+  color: #f0a090;
+  font-size: 13px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.sj-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.sj-empty {
+  grid-column: 1 / -1;
+  padding: 28px;
+  text-align: center;
+  color: var(--sj-muted);
+  border: 1px dashed var(--sj-line);
+  border-radius: 12px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.sj-card {
+  background: var(--sj-panel);
+  border: 1px solid var(--sj-line);
+  border-radius: 12px;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sj-card-title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.35;
+  color: #ffe8b8;
+}
+
+.sj-meta {
+  margin: 0;
+  font-size: 12px;
+  color: var(--sj-muted);
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.sj-content {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.65;
+  color: var(--sj-text);
+  white-space: pre-wrap;
+  flex: 1;
+}
+
+.sj-link {
+  margin-top: 4px;
+  color: var(--sj-accent);
+  text-decoration: none;
+  font-size: 13px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.sj-link:hover {
+  text-decoration: underline;
+}

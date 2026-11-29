@@ -1,0 +1,23 @@
+.ir-root { min-height: 100vh; background: linear-gradient(160deg, #eef2f7, #e6ebe8); color: #1f2830; }
+.ir-wrap { max-width: 900px; margin: 0 auto; padding: 24px 16px 64px; }
+.ir-back { color: #345a8c; text-decoration: none; font-size: 14px; }
+.ir-header { display: flex; justify-content: space-between; gap: 12px; margin: 12px 0 16px; }
+.ir-header h1 { margin: 0 0 4px; font-size: 28px; }
+.ir-header p { margin: 0; color: #667; font-size: 14px; }
+.ir-meta { display: flex; flex-direction: column; gap: 8px; align-items: flex-end; font-size: 13px; }
+.ir-meta button, .ir-rules button {
+  padding: 8px 12px; border: 0; border-radius: 8px; background: #345a8c; color: #fff; cursor: pointer; font: inherit;
+}
+.ir-meta button:disabled { opacity: 0.5; cursor: not-allowed; }
+.ir-gate, .ir-msg { padding: 10px 12px; border-radius: 8px; margin-bottom: 12px; background: #ffe8e0; }
+.ir-rules, .ir-items { background: #fff; border: 1px solid #d5dde8; border-radius: 12px; padding: 14px; margin-bottom: 16px; }
+.ir-rules h2, .ir-items h2 { margin: 0 0 10px; font-size: 16px; }
+.ir-row { display: flex; gap: 8px; margin-bottom: 10px; }
+.ir-row input { flex: 1; padding: 8px 10px; border: 1px solid #c5d0de; border-radius: 8px; font: inherit; }
+.ir-rules ul, .ir-items ul { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.ir-rules li { display: flex; justify-content: space-between; align-items: center; }
+.ir-danger { background: #a44 !important; }
+.ir-items li { padding: 10px; border: 1px solid #e4eaf2; border-radius: 8px; }
+.ir-items p { margin: 6px 0; color: #445; font-size: 14px; }
+.ir-item-meta { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: #778; }
+.ir-item-meta a { color: #345a8c; }

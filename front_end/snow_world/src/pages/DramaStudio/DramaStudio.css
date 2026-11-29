@@ -1,0 +1,322 @@
+.ds-root {
+  min-height: calc(100vh - 64px);
+  background:
+    radial-gradient(ellipse 80% 50% at 10% 0%, rgba(232, 120, 90, 0.18), transparent 55%),
+    linear-gradient(165deg, #1a1512 0%, #2c221c 45%, #1e2428 100%);
+  color: #f3ebe3;
+  padding: 20px 16px calc(40px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+  font-family: 'Iowan Old Style', 'Palatino Linotype', 'Songti SC', serif;
+}
+
+.ds-wrap {
+  width: min(1040px, 100%);
+  margin: 0 auto;
+}
+
+.ds-back {
+  color: #c4b0a0;
+  text-decoration: none;
+  font-size: 14px;
+  font-family: 'PingFang SC', 'Hiragino Sans GB', sans-serif;
+}
+
+.ds-root h1 {
+  margin: 8px 0 4px;
+  font-size: clamp(28px, 4vw, 36px);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.ds-sub {
+  margin: 0 0 18px;
+  color: #a89282;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+}
+
+.ds-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.ds-btn,
+.ds-ghost {
+  border: 1px solid #5a463a;
+  background: #3a2c24;
+  color: #f3ebe3;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+  font: inherit;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ds-btn {
+  background: #c45c3a;
+  border-color: #c45c3a;
+}
+
+.ds-btn:disabled,
+.ds-ghost:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ds-ghost.danger {
+  border-color: #8a3a3a;
+  color: #f0b0a0;
+}
+
+.ds-panel {
+  background: rgba(28, 22, 18, 0.72);
+  border: 1px solid #4a3a30;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 12px;
+  backdrop-filter: blur(6px);
+}
+
+.ds-panel h2 {
+  margin: 0 0 10px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.ds-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.ds-form-row input,
+.ds-form-row select,
+.ds-panel textarea {
+  background: #241c18;
+  border: 1px solid #5a463a;
+  color: #f3ebe3;
+  border-radius: 8px;
+  padding: 8px 10px;
+  font: inherit;
+  font-family: 'PingFang SC', sans-serif;
+  min-width: 120px;
+}
+
+.ds-panel textarea {
+  width: 100%;
+  min-height: 100px;
+  box-sizing: border-box;
+  resize: vertical;
+}
+
+.ds-card-list {
+  display: grid;
+  gap: 10px;
+}
+
+.ds-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: rgba(36, 28, 24, 0.9);
+  border: 1px solid #4a3a30;
+  border-radius: 12px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.2s, transform 0.2s;
+}
+
+.ds-card:hover {
+  border-color: #c45c3a;
+  transform: translateY(-1px);
+}
+
+.ds-card h3 {
+  margin: 0 0 4px;
+  font-size: 18px;
+}
+
+.ds-meta {
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 13px;
+  color: #a89282;
+}
+
+.ds-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 12px;
+  background: #3a2c24;
+  border: 1px solid #5a463a;
+}
+
+.ds-stage-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.ds-stage {
+  padding: 6px 10px;
+  border-radius: 999px;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 12px;
+  border: 1px solid #5a463a;
+  color: #8a7a6e;
+  background: transparent;
+  transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+
+.ds-stage.active {
+  background: #c45c3a;
+  border-color: #c45c3a;
+  color: #fff;
+  box-shadow: 0 0 0 3px rgba(196, 92, 58, 0.25);
+}
+
+.ds-stage.done {
+  background: #2a3a32;
+  border-color: #3d6b55;
+  color: #9ed4b8;
+}
+
+.ds-stage.blocked {
+  background: #4a2a20;
+  border-color: #c45c3a;
+  color: #f0c0a8;
+  animation: ds-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes ds-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+.ds-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+  font-family: 'PingFang SC', sans-serif;
+}
+
+.ds-cost {
+  margin-left: auto;
+  font-size: 14px;
+  color: #e8c4a8;
+}
+
+.ds-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 13px;
+}
+
+.ds-table th,
+.ds-table td {
+  text-align: left;
+  padding: 8px 6px;
+  border-bottom: 1px solid #3a2c24;
+  vertical-align: top;
+}
+
+.ds-table th {
+  color: #a89282;
+  font-weight: 500;
+}
+
+.ds-status {
+  font-size: 12px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: #2a2420;
+}
+
+.ds-status.success {
+  color: #9ed4b8;
+}
+.ds-status.failed {
+  color: #f0a090;
+}
+.ds-status.running,
+.ds-status.queued {
+  color: #f0d080;
+}
+.ds-status.skipped,
+.ds-status.cancelled {
+  color: #8a7a6e;
+}
+
+.ds-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.ds-actions button {
+  font-size: 12px;
+  padding: 4px 8px;
+}
+
+.ds-check {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 14px;
+}
+
+.ds-check label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.ds-err {
+  color: #f0a090;
+  font-family: 'PingFang SC', sans-serif;
+  font-size: 13px;
+  margin: 8px 0;
+}
+
+.ds-empty {
+  color: #8a7a6e;
+  font-family: 'PingFang SC', sans-serif;
+  padding: 24px 0;
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .ds-table {
+    display: block;
+    overflow-x: auto;
+  }
+  .ds-cost {
+    margin-left: 0;
+    width: 100%;
+  }
+}

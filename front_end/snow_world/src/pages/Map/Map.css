@@ -1,0 +1,147 @@
+.baby-map-page {
+  position: relative;
+  min-height: calc(100vh - 56px);
+  margin-top: 56px;
+  background: linear-gradient(165deg, #fffbf7 0%, #f3efe6 45%, #e8f3ee 100%);
+  color: #5c4a42;
+}
+
+.baby-map-toolbar {
+  position: absolute;
+  z-index: 500;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  max-width: 420px;
+  padding: 12px 14px;
+  background: rgba(255, 251, 247, 0.92);
+  border: 1px solid #f3e4dc;
+  border-radius: 14px;
+  backdrop-filter: blur(6px);
+}
+
+.baby-map-toolbar h1 {
+  margin: 6px 0 4px;
+  font-size: 1.25rem;
+  font-family: "Ma Shan Zheng", "ZCOOL KuaiLe", "PingFang SC", sans-serif;
+}
+
+.baby-map-back {
+  color: #8a7268;
+  text-decoration: none;
+  font-size: 0.9rem;
+}
+
+.baby-map-sub,
+.baby-map-hint {
+  margin: 0;
+  font-size: 0.88rem;
+  color: #8a7268;
+}
+
+.baby-map-err {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: #c45c5c;
+}
+
+.baby-map-canvas {
+  width: 100%;
+  height: calc(100vh - 56px);
+  min-height: 480px;
+  background: #fff6ee;
+}
+
+.baby-map-canvas .leaflet-control-zoom a {
+  background: #fffbf7;
+  color: #c45c6a;
+  border-color: #f6c6c6;
+  font-family: 'ZCOOL KuaiLe', 'Ma Shan Zheng', cursive;
+}
+
+.baby-map-canvas .leaflet-control-zoom a:hover {
+  background: #fff5f2;
+  color: #a84b5a;
+}
+
+.baby-map-canvas .leaflet-control-attribution {
+  background: rgba(255, 251, 247, 0.86);
+  color: #8a7268;
+  border-radius: 10px 0 0 0;
+  max-width: 70%;
+}
+
+.baby-map-canvas .leaflet-popup-content-wrapper {
+  background: #fffbf7;
+  color: #5c4a42;
+  border-radius: 16px;
+  border: 2px solid #f6c6c6;
+  box-shadow: 0 8px 22px rgba(246, 198, 198, 0.45);
+}
+
+.baby-map-canvas .leaflet-popup-tip {
+  background: #fffbf7;
+  box-shadow: none;
+}
+
+.baby-map-canvas .leaflet-popup-content {
+  margin: 12px 14px;
+}
+
+.baby-map-pin {
+  background: transparent;
+  border: none;
+}
+
+.baby-map-pin-bubble {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin: 2px 0 0 2px;
+  border-radius: 50% 50% 50% 6px;
+  transform: rotate(-45deg);
+  background: linear-gradient(145deg, #fffbf7 0%, #f6c6c6 62%, #a7e0c4 160%);
+  border: 2px solid #fff;
+  box-shadow: 0 4px 10px rgba(246, 198, 198, 0.75);
+}
+
+.baby-map-pin-bubble span {
+  transform: rotate(45deg);
+  color: #c45c6a;
+  font-size: 15px;
+  line-height: 1;
+  font-family: 'ZCOOL KuaiLe', 'Ma Shan Zheng', cursive;
+}
+
+.baby-map-popup {
+  min-width: 160px;
+  color: #5c4a42;
+  font-size: 0.9rem;
+}
+
+.baby-map-popup-meta {
+  margin-top: 4px;
+  color: #8a7268;
+  font-size: 0.8rem;
+}
+
+.baby-map-popup-body {
+  margin-top: 6px;
+  line-height: 1.4;
+}
+
+.baby-map-popup-link {
+  display: inline-block;
+  margin-top: 8px;
+  color: #3d6b5a;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .baby-map-toolbar {
+    max-width: none;
+  }
+}

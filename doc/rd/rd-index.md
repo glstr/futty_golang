@@ -1,0 +1,164 @@
+# rd 索引
+
+需求文档根目录索引。rd 与 knowledge、template 为同级目录。
+
+存放每个需求的详细文档。
+
+> **四件套硬约束**（详见 [directory-structure-spec.md §7.1](../knowledge/main/directory-structure-spec.md)）：每个 `RD<NNN>-*/` 必须有  
+> `requirement.md`（背景 / 场景 / 功能 / 交互）· `tech-design.md`（架构 / 方案 / 功能拆解 / 接口协议）· `progress.md`（任务拆分 + 完成状态）· `test-cases.md`（场景 / 步骤 / 预期 / 测试完成情况）· 以及本 RD 索引。  
+> 开新需求请走 `rd-workflow`；缺件不算文档齐全。
+
+
+- [RD001 素材展示页面需求](./RD001-material-display) - 素材展示页面需求
+  - [rd-RD001-material-display-index.md](./RD001-material-display/rd-RD001-material-display-index.md)
+  - [requirement.md 需求文档](./RD001-material-display/requirement.md)
+  - [tech-design.md 技术设计](./RD001-material-display/tech-design.md)
+  - [progress.md 进度](./RD001-material-display/progress.md)
+  - [test-cases.md 测试 Case](./RD001-material-display/test-cases.md)
+- [RD002 ES 存储页面需求](./RD002-es-storage) - ES 存储页面需求
+  - [rd-RD002-es-storage-index.md](./RD002-es-storage/rd-RD002-es-storage-index.md)
+  - [requirement.md 需求文档](./RD002-es-storage/requirement.md)
+  - [tech-design.md 技术设计](./RD002-es-storage/tech-design.md)
+  - [progress.md 进度](./RD002-es-storage/progress.md)
+  - [test-cases.md 测试 Case](./RD002-es-storage/test-cases.md)
+- [RD003 棉花糖家园](./RD003-cotton-candy-home) - Navbar 新增「棉花糖」Tab + 棉花糖家园动画页面（房子/花园/秋千）
+  - [rd-RD003-cotton-candy-home-index.md](./RD003-cotton-candy-home/rd-RD003-cotton-candy-home-index.md)
+  - [requirement.md 需求文档](./RD003-cotton-candy-home/requirement.md)
+  - [tech-design.md 技术设计](./RD003-cotton-candy-home/tech-design.md)
+  - [progress.md 进度](./RD003-cotton-candy-home/progress.md)
+  - [test-cases.md 测试 Case](./RD003-cotton-candy-home/test-cases.md)
+- [RD004 本地图片元信息管理](./RD004-local-picture-metadata) - 新建 MySQL 表 `local_picture_metadata`（存储 data/picture 图片的名字/大小/分辨率/地址/路径/时间/MD5 等 20 列）+ 后端 2 接口：`GET /snow/get_picture_list` 拉取列表 + `POST /snow/import_picture_metadata` 扫描目录批量导入数据库（幂等/UPSERT）
+  - [rd-RD004-local-picture-metadata-index.md](./RD004-local-picture-metadata/rd-RD004-local-picture-metadata-index.md)
+  - [requirement.md 需求文档](./RD004-local-picture-metadata/requirement.md)
+  - [tech-design.md 技术设计](./RD004-local-picture-metadata/tech-design.md)
+  - [progress.md 进度](./RD004-local-picture-metadata/progress.md)
+  - [test-cases.md 测试 Case](./RD004-local-picture-metadata/test-cases.md)
+- [RD005 宝宝成长手账 Baby Growth Journal](./RD005-baby-growth-journal) - 给宝宝的出生礼物，温暖私密可打印的成长记录网页应用（MVP→V2 全功能 PRD）：20 个功能点（宝宝档案/时间轴/里程碑勋章/身高体重 WHO 曲线/家人协同/本地备份/时光胶囊/AI 周记/打印纪念册…）+ 8 张核心 MySQL 表 + 16 个 `/snow/` 接口草案 + 4 阶段上线计划
+  - [rd-RD005-baby-growth-journal-index.md](./RD005-baby-growth-journal/rd-RD005-baby-growth-journal-index.md)
+  - [requirement.md 需求文档](./RD005-baby-growth-journal/requirement.md)
+  - [tech-design.md 技术设计](./RD005-baby-growth-journal/tech-design.md)
+  - [progress.md 进度](./RD005-baby-growth-journal/progress.md)
+  - [test-cases.md 测试 Case](./RD005-baby-growth-journal/test-cases.md)
+- [RD006 商品管理与付费墙](./RD006-product-paywall) - 作品墙主页入口；单次/订阅商品；付费墙结账支持 Stripe / PayPal / Apple / Google（到账逻辑统一，后三者 MVP 可 mock）
+  - [rd-RD006-product-paywall-index.md](./RD006-product-paywall/rd-RD006-product-paywall-index.md)
+  - [requirement.md 需求文档](./RD006-product-paywall/requirement.md)
+  - [tech-design.md 技术设计](./RD006-product-paywall/tech-design.md)
+  - [progress.md 进度](./RD006-product-paywall/progress.md)
+  - [test-cases.md 测试 Case](./RD006-product-paywall/test-cases.md)
+- [RD007 网页桌面宠物](./RD007-web-desktop-pet) - 本站视口里的 2D 小狗：追指针、可拖抛，支持导入动画包
+  - [rd-RD007-web-desktop-pet-index.md](./RD007-web-desktop-pet/rd-RD007-web-desktop-pet-index.md)
+  - [requirement.md 需求文档](./RD007-web-desktop-pet/requirement.md)
+  - [tech-design.md 技术设计](./RD007-web-desktop-pet/tech-design.md)
+  - [progress.md 进度](./RD007-web-desktop-pet/progress.md)
+  - [test-cases.md 测试 Case](./RD007-web-desktop-pet/test-cases.md)
+- [RD008 Skill 管理面板](./RD008-skill-management-panel) - 项目 Skill 可视化管理：列表展示、添加、删除，以及 L0/L1 合规评分与优化建议（复用 validate_skill.sh）
+  - [rd-RD008-skill-management-panel-index.md](./RD008-skill-management-panel/rd-RD008-skill-management-panel-index.md)
+  - [requirement.md 需求文档](./RD008-skill-management-panel/requirement.md)
+  - [tech-design.md 技术设计](./RD008-skill-management-panel/tech-design.md)
+  - [progress.md 进度](./RD008-skill-management-panel/progress.md)
+  - [test-cases.md 测试 Case](./RD008-skill-management-panel/test-cases.md)
+- [RD009 宝宝手账阿里云部署](./RD009-aliyun-baby-journal-deploy) - 把宝宝成长手账放到阿里云，优先选最便宜且仍能保护家庭隐私的方案
+  - [rd-RD009-aliyun-baby-journal-deploy-index.md](./RD009-aliyun-baby-journal-deploy/rd-RD009-aliyun-baby-journal-deploy-index.md)
+  - [requirement.md 需求文档](./RD009-aliyun-baby-journal-deploy/requirement.md)
+  - [tech-design.md 技术设计](./RD009-aliyun-baby-journal-deploy/tech-design.md)
+  - [progress.md 进度](./RD009-aliyun-baby-journal-deploy/progress.md)
+  - [test-cases.md 测试 Case](./RD009-aliyun-baby-journal-deploy/test-cases.md)
+- [RD010 作品墙公式展示](./RD010-formula-wall-display) - 作品墙增加公式墙：可贴入公式，用图标展示变量间同向/反向依赖关系，支持编辑、存储与公开/私有
+  - [rd-RD010-formula-wall-display-index.md](./RD010-formula-wall-display/rd-RD010-formula-wall-display-index.md)
+  - [requirement.md 需求文档](./RD010-formula-wall-display/requirement.md)
+  - [tech-design.md 技术设计](./RD010-formula-wall-display/tech-design.md)
+  - [progress.md 进度](./RD010-formula-wall-display/progress.md)
+  - [test-cases.md 测试 Case](./RD010-formula-wall-display/test-cases.md)
+- [RD011 GlstrWorld](./RD011-glstr-world) - 面向普通用户的多题材内容应用（短剧/小说/漫画）。短剧含免费钩子、竖屏连播、集内付费墙、题材与搜索、金币与周月年卡、广告解锁/领币、分享与模拟通知。API `:8883`，前端 `:5174`
+  - [rd-RD011-glstr-world-index.md](./RD011-glstr-world/rd-RD011-glstr-world-index.md)
+  - [requirement.md 需求文档](./RD011-glstr-world/requirement.md)
+  - [tech-design.md 技术设计](./RD011-glstr-world/tech-design.md)
+  - [progress.md 进度](./RD011-glstr-world/progress.md)
+  - [test-cases.md 测试 Case](./RD011-glstr-world/test-cases.md)
+- [RD012 AI 短剧制作台](./RD012-ai-drama-studio) - 短剧制作工作台：全流程看板（立项→剧本→资产→分镜→渲染→配音字幕→合成→质检）、三方 Provider 编排（LLM/可灵·即梦·Vidu/TTS）、镜头队列管控（暂停/重试/换工具）、Mock 闭环演示
+  - [rd-RD012-ai-drama-studio-index.md](./RD012-ai-drama-studio/rd-RD012-ai-drama-studio-index.md)
+  - [requirement.md 需求文档](./RD012-ai-drama-studio/requirement.md)
+  - [tech-design.md 技术设计](./RD012-ai-drama-studio/tech-design.md)
+  - [progress.md 进度](./RD012-ai-drama-studio/progress.md)
+  - [test-cases.md 测试 Case](./RD012-ai-drama-studio/test-cases.md)
+- [RD014 广告对接平台](./RD014-ad-network-platform) - 对接 Meta、TikTok 等多个媒体广告方，在统一页面查看广告收益
+  - [rd-RD014-ad-network-platform-index.md](./RD014-ad-network-platform/rd-RD014-ad-network-platform-index.md)
+  - [requirement.md 需求文档](./RD014-ad-network-platform/requirement.md)
+  - [tech-design.md 技术设计](./RD014-ad-network-platform/tech-design.md)
+  - [progress.md 进度](./RD014-ad-network-platform/progress.md)
+  - [test-cases.md 测试 Case](./RD014-ad-network-platform/test-cases.md)
+- [RD015 胎动记录](./RD015-fetal-movement) - iOS 记录每次胎动，按天、按小时统计次数并展示成图
+  - [rd-RD015-fetal-movement-index.md](./RD015-fetal-movement/rd-RD015-fetal-movement-index.md)
+  - [requirement.md 需求文档](./RD015-fetal-movement/requirement.md)
+  - [tech-design.md 技术设计](./RD015-fetal-movement/tech-design.md)
+  - [progress.md 进度](./RD015-fetal-movement/progress.md)
+  - [test-cases.md 测试 Case](./RD015-fetal-movement/test-cases.md)
+- [RD017 互动小说编辑与开发](./RD017-interactive-novel) - 支持编辑互动小说的故事背景、故事线，不同选择后得到不同的结局
+  - [rd-RD017-interactive-novel-index.md](./RD017-interactive-novel/rd-RD017-interactive-novel-index.md)
+  - [requirement.md 需求文档](./RD017-interactive-novel/requirement.md)
+  - [tech-design.md 技术设计](./RD017-interactive-novel/tech-design.md)
+  - [progress.md 进度](./RD017-interactive-novel/progress.md)
+  - [test-cases.md 测试 Case](./RD017-interactive-novel/test-cases.md)
+- [RD018 互动地图](./RD018-interactive-map) - 互动地图游戏：探索、战斗、装备背包、最多 4 人同图、真实导航、地图编辑器（与宝宝手账无关）
+  - [rd-RD018-interactive-map-index.md](./RD018-interactive-map/rd-RD018-interactive-map-index.md)
+  - [requirement.md 需求文档](./RD018-interactive-map/requirement.md)
+  - [tech-design.md 技术设计](./RD018-interactive-map/tech-design.md)
+  - [progress.md 进度](./RD018-interactive-map/progress.md)
+  - [test-cases.md 测试 Case](./RD018-interactive-map/test-cases.md)
+- [RD019 数据收集与展示](./RD019-data-collect-display) - 在作品墙收集并展示三类数据：短剧 App 的流水、ROI、LTV、ARPU 与消费大盘；股票日线；按指定商品类型拉取多平台价格；支持定期再收集
+  - [rd-RD019-data-collect-display-index.md](./RD019-data-collect-display/rd-RD019-data-collect-display-index.md)
+  - [requirement.md 需求文档](./RD019-data-collect-display/requirement.md)
+  - [tech-design.md 技术设计](./RD019-data-collect-display/tech-design.md)
+  - [progress.md 进度](./RD019-data-collect-display/progress.md)
+  - [test-cases.md 测试 Case](./RD019-data-collect-display/test-cases.md)
+- [RD020 简易推荐系统](./RD020-simple-recommender) - 首页猜你喜欢与详情看了又看：热门/最新/内容相似/协同四路召回，过滤、打分、打散、冷启动和不感兴趣闭环
+  - [rd-RD020-simple-recommender-index.md](./RD020-simple-recommender/rd-RD020-simple-recommender-index.md)
+  - [requirement.md 需求文档](./RD020-simple-recommender/requirement.md)
+  - [tech-design.md 技术设计](./RD020-simple-recommender/tech-design.md)
+  - [progress.md 进度](./RD020-simple-recommender/progress.md)
+  - [test-cases.md 测试 Case](./RD020-simple-recommender/test-cases.md)
+- [RD021 代码分包分层依赖](./RD021-code-layer-deps) - 展示本仓库 Go 与 TypeScript 的分包分层、包之间的依赖，以及违规、同层、循环
+  - [rd-RD021-code-layer-deps-index.md](./RD021-code-layer-deps/rd-RD021-code-layer-deps-index.md)
+  - [requirement.md 需求文档](./RD021-code-layer-deps/requirement.md)
+  - [tech-design.md 技术设计](./RD021-code-layer-deps/tech-design.md)
+  - [progress.md 进度](./RD021-code-layer-deps/progress.md)
+  - [test-cases.md 测试 Case](./RD021-code-layer-deps/test-cases.md)
+- [RD022 A/B 实验平台](./RD022-ab-experiment-platform) - 对齐火山编程实验主能力：实验层互斥与跨层正交、版本参数、白名单、分流、曝光与指标报告；入口 `/ab`
+  - [rd-RD022-ab-experiment-platform-index.md](./RD022-ab-experiment-platform/rd-RD022-ab-experiment-platform-index.md)
+  - [requirement.md 需求文档](./RD022-ab-experiment-platform/requirement.md)
+  - [tech-design.md 技术设计](./RD022-ab-experiment-platform/tech-design.md)
+  - [progress.md 进度](./RD022-ab-experiment-platform/progress.md)
+  - [test-cases.md 测试 Case](./RD022-ab-experiment-platform/test-cases.md)
+- [RD023 文件数据展示台](./RD023-file-data-display) - 上传 JSON / Excel / CSV / TXT 后分页浏览、搜索筛选排序、概览与导出；入口 `/data-display`
+  - [rd-RD023-file-data-display-index.md](./RD023-file-data-display/rd-RD023-file-data-display-index.md)
+  - [requirement.md 需求文档](./RD023-file-data-display/requirement.md)
+  - [tech-design.md 技术设计](./RD023-file-data-display/tech-design.md)
+  - [progress.md 进度](./RD023-file-data-display/progress.md)
+  - [test-cases.md 测试 Case](./RD023-file-data-display/test-cases.md)
+- [RD024 内容后台](./RD024-content-admin) - 运营上传、查看、编辑 GlstrWorld 短剧/小说/漫画，并上架或下架。用户端播放与付费仍归 RD011。状态 Draft
+  - [rd-RD024-content-admin-index.md](./RD024-content-admin/rd-RD024-content-admin-index.md)
+  - [requirement.md 需求文档](./RD024-content-admin/requirement.md)
+  - [tech-design.md 技术设计](./RD024-content-admin/tech-design.md)
+  - [progress.md 进度](./RD024-content-admin/progress.md)
+  - [test-cases.md 测试 Case](./RD024-content-admin/test-cases.md)
+- [RD025 用户画像](./RD025-user-portrait) - 用档案、行为、规则标签和手工标签看清单个用户，并按这些条件保存人群
+  - [rd-RD025-user-portrait-index.md](./RD025-user-portrait/rd-RD025-user-portrait-index.md)
+  - [requirement.md 需求文档](./RD025-user-portrait/requirement.md)
+  - [tech-design.md 技术设计](./RD025-user-portrait/tech-design.md)
+  - [progress.md 进度](./RD025-user-portrait/progress.md)
+  - [test-cases.md 测试 Case](./RD025-user-portrait/test-cases.md)
+- [RD026 AI Coding 全流程工作台](./RD026-ai-coding-workbench) - 七段顺序门禁（TypeScript CLI）+ Go 页面服务 + `/ai-coding` 工作台与 `/ai-coding/projects`；废止原 RD013/RD016
+  - [rd-RD026-ai-coding-workbench-index.md](./RD026-ai-coding-workbench/rd-RD026-ai-coding-workbench-index.md)
+  - [requirement.md 需求文档](./RD026-ai-coding-workbench/requirement.md)
+  - [tech-design.md 技术设计](./RD026-ai-coding-workbench/tech-design.md)
+  - [progress.md 进度](./RD026-ai-coding-workbench/progress.md)
+  - [test-cases.md 测试 Case](./RD026-ai-coding-workbench/test-cases.md)
+- [RD027 技术信息雷达](./RD027-tech-info-radar) - 作品墙定期抓取计算/网络/存储/AI 最小集（每块 5 条）；Cursor Agent 五维摘要；科技感展示
+  - [rd-RD027-tech-info-radar-index.md](./RD027-tech-info-radar/rd-RD027-tech-info-radar-index.md)
+  - [requirement.md 需求文档](./RD027-tech-info-radar/requirement.md)
+  - [tech-design.md 技术设计](./RD027-tech-info-radar/tech-design.md)
+  - [progress.md 进度](./RD027-tech-info-radar/progress.md)
+  - [test-cases.md 测试 Case](./RD027-tech-info-radar/test-cases.md)
+
+> 2026-11-14：全部现存 RD 目录已按四件套补齐链接；原 RD013/RD016 已废止并并入 RD026（见该条说明）。
+

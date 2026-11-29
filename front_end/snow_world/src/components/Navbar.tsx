@@ -1,131 +1,76 @@
 import { Link, useLocation } from 'react-router-dom'
-import { useState, useRef, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { onSessionChange, whoamiText } from '../utils/accountSession'
 import './Navbar.css'
 
 function Navbar() {
   const location = useLocation()
-  const [isToolsOpen, setIsToolsOpen] = useState(false)
-  const dropdownRef = useRef<HTMLLIElement>(null)
+  const [who, setWho] = useState(whoamiText)
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsToolsOpen(false)
-      }
-    }
-
-    document.addEventListener('mousedown', handleClickOutside)
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside)
-    }
-  }, [])
-
-  const isToolsActive = location.pathname.startsWith('/tools')
+  useEffect(() => onSessionChange(() => setWho(whoamiText())), [])
 
   return (
     <nav className="navbar">
       <div className="navbar-container">
         <div className="navbar-logo">
-          <Link to="/">我的主页</Link>
+          <Link to="/">作品墙</Link>
         </div>
         <ul className="navbar-menu">
           <li className="navbar-item">
-            <Link 
-              to="/" 
-              className={location.pathname === '/' ? 'navbar-link active' : 'navbar-link'}
+            <Link
+              to="/"
+              className={
+                location.pathname === '/' || location.pathname === '/profile'
+                  ? 'navbar-link active'
+                  : 'navbar-link'
+              }
             >
-              首页
+              作品墙
             </Link>
           </li>
           <li className="navbar-item">
-            <Link 
-              to="/profile" 
-              className={location.pathname === '/profile' ? 'navbar-link active' : 'navbar-link'}
-            >
-              个人主页
+            <Link to="/ads" className={location.pathname === '/ads' ? 'navbar-link active' : 'navbar-link'}>
+              广告
             </Link>
           </li>
           <li className="navbar-item">
-            <Link 
-              to="/chat" 
-              className={location.pathname === '/chat' ? 'navbar-link active' : 'navbar-link'}
-            >
-              聊天
+            <Link to="/ab" className={location.pathname === '/ab' ? 'navbar-link active' : 'navbar-link'}>
+              实验
             </Link>
           </li>
           <li className="navbar-item">
-            <Link 
-              to="/gallery" 
-              className={location.pathname === '/gallery' ? 'navbar-link active' : 'navbar-link'}
+            <Link
+              to="/data-display"
+              className={location.pathname === '/data-display' ? 'navbar-link active' : 'navbar-link'}
             >
-              照片墙
+              数据台
             </Link>
           </li>
           <li className="navbar-item">
-            <Link 
-              to="/map" 
-              className={location.pathname === '/map' ? 'navbar-link active' : 'navbar-link'}
-            >
-              世界地图
+            <Link to="/recommend" className={location.pathname.startsWith('/recommend') ? 'navbar-link active' : 'navbar-link'}>
+              推荐
             </Link>
-          </li>
-          <li className="navbar-item navbar-dropdown" ref={dropdownRef}>
-            <button
-              className={`navbar-link navbar-dropdown-toggle ${isToolsActive ? 'active' : ''}`}
-              onClick={() => setIsToolsOpen(!isToolsOpen)}
-            >
-              工具
-              <span className="dropdown-arrow">▼</span>
-            </button>
-            {isToolsOpen && (
-              <ul className="navbar-dropdown-menu">
-                <li>
-                  <Link 
-                    to="/tools/trace-router" 
-                    className={location.pathname === '/tools/trace-router' ? 'dropdown-link active' : 'dropdown-link'}
-                    onClick={() => setIsToolsOpen(false)}
-                  >
-                    路由追踪
-                  </Link>
-                </li>
-                <li>
-                  <Link 
-                    to="/tools/material" 
-                    className={location.pathname === '/tools/material' ? 'dropdown-link active' : 'dropdown-link'}
-                    onClick={() => setIsToolsOpen(false)}
-                  >
-                    素材展示
-                  </Link>
-                </li>
-                <li>
-                  <Link 
-                    to="/tools/es-storage" 
-                    className={location.pathname === '/tools/es-storage' ? 'dropdown-link active' : 'dropdown-link'}
-                    onClick={() => setIsToolsOpen(false)}
-                  >
-                    ES存储
-                  </Link>
-                </li>
-                <li>
-                  <Link 
-                    to="/tools/revenue" 
-                    className={location.pathname === '/tools/revenue' ? 'dropdown-link active' : 'dropdown-link'}
-                    onClick={() => setIsToolsOpen(false)}
-                  >
-                    收益计算
-                  </Link>
-                </li>
-              </ul>
-            )}
           </li>
           <li className="navbar-item">
-            <Link 
-              to="/about" 
-              className={location.pathname === '/about' ? 'navbar-link active' : 'navbar-link'}
-            >
-              关于
+            <Link to="/portrait" className={location.pathname.startsWith('/portrait') ? 'navbar-link active' : 'navbar-link'}>
+              画像
             </Link>
           </li>
+          {import.meta.env.VITE_ENABLE_BABY !== 'false' && (
+            <li className="navbar-item">
+              <Link
+                to="/baby"
+                className={location.pathname === '/baby' ? 'navbar-link active' : 'navbar-link'}
+              >
+                👶 宝宝手账
+              </Link>
+            </li>
+          )}
+          {who && (
+            <li className="navbar-item navbar-who" title={who}>
+              {who}
+            </li>
+          )}
         </ul>
       </div>
     </nav>

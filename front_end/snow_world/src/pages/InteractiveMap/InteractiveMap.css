@@ -1,0 +1,373 @@
+.imap-root {
+  margin-top: 56px;
+  min-height: calc(100vh - 56px);
+  background: linear-gradient(160deg, #1a2230 0%, #243044 50%, #1e2a24 100%);
+  color: #e8e2d6;
+  font-family: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+.imap-tabs {
+  display: flex;
+  gap: 8px;
+  padding: 12px 16px;
+  border-bottom: 1px solid rgba(232, 226, 214, 0.15);
+}
+
+.imap-tabs button {
+  background: transparent;
+  border: 1px solid rgba(232, 226, 214, 0.25);
+  color: #e8e2d6;
+  border-radius: 8px;
+  padding: 8px 14px;
+  cursor: pointer;
+}
+
+.imap-tabs button.active {
+  background: #3d6b5a;
+  border-color: #3d6b5a;
+}
+
+.imap-layout {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 0;
+  min-height: calc(100vh - 120px);
+}
+
+@media (max-width: 900px) {
+  .imap-layout {
+    grid-template-columns: 1fr;
+  }
+}
+
+.imap-canvas-wrap {
+  position: relative;
+  overflow: hidden;
+  background: #121820;
+}
+
+.imap-world {
+  display: block;
+  width: 100%;
+  height: min(70vh, 560px);
+  cursor: grab;
+  touch-action: none;
+}
+
+.imap-hud {
+  position: absolute;
+  left: 12px;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.imap-hud > * {
+  pointer-events: auto;
+}
+
+.imap-pill {
+  background: rgba(18, 24, 32, 0.85);
+  border: 1px solid rgba(232, 226, 214, 0.2);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+}
+
+.imap-side {
+  padding: 12px 14px 24px;
+  border-left: 1px solid rgba(232, 226, 214, 0.12);
+  overflow: auto;
+  max-height: calc(100vh - 120px);
+}
+
+.imap-side h2,
+.imap-side h3 {
+  margin: 12px 0 6px;
+  font-size: 1rem;
+}
+
+.imap-side button,
+.imap-modal button {
+  margin: 2px 4px 2px 0;
+  background: #3d6b5a;
+  color: #f4f7f5;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.imap-side button.ghost,
+.imap-modal button.ghost {
+  background: #3a4556;
+}
+
+.imap-side button.danger {
+  background: #8b3a3a;
+}
+
+.imap-msg {
+  color: #c9b896;
+  font-size: 0.9rem;
+  min-height: 1.4em;
+}
+
+.imap-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.imap-list li {
+  padding: 4px 0;
+  border-bottom: 1px solid rgba(232, 226, 214, 0.08);
+  font-size: 0.88rem;
+}
+
+.imap-modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+}
+
+.imap-modal-card {
+  background: #243044;
+  border: 1px solid rgba(232, 226, 214, 0.2);
+  border-radius: 14px;
+  padding: 20px;
+  width: min(360px, 92vw);
+}
+
+.imap-layers label {
+  display: block;
+  font-size: 0.85rem;
+  margin: 4px 0;
+}
+
+.imap-trial {
+  background: rgba(61, 107, 90, 0.25);
+  border: 1px solid rgba(167, 224, 196, 0.35);
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin-bottom: 8px;
+}
+
+.imap-trial h2 {
+  margin: 0 0 6px;
+}
+
+.imap-trial p {
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.imap-minimap {
+  width: 140px !important;
+  height: 100px !important;
+  border: 1px solid rgba(232, 226, 214, 0.25);
+  border-radius: 8px;
+  background: #0e141c;
+}
+
+.imap-compass {
+  width: 180px;
+  height: 28px;
+  border-radius: 999px;
+  background: #0e141c;
+  border: 1px solid rgba(232, 226, 214, 0.25);
+  position: relative;
+  overflow: hidden;
+}
+
+.imap-compass-needle {
+  position: absolute;
+  top: 4px;
+  width: 10px;
+  height: 20px;
+  background: #e07a7a;
+  border-radius: 2px;
+  transform: translateX(-50%);
+}
+
+.imap-editor {
+  display: grid;
+  grid-template-columns: 160px 1fr 220px;
+  min-height: calc(100vh - 120px);
+}
+
+@media (max-width: 960px) {
+  .imap-editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.imap-editor-tools-col,
+.imap-editor-props {
+  padding: 12px;
+  border-right: 1px solid rgba(232, 226, 214, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+
+.imap-editor-props {
+  border-right: none;
+  border-left: 1px solid rgba(232, 226, 214, 0.12);
+}
+
+.imap-editor-tools-col button,
+.imap-editor-props button,
+.imap-editor-actions button {
+  width: 100%;
+  text-align: left;
+}
+
+.imap-editor-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.imap-editor-brush {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  margin: 8px 0;
+}
+
+.imap-editor-canvas-wrap {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.imap-editor-statusbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 12px;
+  font-size: 0.85rem;
+  border-bottom: 1px solid rgba(232, 226, 214, 0.12);
+}
+
+.imap-present .imap-editor-tools-col,
+.imap-present .imap-editor-props,
+.imap-present .imap-editor-statusbar {
+  display: none;
+}
+
+.imap-present-exit {
+  position: absolute;
+  z-index: 3;
+  margin: 8px;
+}
+
+.imap-editor {
+  position: relative;
+}
+
+.imap-editor-svg {
+  width: 100%;
+  height: min(72vh, 560px);
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+  background: #121820;
+}
+
+.imap-editor-props label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+  margin-bottom: 8px;
+}
+
+.imap-layer-panel {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.imap-layer-panel li {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  gap: 4px;
+  align-items: center;
+}
+
+.imap-layer-panel label {
+  flex-direction: row;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  font-size: 0.75rem;
+}
+
+.imap-layer-panel button {
+  width: auto;
+  padding: 2px 6px;
+  font-size: 0.75rem;
+}
+
+.imap-editor-statusbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.imap-editor-statusbar input[type='number'] {
+  width: 72px;
+  background: #121820;
+  border: 1px solid rgba(232, 226, 214, 0.2);
+  color: #e8e2d6;
+  border-radius: 6px;
+  padding: 4px 6px;
+}
+
+.imap-editor-tools,
+.imap-nav-tools {
+  padding: 12px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.imap-editor-tools input,
+.imap-nav-tools input,
+.imap-side input,
+.imap-side textarea {
+  background: #121820;
+  border: 1px solid rgba(232, 226, 214, 0.2);
+  color: #e8e2d6;
+  border-radius: 8px;
+  padding: 6px 8px;
+  font: inherit;
+}
+
+.imap-nav-map {
+  height: calc(100vh - 180px);
+  min-height: 360px;
+}

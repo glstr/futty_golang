@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDisplayName</key>
+	<string>宝宝手账</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>用于发布成长记录与实体物照片</string>
+	<key>NSCameraUsageDescription</key>
+	<string>用于拍摄宝宝照片与实体物</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>用于录制语音成长记录</string>
+</dict>
+</plist>

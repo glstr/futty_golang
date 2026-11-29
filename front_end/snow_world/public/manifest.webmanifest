@@ -1,0 +1,12 @@
+{
+  "name": "雪世界宝宝手账",
+  "short_name": "宝宝手账",
+  "start_url": "/baby",
+  "display": "standalone",
+  "background_color": "#FFFBF7",
+  "theme_color": "#A7E0C4",
+  "lang": "zh-CN",
+  "icons": [
+    { "src": "/vite.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

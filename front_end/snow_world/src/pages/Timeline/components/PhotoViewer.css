@@ -1,0 +1,79 @@
+.tl-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 800;
+  background: rgba(32, 24, 20, 0.92);
+  overflow: auto;
+}
+
+.tl-lightbox-stage {
+  min-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px 16px 84px;
+  box-sizing: border-box;
+}
+
+.tl-lightbox-stage.zoom {
+  align-items: flex-start;
+  justify-content: flex-start;
+}
+
+.tl-lightbox-stage img {
+  max-width: min(92vw, 1100px);
+  max-height: 82vh;
+  object-fit: contain;
+  cursor: zoom-in;
+  border-radius: 8px;
+  background: #111;
+}
+
+.tl-lightbox-stage.zoom img {
+  cursor: zoom-out;
+}
+
+.tl-lightbox-close,
+.tl-lightbox-bar button {
+  border: 0;
+  border-radius: 999px;
+  background: rgba(255, 251, 247, 0.92);
+  color: #5A4B43;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tl-lightbox-close {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 2;
+  padding: 8px 16px;
+}
+
+.tl-lightbox-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 999px;
+  background: rgba(32, 24, 20, 0.55);
+  color: #FFFBF7;
+  font-size: 14px;
+}
+
+.tl-lightbox-bar button {
+  padding: 8px 14px;
+}
+
+.tl-lightbox-bar button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}

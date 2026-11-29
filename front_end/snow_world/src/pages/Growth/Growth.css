@@ -1,0 +1,22 @@
+.gr-root { min-height: calc(100vh - 64px); background: #FFFBF7; padding: 16px 16px 40px; color: #5A4B43; box-sizing: border-box; }
+.gr-head, .gr-tabs, .gr-chart, .gr-form, .gr-alert, .gr-msg, .gr-note, .gr-bmi { max-width: 720px; margin-left: auto; margin-right: auto; }
+.gr-head h1 { margin: 8px 0 4px; }
+.gr-head p, .gr-head a, .gr-note, .gr-bmi { color: #A9978B; }
+.gr-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px auto; }
+.gr-tabs button, .gr-src button, .gr-form button { border: 1px solid #F2E6D5; background: #fff; border-radius: 999px; padding: 6px 12px; color: #5A4B43; }
+.gr-tabs button.on, .gr-src button.on { background: #E7F6EF; border-color: #8FCBB0; }
+.gr-chart { width: 100%; background: #fff; border: 2px solid #F2E6D5; border-radius: 16px; display: block; }
+.gr-alert { background: #FFF6D8; border: 1px solid #E7C36A; border-radius: 12px; padding: 10px 12px; }
+.gr-msg { color: #C47A6A; }
+.gr-form { margin-top: 16px; display: grid; gap: 8px; background: #fff; border: 2px solid #F2E6D5; border-radius: 16px; padding: 16px; }
+.gr-form label { display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+.gr-form input { border: 1px solid #F2E6D5; border-radius: 8px; padding: 6px 8px; width: 180px; max-width: 100%; box-sizing: border-box; font-size: 16px; }
+.gr-src { display: flex; gap: 8px; flex-wrap: wrap; }
+.gr-empty { color: #A9978B; }
+
+@media (max-width: 640px) {
+  .gr-root { padding: 12px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .gr-form label { flex-direction: column; align-items: stretch; }
+  .gr-form input { width: 100%; }
+  .gr-head h1 { font-size: 24px; }
+}

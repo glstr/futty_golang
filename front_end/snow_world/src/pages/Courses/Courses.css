@@ -1,0 +1,21 @@
+.cs-root { min-height: 100vh; background: linear-gradient(155deg, #f7f2ea, #e8efe9); color: #243028; }
+.cs-wrap { max-width: 860px; margin: 0 auto; padding: 24px 16px 64px; }
+.cs-back { color: #2f6f4e; text-decoration: none; font-size: 14px; }
+.cs-header { display: flex; justify-content: space-between; gap: 12px; margin: 12px 0 16px; }
+.cs-header h1 { margin: 0 0 4px; font-size: 28px; }
+.cs-header p { margin: 0; color: #5a6b62; font-size: 14px; }
+.cs-msg { background: #ffe8e0; padding: 10px; border-radius: 8px; margin-bottom: 12px; }
+.cs-list, .cs-lessons { list-style: none; padding: 0; margin: 0; display: grid; gap: 12px; }
+.cs-list li {
+  display: flex; justify-content: space-between; gap: 12px; align-items: center;
+  background: #fff; border: 1px solid #d7e4dc; border-radius: 12px; padding: 14px;
+}
+.cs-list h2 { margin: 0 0 6px; font-size: 18px; }
+.cs-list p { margin: 0 0 8px; color: #556; font-size: 14px; }
+.cs-meta { font-size: 13px; color: #3d6b4f; display: flex; gap: 12px; flex-wrap: wrap; }
+.cs-list button, .cs-lessons button {
+  padding: 8px 14px; border: 0; border-radius: 8px; background: #2f6f4e; color: #fff; cursor: pointer;
+}
+.cs-lessons li { background: #fff; border: 1px solid #d7e4dc; border-radius: 12px; padding: 14px; }
+.cs-lessons label { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+.cs-md { white-space: pre-wrap; background: #f6faf7; padding: 10px; border-radius: 8px; font-size: 13px; margin: 0; }

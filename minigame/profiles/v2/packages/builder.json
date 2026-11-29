@@ -1,0 +1,20 @@
+{
+  "common": {
+    "buildPath": "project://build",
+    "outputName": "web-desktop",
+    "mainBundleCompressionType": "merge_dep",
+    "platform": "web-desktop",
+    "startScene": "718f48a1-a9a4-46bf-9ff4-e22aa6163fa2",
+    "scenes": [
+      {
+        "url": "db://assets/scene/main.scene",
+        "uuid": "718f48a1-a9a4-46bf-9ff4-e22aa6163fa2"
+      }
+    ],
+    "debug": true
+  },
+  "__version__": "1.2.9",
+  "log": {
+    "level": 4
+  }
+}

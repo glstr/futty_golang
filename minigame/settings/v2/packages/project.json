@@ -1,0 +1,21 @@
+{
+  "__version__": "1.0.1",
+  "general": {
+    "designResolution": {
+      "width": 720,
+      "height": 1280,
+      "fitWidth": true,
+      "fitHeight": false
+    }
+  },
+  "layer": [
+    {
+      "name": "DEFAULT",
+      "value": 1
+    },
+    {
+      "name": "UI_2D",
+      "value": 33554432
+    }
+  ]
+}

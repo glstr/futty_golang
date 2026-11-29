@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="128" height="128">
+  <defs>
+    <radialGradient id="fur-sleep" cx="40%" cy="35%" r="65%">
+      <stop offset="0%" stop-color="#f3d2a8"/>
+      <stop offset="70%" stop-color="#d9a06a"/>
+      <stop offset="100%" stop-color="#b87a45"/>
+    </radialGradient>
+  </defs>
+  <g transform="rotate(-12 50 55) ">
+    <ellipse cx="50" cy="78" rx="22" ry="8" fill="rgba(0,0,0,0.12)"/>
+    <path d="M22 42 q-8 -6 4 -8 q6 1 4 10" fill="#c48a55"/>
+    <path d="M78 42 q8 -6 -4 -8 q-6 1 -4 10" fill="#c48a55"/>
+    <ellipse cx="50" cy="58" rx="28" ry="26" fill="url(#fur-sleep)"/>
+    <ellipse cx="50" cy="52" rx="24" ry="22" fill="url(#fur-sleep)"/>
+    <ellipse cx="50" cy="66" rx="10" ry="7" fill="#f0c9a0"/>
+    <path d="M34 49 q4 -2 8 0" stroke="#2a1a12" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M58 49 q4 -2 8 0" stroke="#2a1a12" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <ellipse cx="50" cy="54" rx="4.5" ry="3.2" fill="#2a1a12"/>
+    <path d="M46 57 q4 2 8 0" stroke="#2a1a12" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+    <circle cx="36" cy="56" r="3.5" fill="#e8a090" opacity="0.55"/>
+    <circle cx="64" cy="56" r="3.5" fill="#e8a090" opacity="0.55"/>
+  </g>
+  <text x="72" y="28" font-size="12" fill="#8b6b4a" font-family="ui-rounded, system-ui">z</text><text x="80" y="18" font-size="10" fill="#8b6b4a" font-family="ui-rounded, system-ui">z</text>
+</svg>

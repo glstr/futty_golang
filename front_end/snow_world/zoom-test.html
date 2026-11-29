@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <link rel="stylesheet" href="/node_modules/leaflet/dist/leaflet.css" />
+  <style>html,body,#map{height:100%;margin:0} #log{position:absolute;z-index:9999;background:#fff;font:12px monospace;max-width:90%}</style>
+</head>
+<body>
+<div id="log">booting</div>
+<div id="map"></div>
+<script src="/node_modules/leaflet/dist/leaflet.js"></script>
+<script>
+const errors = []
+window.onerror = (msg, src, line, col, err) => {
+  errors.push('onerror ' + msg + ' @' + line)
+}
+window.addEventListener('unhandledrejection', (e) => {
+  errors.push('reject ' + (e.reason && e.reason.message || e.reason))
+})
+const log = document.getElementById('log')
+const map = L.map('map', { zoomControl: true }).setView([39.9, 116.4], 4)
+const layer = L.tileLayer('https://watercolormaps.collection.cooperhewitt.org/tile/watercolor/{z}/{x}/{y}.jpg', {
+  maxZoom: 16,
+  minZoom: 2,
+  errorTileUrl: 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256"><rect fill="#fff6ee" width="256" height="256"/></svg>')
+}).addTo(map)
+let tileErrors = 0
+layer.on('tileerror', () => { tileErrors++ })
+const tileMsgs = []
+layer.on('tileerror', (e) => {
+  tileErrors++
+  const src = e.tile && (e.tile.getAttribute('src') || e.tile.src) || ''
+  if (tileMsgs.length < 8) tileMsgs.push(src.slice(0, 140))
+})
+const steps = [10, 13, 14, 15, 16]
+let i = 0
+function next() {
+  if (i >= steps.length) {
+    log.textContent = 'DONE zoom=' + map.getZoom() + ' max=' + map.getMaxZoom() + ' tileErrors=' + tileErrors + ' js=' + (errors.join(' | ') || 'none') + ' tiles=' + tileMsgs.join(' || ')
+    document.title = 'DONE'
+    return
+  }
+  const z = steps[i++]
+  try {
+    map.setZoom(z)
+  } catch (e) {
+    errors.push('catch ' + e.message)
+    log.textContent = 'THROW at ' + z + ' ' + e.stack
+    document.title = 'DONE'
+    return
+  }
+  setTimeout(next, 2500)
+}
+setTimeout(next, 500)
+</script>
+</body>
+</html>

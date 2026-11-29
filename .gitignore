@@ -1,0 +1,39 @@
+# OS / IDE
+.DS_Store
+.cursor/
+.dbg/
+.trae/
+.vscode/settings.json
+
+# Secrets / local env
+.stripe.env
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Local data & logs
+data/
+log/
+*.log
+**/log.txt
+nohup.out
+**/access.log
+**/error.log
+
+# Build artifacts / binaries
+bin/
+*.exe
+*.dll
+*.so
+*.dylib
+
+# Eval / score caches
+**/.score.json
+**/.eval.json
+
+# Go / Node local
+*.test
+node_modules/
+dist/
+.vite/

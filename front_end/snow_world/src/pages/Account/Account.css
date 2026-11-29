@@ -1,0 +1,63 @@
+.acct-root {
+  min-height: calc(100vh - 64px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  background: #FFFBF7;
+  padding: 24px 16px calc(32px + env(safe-area-inset-bottom));
+  box-sizing: border-box;
+}
+.acct-card {
+  width: min(420px, 100%);
+  background: #fff;
+  border: 2px solid #F2E6D5;
+  border-radius: 16px;
+  padding: 24px;
+  color: #5A4B43;
+  font-family: 'PingFang SC', 'Microsoft YaHei', sans-serif;
+}
+.acct-card h1 { margin: 0 0 6px; font-size: 28px; }
+.acct-sub { margin: 0 0 16px; color: #A9978B; }
+.acct-tabs { display: flex; gap: 8px; margin-bottom: 16px; }
+.acct-tabs button, .acct-ident button {
+  border: 1px solid #F2E6D5;
+  background: #fff;
+  border-radius: 999px;
+  padding: 6px 14px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.acct-tabs button.on, .acct-ident button.on { background: #A7E0C4; color: #fff; border-color: #A7E0C4; }
+.acct-card label { display: block; margin-bottom: 12px; font-size: 14px; }
+.acct-card input, .acct-card textarea {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  box-sizing: border-box;
+  border: 2px solid #F2E6D5;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 16px;
+  font-family: inherit;
+}
+.acct-card textarea { resize: vertical; }
+.acct-ident span { display: block; margin-bottom: 8px; font-size: 14px; }
+.acct-ident div { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.acct-msg { color: #C45C5C; font-size: 14px; }
+.acct-submit {
+  width: 100%;
+  border: none;
+  background: #A7E0C4;
+  color: #fff;
+  border-radius: 999px;
+  padding: 12px;
+  font-size: 16px;
+  cursor: pointer;
+  font-family: inherit;
+}
+.acct-submit:disabled { opacity: 0.6; }
+.acct-invite { margin: 16px 0; padding: 12px; background: #FFFBF7; border-radius: 12px; word-break: break-all; }
+.acct-invite strong { display: block; font-size: 32px; letter-spacing: 6px; color: #5A4B43; }
+.acct-members { list-style: none; padding: 0; margin: 16px 0 0; }
+.acct-members li { display: flex; justify-content: space-between; gap: 8px; padding: 8px 0; border-top: 1px solid #F2E6D5; }
+.acct-members button { border: none; background: #F6C6C6; border-radius: 999px; padding: 4px 10px; cursor: pointer; }
