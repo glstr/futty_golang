@@ -4,7 +4,7 @@ import {
   type Action,
   type Phase,
   type Save,
-  type TutorialFlags,
+  type TutorialStep,
 } from "./types";
 
 export function createNewSave(now: number): Save {
@@ -22,28 +22,31 @@ export function createNewSave(now: number): Save {
   };
 }
 
+/** First unfinished first-day step, or null once the tutorial is done. */
+export function nextRequired(save: Save): TutorialStep | null {
+  const t = save.tutorial;
+  if (!t.roll) return "roll";
+  if (!t.compare) return "compare";
+  if (!t.file) return "file";
+  if (!t.settle) return "settle";
+  return null;
+}
+
 function nextPhase(phase: Phase): Phase | null {
   if (phase === "morning") return "midday";
   if (phase === "midday") return "settle";
   return null;
 }
 
-/** First incomplete tutorial flag, or null once the first-day gate is done. */
-function nextRequiredGate(tutorial: TutorialFlags): keyof TutorialFlags | null {
-  if (!tutorial.roll) return "roll";
-  if (!tutorial.compare) return "compare";
-  if (!tutorial.file) return "file";
-  if (!tutorial.settle) return "settle";
-  return null;
-}
-
-function tutorialDone(tutorial: TutorialFlags): boolean {
-  return nextRequiredGate(tutorial) === null;
+function spendAp(save: Save, cost: number): Save | null {
+  if (cost <= 0) return save;
+  if (save.ap < cost) return null;
+  return { ...save, ap: save.ap - cost };
 }
 
 export function reduce(save: Save, action: Action, now: number): Save {
   const current = applyRegen(save, now);
-  const required = nextRequiredGate(current.tutorial);
+  const required = nextRequired(current);
 
   switch (action.type) {
     case "noop":
@@ -56,8 +59,8 @@ export function reduce(save: Save, action: Action, now: number): Save {
     }
 
     case "rollCall": {
-      if (current.phase !== "morning") return current;
       if (current.rollCalledToday) return current;
+      if (required !== null && required !== "roll") return current;
       return {
         ...current,
         rollCalledToday: true,
@@ -66,22 +69,24 @@ export function reduce(save: Save, action: Action, now: number): Save {
     }
 
     case "compare": {
-      if (current.phase !== "morning") return current;
       if (required !== null && required !== "compare") return current;
-      // Ticket 03 owns numeric deltas / AP spend; gate only marks progress.
+      if (current.phase !== "morning") return current;
+      const spent = spendAp(current, 1);
+      if (!spent) return current;
       return {
-        ...current,
-        tutorial: { ...current.tutorial, compare: true },
+        ...spent,
+        tutorial: { ...spent.tutorial, compare: true },
       };
     }
 
     case "file": {
-      if (current.phase !== "midday") return current;
       if (required !== null && required !== "file") return current;
-      // Ticket 04 owns numeric deltas / AP spend; gate only marks progress.
+      if (current.phase !== "midday") return current;
+      const spent = spendAp(current, 1);
+      if (!spent) return current;
       return {
-        ...current,
-        tutorial: { ...current.tutorial, file: true },
+        ...spent,
+        tutorial: { ...spent.tutorial, file: true },
       };
     }
 
@@ -100,8 +105,8 @@ export function reduce(save: Save, action: Action, now: number): Save {
     }
 
     case "courtAct": {
-      // Stub court act: refuse while first-day gate is active, or when 行动点 is short.
-      if (!tutorialDone(current.tutorial)) return current;
+      // During first-day gate, only typed roll/compare/file/settle advance the tutorial.
+      if (required !== null) return current;
       if (action.cost <= 0) return current;
       if (current.ap < action.cost) return current;
       return { ...current, ap: current.ap - action.cost };
