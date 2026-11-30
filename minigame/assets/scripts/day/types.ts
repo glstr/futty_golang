@@ -14,6 +14,8 @@ export type TutorialFlags = {
   settle: boolean;
 };
 
+export type TutorialStep = "roll" | "compare" | "file" | "settle";
+
 export type Save = {
   v: 1;
   dayIndex: number;
@@ -31,7 +33,10 @@ export type Action =
   | { type: "drum" }
   | { type: "settle" }
   | { type: "noop" }
-  | { type: "courtAct"; cost: number };
+  | { type: "courtAct"; cost: number }
+  | { type: "rollCall" }
+  | { type: "compare" }
+  | { type: "file" };
 
 export const AP_MAX = 8;
 export const REGEN_MS = 30 * 60 * 1000;

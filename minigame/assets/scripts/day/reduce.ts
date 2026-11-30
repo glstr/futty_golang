@@ -1,5 +1,11 @@
 import { applyRegen } from "./action-points";
-import { AP_MAX, type Action, type Phase, type Save } from "./types";
+import {
+  AP_MAX,
+  type Action,
+  type Phase,
+  type Save,
+  type TutorialFlags,
+} from "./types";
 
 export function createNewSave(now: number): Save {
   return {
@@ -22,8 +28,22 @@ function nextPhase(phase: Phase): Phase | null {
   return null;
 }
 
+/** First incomplete tutorial flag, or null once the first-day gate is done. */
+function nextRequiredGate(tutorial: TutorialFlags): keyof TutorialFlags | null {
+  if (!tutorial.roll) return "roll";
+  if (!tutorial.compare) return "compare";
+  if (!tutorial.file) return "file";
+  if (!tutorial.settle) return "settle";
+  return null;
+}
+
+function tutorialDone(tutorial: TutorialFlags): boolean {
+  return nextRequiredGate(tutorial) === null;
+}
+
 export function reduce(save: Save, action: Action, now: number): Save {
   const current = applyRegen(save, now);
+  const required = nextRequiredGate(current.tutorial);
 
   switch (action.type) {
     case "noop":
@@ -35,8 +55,39 @@ export function reduce(save: Save, action: Action, now: number): Save {
       return { ...current, phase };
     }
 
+    case "rollCall": {
+      if (current.phase !== "morning") return current;
+      if (current.rollCalledToday) return current;
+      return {
+        ...current,
+        rollCalledToday: true,
+        tutorial: { ...current.tutorial, roll: true },
+      };
+    }
+
+    case "compare": {
+      if (current.phase !== "morning") return current;
+      if (required !== null && required !== "compare") return current;
+      // Ticket 03 owns numeric deltas / AP spend; gate only marks progress.
+      return {
+        ...current,
+        tutorial: { ...current.tutorial, compare: true },
+      };
+    }
+
+    case "file": {
+      if (current.phase !== "midday") return current;
+      if (required !== null && required !== "file") return current;
+      // Ticket 04 owns numeric deltas / AP spend; gate only marks progress.
+      return {
+        ...current,
+        tutorial: { ...current.tutorial, file: true },
+      };
+    }
+
     case "settle": {
       if (current.phase !== "settle") return current;
+      if (required !== null && required !== "settle") return current;
       return {
         ...current,
         dayIndex: current.dayIndex + 1,
@@ -44,11 +95,13 @@ export function reduce(save: Save, action: Action, now: number): Save {
         ap: AP_MAX,
         apUpdatedAt: now,
         rollCalledToday: false,
+        tutorial: { ...current.tutorial, settle: true },
       };
     }
 
     case "courtAct": {
-      // Stub court act: refuse when 行动点 is insufficient; no ad path.
+      // Stub court act: refuse while first-day gate is active, or when 行动点 is short.
+      if (!tutorialDone(current.tutorial)) return current;
       if (action.cost <= 0) return current;
       if (current.ap < action.cost) return current;
       return { ...current, ap: current.ap - action.cost };
