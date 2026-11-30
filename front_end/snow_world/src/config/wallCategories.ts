@@ -252,23 +252,6 @@ export const WALL_CATEGORIES: WallCategory[] = [
         link: { kind: 'route', to: '/intel-radar' },
       },
     ],
-  },
-  {
-    slug: 'wechat-minigame',
-    title: '微信小游戏',
-    desc: '超休闲玩法与变现演示',
-    emoji: '🎮',
-    tags: ['小游戏', 'IAP'],
-    items: [
-      {
-        id: 'casual-game',
-        title: '超休闲小游戏',
-        desc: '2048 合并、本地存档、假 IAP 与每日签到',
-        tags: ['2048', 'IAP', '签到'],
-        emoji: '🎮',
-        link: { kind: 'route', to: '/casual-game' },
-      },
-    ],
   }
 ]
 
