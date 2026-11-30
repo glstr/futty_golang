@@ -80,7 +80,7 @@ describe("hall view-model", () => {
   });
 
   it("morning tab lists 点卯, 公文, 比较, and 过堂鼓", () => {
-    const view = buildHallView(createNewSave(T0), "morning");
+    const view = buildHallView(createNewSave(T0), "morning", T0);
     assert.deepEqual(
       view.buttons.map((b) => b.id),
       [
@@ -97,7 +97,7 @@ describe("hall view-model", () => {
   });
 
   it("midday tab lists 放告, 户婚 verdicts, and 过堂鼓", () => {
-    const view = buildHallView(createNewSave(T0), "midday");
+    const view = buildHallView(createNewSave(T0), "midday", T0);
     assert.deepEqual(
       view.buttons.map((b) => b.id),
       [
@@ -111,11 +111,21 @@ describe("hall view-model", () => {
   });
 
   it("settle tab lists only 日结", () => {
-    const view = buildHallView(createNewSave(T0), "settle");
+    const view = buildHallView(createNewSave(T0), "settle", T0);
     assert.deepEqual(
       view.buttons.map((b) => b.id),
       ["settle"],
     );
+  });
+
+  it("new-save morning enables 点卯 and 过堂鼓; blocks compare/公文", () => {
+    const view = buildHallView(createNewSave(T0), "morning", T0);
+    const byId = Object.fromEntries(view.buttons.map((b) => [b.id, b.enabled]));
+    assert.equal(byId.rollCall, true);
+    assert.equal(byId.drum, true);
+    assert.equal(byId.compareStrict, false);
+    assert.equal(byId.signApprove, false);
+    assert.equal(canAct(createNewSave(T0), { type: "settle" }, T0), false);
   });
 
   it("maps button ids to reduce actions", () => {
@@ -158,7 +168,7 @@ describe("hall view-model", () => {
   it("buildHallView keeps selected tab even when phase differs", () => {
     const save: Save = { ...createNewSave(T0), phase: "morning" };
     const tab: HallTab = "settle";
-    const view = buildHallView(save, tab);
+    const view = buildHallView(save, tab, T0);
     assert.equal(view.selectedTab, "settle");
     assert.equal(view.phaseLabel, "早堂");
   });
