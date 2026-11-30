@@ -142,6 +142,8 @@ describe("首日门禁", () => {
     s = reduce(s, { type: "file" }, T0);
     assert.equal(s.tutorial.file, true);
     assert.equal(s.ap, 6);
+    assert.equal(s.slips, 3);
+    assert.equal(s.dims.jian, 63);
     assert.equal(nextRequired(s), "settle");
 
     assert.deepEqual(reduce(s, { type: "file" }, T0), s);
@@ -252,12 +254,12 @@ describe("中堂放告与户婚纠葛", () => {
     assert.equal(panhe.dims.jian, 59);
     assert.equal(panhe.slips, 0);
 
-    const jubui = reduce(base, { type: "case", verdict: "拒贿严断" }, T0);
-    assert.equal(jubui.ap, 6);
-    assert.equal(jubui.dims.qingyu, 68);
-    assert.equal(jubui.dims.minxin, 58);
-    assert.equal(jubui.dims.jian, 59);
-    assert.equal(jubui.slips, 0);
+    const juhui = reduce(base, { type: "case", verdict: "拒贿严断" }, T0);
+    assert.equal(juhui.ap, 6);
+    assert.equal(juhui.dims.qingyu, 68);
+    assert.equal(juhui.dims.minxin, 58);
+    assert.equal(juhui.dims.jian, 59);
+    assert.equal(juhui.slips, 0);
   });
 
   it("状匣 floors at 0 while 积案 still drops on verdict", () => {
@@ -305,7 +307,10 @@ describe("中堂放告与户婚纠葛", () => {
       ...createNewSave(T0),
       slips: 1,
     });
-    assert.deepEqual(reduce(morning, { type: "case", verdict: "判离" }, T0), morning);
+    assert.deepEqual(
+      reduce(morning, { type: "case", verdict: "判离" }, T0),
+      morning,
+    );
 
     let lowAp = freePlay({
       ...createNewSave(T0),
@@ -313,6 +318,32 @@ describe("中堂放告与户婚纠葛", () => {
       slips: 1,
     });
     lowAp = reduce(lowAp, { type: "drum" }, T0);
-    assert.deepEqual(reduce(lowAp, { type: "case", verdict: "判离" }, T0), lowAp);
+    assert.deepEqual(
+      reduce(lowAp, { type: "case", verdict: "判离" }, T0),
+      lowAp,
+    );
+  });
+
+  it("四维 clamp to 0–100 on 放告 and 户婚", () => {
+    let high = freePlay({
+      ...createNewSave(T0),
+      dims: { minxin: 60, wanliang: 60, jian: 99, qingyu: 98 },
+      slips: 1,
+    });
+    high = reduce(high, { type: "drum" }, T0);
+    const filed = reduce(high, { type: "file" }, T0);
+    assert.equal(filed.dims.jian, 100);
+
+    let edge = freePlay({
+      ...createNewSave(T0),
+      dims: { minxin: 1, wanliang: 60, jian: 0, qingyu: 99 },
+      slips: 1,
+      ap: 8,
+    });
+    edge = reduce(edge, { type: "drum" }, T0);
+    const panli = reduce(edge, { type: "case", verdict: "判离" }, T0);
+    assert.equal(panli.dims.minxin, 0);
+    assert.equal(panli.dims.jian, 0);
+    assert.equal(panli.dims.qingyu, 100);
   });
 });
