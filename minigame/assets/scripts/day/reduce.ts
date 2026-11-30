@@ -1,7 +1,12 @@
 import { applyRegen } from "./action-points";
+import { CASE, FILE } from "./config";
 import {
   AP_MAX,
+  DIM_MAX,
+  DIM_MIN,
   type Action,
+  type CaseVerdict,
+  type Dims,
   type Phase,
   type Save,
   type TutorialStep,
@@ -44,6 +49,19 @@ function spendAp(save: Save, cost: number): Save | null {
   return { ...save, ap: save.ap - cost };
 }
 
+function clampDim(n: number): number {
+  return Math.max(DIM_MIN, Math.min(DIM_MAX, n));
+}
+
+function applyDimDelta(dims: Dims, delta: Partial<Dims>): Dims {
+  return {
+    minxin: clampDim(dims.minxin + (delta.minxin ?? 0)),
+    wanliang: clampDim(dims.wanliang + (delta.wanliang ?? 0)),
+    jian: clampDim(dims.jian + (delta.jian ?? 0)),
+    qingyu: clampDim(dims.qingyu + (delta.qingyu ?? 0)),
+  };
+}
+
 export function reduce(save: Save, action: Action, now: number): Save {
   const current = applyRegen(save, now);
   const required = nextRequired(current);
@@ -82,11 +100,31 @@ export function reduce(save: Save, action: Action, now: number): Save {
     case "file": {
       if (required !== null && required !== "file") return current;
       if (current.phase !== "midday") return current;
-      const spent = spendAp(current, 1);
+      const spent = spendAp(current, FILE.apCost);
       if (!spent) return current;
       return {
         ...spent,
+        slips: spent.slips + FILE.slips,
+        dims: applyDimDelta(spent.dims, { jian: FILE.jian }),
         tutorial: { ...spent.tutorial, file: true },
+      };
+    }
+
+    case "case": {
+      // Locked until first settlement (tutorial.settle). Keep tutorial gate intact.
+      if (!current.tutorial.settle) return current;
+      if (current.phase !== "midday") return current;
+      const spent = spendAp(current, CASE.apCost);
+      if (!spent) return current;
+      const verdictDelta = CASE.verdicts[action.verdict as CaseVerdict];
+      if (!verdictDelta) return current;
+      return {
+        ...spent,
+        slips: Math.max(0, spent.slips + CASE.slips),
+        dims: applyDimDelta(spent.dims, {
+          ...verdictDelta,
+          jian: CASE.jian,
+        }),
       };
     }
 
