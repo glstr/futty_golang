@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 首日门禁：点卯 → 比较 → 放告 → 日结
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] 放告：状匣 +3、积案 +3、行动点 −1；仅中堂可用
 - [ ] 首日日结前进入户婚无效
