@@ -1,17 +1,28 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createNewSave, reduce } from "./reduce";
-import type { Save, TutorialFlags } from "./types";
+import { createNewSave, nextRequired, reduce } from "./reduce";
+import type { Save } from "./types";
 
 const T0 = 1_700_000_000_000;
 const THIRTY_MIN = 30 * 60 * 1000;
 
-const TUTORIAL_DONE: TutorialFlags = {
-  roll: true,
-  compare: true,
-  file: true,
-  settle: true,
-};
+function freePlay(save: Save): Save {
+  return {
+    ...save,
+    tutorial: { roll: true, compare: true, file: true, settle: true },
+  };
+}
+
+function finishFirstDay(save: Save, now: number): Save {
+  let s = save;
+  s = reduce(s, { type: "rollCall" }, now);
+  s = reduce(s, { type: "compare" }, now);
+  s = reduce(s, { type: "drum" }, now);
+  s = reduce(s, { type: "file" }, now);
+  s = reduce(s, { type: "drum" }, now);
+  s = reduce(s, { type: "settle" }, now);
+  return s;
+}
 
 describe("一日县政 day skeleton and 行动点", () => {
   it("new save starts on day 1 morning with 8 行动点", () => {
@@ -23,7 +34,7 @@ describe("一日县政 day skeleton and 行动点", () => {
   });
 
   it("过堂鼓 advances morning → midday → settle without changing 行动点", () => {
-    const save = createNewSave(T0);
+    const save = freePlay(createNewSave(T0));
     const spent: Save = { ...save, ap: 5, apUpdatedAt: T0 };
 
     const midday = reduce(spent, { type: "drum" }, T0);
@@ -36,7 +47,7 @@ describe("一日县政 day skeleton and 行动点", () => {
   });
 
   it("日结 advances day, returns to morning, resets 行动点 to 8 and regen clock", () => {
-    let save: Save = { ...createNewSave(T0), tutorial: TUTORIAL_DONE };
+    let save = freePlay(createNewSave(T0));
     save = reduce(save, { type: "drum" }, T0);
     save = reduce(save, { type: "drum" }, T0);
     save = { ...save, ap: 3, apUpdatedAt: T0 - THIRTY_MIN };
@@ -71,12 +82,11 @@ describe("一日县政 day skeleton and 行动点", () => {
   });
 
   it("行动点 0 blocks court acts but still allows 过堂鼓 and 日结", () => {
-    let save: Save = {
+    let save: Save = freePlay({
       ...createNewSave(T0),
       ap: 0,
       apUpdatedAt: T0,
-      tutorial: TUTORIAL_DONE,
-    };
+    });
 
     const blocked = reduce(save, { type: "courtAct", cost: 1 }, T0);
     assert.equal(blocked.ap, 0);
@@ -97,108 +107,80 @@ describe("一日县政 day skeleton and 行动点", () => {
 });
 
 describe("首日门禁", () => {
-  it("new save refuses compare, file, settle, and court acts until roll call", () => {
+  it("new save requires 点卯 first; compare/file/settle/courtAct are refused", () => {
     const save = createNewSave(T0);
+    assert.equal(nextRequired(save), "roll");
 
     assert.deepEqual(reduce(save, { type: "compare" }, T0), save);
     assert.deepEqual(reduce(save, { type: "file" }, T0), save);
+    assert.deepEqual(reduce(save, { type: "settle" }, T0), save);
     assert.deepEqual(reduce(save, { type: "courtAct", cost: 1 }, T0), save);
 
-    const atSettle = reduce(reduce(save, { type: "drum" }, T0), { type: "drum" }, T0);
-    assert.equal(atSettle.phase, "settle");
-    assert.deepEqual(reduce(atSettle, { type: "settle" }, T0), atSettle);
+    const afterRoll = reduce(save, { type: "rollCall" }, T0);
+    assert.equal(afterRoll.tutorial.roll, true);
+    assert.equal(afterRoll.rollCalledToday, true);
+    assert.equal(afterRoll.ap, 8);
+    assert.equal(nextRequired(afterRoll), "compare");
   });
 
-  it("roll call is free, once per game-day; second roll is a no-op", () => {
-    const save = createNewSave(T0);
-    const after = reduce(save, { type: "rollCall" }, T0);
+  it("after 点卯 must compare then file then settle; skipping is refused", () => {
+    let s = reduce(createNewSave(T0), { type: "rollCall" }, T0);
 
-    assert.equal(after.ap, 8);
-    assert.equal(after.rollCalledToday, true);
-    assert.equal(after.tutorial.roll, true);
-    assert.equal(after.tutorial.compare, false);
+    assert.deepEqual(reduce(s, { type: "file" }, T0), s);
+    assert.deepEqual(reduce(s, { type: "settle" }, T0), s);
 
-    const again = reduce(after, { type: "rollCall" }, T0);
-    assert.deepEqual(again, after);
+    s = reduce(s, { type: "compare" }, T0);
+    assert.equal(s.tutorial.compare, true);
+    assert.equal(s.ap, 7);
+    assert.equal(nextRequired(s), "file");
+
+    assert.deepEqual(reduce(s, { type: "settle" }, T0), s);
+    assert.deepEqual(reduce(s, { type: "compare" }, T0), s);
+
+    s = reduce(s, { type: "drum" }, T0);
+    assert.equal(s.phase, "midday");
+    s = reduce(s, { type: "file" }, T0);
+    assert.equal(s.tutorial.file, true);
+    assert.equal(s.ap, 6);
+    assert.equal(nextRequired(s), "settle");
+
+    assert.deepEqual(reduce(s, { type: "file" }, T0), s);
+    s = reduce(s, { type: "drum" }, T0);
+    assert.equal(s.phase, "settle");
+    s = reduce(s, { type: "settle" }, T0);
+    assert.equal(s.tutorial.settle, true);
+    assert.equal(s.dayIndex, 2);
+    assert.equal(nextRequired(s), null);
   });
 
-  it("after roll call, compare is required before file or settle", () => {
-    let save = reduce(createNewSave(T0), { type: "rollCall" }, T0);
+  it("点卯 is free once per game-day; second roll same day is no-op", () => {
+    let s = reduce(createNewSave(T0), { type: "rollCall" }, T0);
+    const again = reduce(s, { type: "rollCall" }, T0);
+    assert.deepEqual(again, s);
 
-    const midday = reduce(save, { type: "drum" }, T0);
-    assert.deepEqual(reduce(midday, { type: "file" }, T0), midday);
-
-    const atSettle = reduce(midday, { type: "drum" }, T0);
-    assert.deepEqual(reduce(atSettle, { type: "settle" }, T0), atSettle);
-
-    save = reduce(save, { type: "compare" }, T0);
-    assert.equal(save.tutorial.compare, true);
-    assert.equal(save.tutorial.file, false);
+    s = finishFirstDay(createNewSave(T0), T0);
+    assert.equal(s.rollCalledToday, false);
+    const day2Roll = reduce(s, { type: "rollCall" }, T0);
+    assert.equal(day2Roll.rollCalledToday, true);
+    assert.equal(day2Roll.ap, 8);
+    const day2Again = reduce(day2Roll, { type: "rollCall" }, T0);
+    assert.deepEqual(day2Again, day2Roll);
   });
 
-  it("after compare, file is required before settle; then settle completes the gate", () => {
-    let save = createNewSave(T0);
-    save = reduce(save, { type: "rollCall" }, T0);
-    save = reduce(save, { type: "compare" }, T0);
+  it("after first-day settle, later days are not force-ordered", () => {
+    const s = finishFirstDay(createNewSave(T0), T0);
+    assert.equal(nextRequired(s), null);
+    assert.equal(s.phase, "morning");
 
-    // file refused in morning / before midday
-    assert.deepEqual(reduce(save, { type: "file" }, T0), save);
+    const filedEarly = reduce(s, { type: "file" }, T0);
+    assert.deepEqual(filedEarly, s);
 
-    save = reduce(save, { type: "drum" }, T0);
-    assert.equal(save.phase, "midday");
+    const compared = reduce(s, { type: "compare" }, T0);
+    assert.equal(compared.ap, 7);
+    assert.equal(compared.tutorial.settle, true);
 
-    const prematureSettle = reduce(reduce(save, { type: "drum" }, T0), { type: "settle" }, T0);
-    assert.equal(prematureSettle.dayIndex, 1);
-    assert.equal(prematureSettle.tutorial.settle, false);
-
-    save = reduce(save, { type: "file" }, T0);
-    assert.equal(save.tutorial.file, true);
-
-    save = reduce(save, { type: "drum" }, T0);
-    assert.equal(save.phase, "settle");
-
-    const settled = reduce(save, { type: "settle" }, T0);
-    assert.equal(settled.dayIndex, 2);
-    assert.equal(settled.phase, "morning");
-    assert.equal(settled.rollCalledToday, false);
-    assert.deepEqual(settled.tutorial, TUTORIAL_DONE);
-  });
-
-  it("after first successful settle, later days are not force-ordered", () => {
-    let save: Save = {
-      ...createNewSave(T0),
-      dayIndex: 2,
-      tutorial: TUTORIAL_DONE,
-      rollCalledToday: false,
-    };
-
-    // Day 2: can drum and settle without roll/compare/file
-    save = reduce(save, { type: "drum" }, T0);
-    save = reduce(save, { type: "drum" }, T0);
-    const settled = reduce(save, { type: "settle" }, T0);
-    assert.equal(settled.dayIndex, 3);
-    assert.equal(settled.phase, "morning");
-    assert.deepEqual(settled.tutorial, TUTORIAL_DONE);
-
-    // Day 2 morning: compare/file still phase-gated, but not tutorial-ordered
-    let free: Save = {
-      ...createNewSave(T0),
-      dayIndex: 2,
-      tutorial: TUTORIAL_DONE,
-    };
-    const compared = reduce(free, { type: "compare" }, T0);
-    assert.equal(compared.tutorial.compare, true);
-
-    free = reduce(free, { type: "drum" }, T0);
-    const filed = reduce(free, { type: "file" }, T0);
-    assert.equal(filed.tutorial.file, true);
-
-    // court acts available after tutorial
-    const spent = reduce(
-      { ...createNewSave(T0), tutorial: TUTORIAL_DONE },
-      { type: "courtAct", cost: 1 },
-      T0,
-    );
-    assert.equal(spent.ap, 7);
+    const midday = reduce(compared, { type: "drum" }, T0);
+    const filed = reduce(midday, { type: "file" }, T0);
+    assert.equal(filed.ap, 6);
   });
 });
