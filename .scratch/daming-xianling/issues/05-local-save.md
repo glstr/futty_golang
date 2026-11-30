@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 行动点与日切骨架
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] 完整状态可写入本机并在重开后恢复（回复按离开时长另算）
 - [ ] 缺失、无法解析或版本不是 1 的存档变成新档

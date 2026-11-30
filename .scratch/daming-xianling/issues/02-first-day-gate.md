@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 行动点与日切骨架
 
-**Status:** ready-for-agent
+**Status:** claimed
 
 - [ ] 新档待办强制点卯；点卯前其他堂事与日结无效
 - [ ] 点卯后必须先比较，再放告，再日结；跳步无效
