@@ -116,6 +116,10 @@ describe("首日门禁", () => {
     assert.deepEqual(reduce(save, { type: "file" }, T0), save);
     assert.deepEqual(reduce(save, { type: "settle" }, T0), save);
     assert.deepEqual(reduce(save, { type: "courtAct", cost: 1 }, T0), save);
+    assert.deepEqual(
+      reduce(save, { type: "signDocument", choice: "approve" }, T0),
+      save,
+    );
 
     const afterRoll = reduce(save, { type: "rollCall" }, T0);
     assert.equal(afterRoll.tutorial.roll, true);
@@ -133,6 +137,8 @@ describe("首日门禁", () => {
     s = reduce(s, { type: "compare", choice: "strict" }, T0);
     assert.equal(s.tutorial.compare, true);
     assert.equal(s.ap, 7);
+    assert.equal(s.dims.wanliang, 76);
+    assert.equal(s.dims.minxin, 53);
     assert.equal(nextRequired(s), "file");
 
     assert.deepEqual(reduce(s, { type: "settle" }, T0), s);
@@ -143,6 +149,8 @@ describe("首日门禁", () => {
     s = reduce(s, { type: "file" }, T0);
     assert.equal(s.tutorial.file, true);
     assert.equal(s.ap, 6);
+    assert.equal(s.slips, 3);
+    assert.equal(s.dims.jian, 63);
     assert.equal(nextRequired(s), "settle");
 
     assert.deepEqual(reduce(s, { type: "file" }, T0), s);
@@ -244,10 +252,11 @@ describe("早堂公文与比较", () => {
     assert.equal(next.dims.minxin, 60);
   });
 
-  it("四维 clamp to 0–100 after court acts", () => {
+  it("四维 and 家资 clamp to 0–100 after court acts", () => {
     const low = freePlay({
       ...createNewSave(T0),
       dims: { minxin: 2, wanliang: 98, jian: 3, qingyu: 99 },
+      jiazi: 3,
     });
     const afterStrict = reduce(low, { type: "compare", choice: "strict" }, T0);
     assert.equal(afterStrict.dims.wanliang, 100);
@@ -256,6 +265,9 @@ describe("早堂公文与比较", () => {
     const afterReject = reduce(low, { type: "signDocument", choice: "reject" }, T0);
     assert.equal(afterReject.dims.jian, 0);
     assert.equal(afterReject.dims.minxin, 0);
+
+    const afterRunners = reduce(low, { type: "compare", choice: "runners" }, T0);
+    assert.equal(afterRunners.jiazi, 0);
 
     const highQingyu = freePlay({
       ...createNewSave(T0),
@@ -314,5 +326,137 @@ describe("早堂公文与比较", () => {
         (d.qingyu ?? 0) > 0;
       assert.equal(allUp, false);
     }
+  });
+});
+
+describe("中堂放告与户婚纠葛", () => {
+  it("放告 at midday adds 3 slips and +3 积案 for 1 行动点; morning file is refused", () => {
+    let s = freePlay(createNewSave(T0));
+    assert.deepEqual(reduce(s, { type: "file" }, T0), s);
+
+    s = reduce(s, { type: "drum" }, T0);
+    assert.equal(s.phase, "midday");
+    assert.equal(s.slips, 0);
+    assert.equal(s.dims.jian, 60);
+    assert.equal(s.ap, 8);
+
+    const filed = reduce(s, { type: "file" }, T0);
+    assert.equal(filed.ap, 7);
+    assert.equal(filed.slips, 3);
+    assert.equal(filed.dims.jian, 63);
+    assert.equal(filed.dims.minxin, 60);
+    assert.equal(filed.dims.wanliang, 60);
+    assert.equal(filed.dims.qingyu, 60);
+  });
+
+  it("户婚 is refused until first-day settle", () => {
+    let s = createNewSave(T0);
+    s = reduce(s, { type: "rollCall" }, T0);
+    s = reduce(s, { type: "compare", choice: "strict" }, T0);
+    s = reduce(s, { type: "drum" }, T0);
+    assert.equal(s.tutorial.settle, false);
+    assert.equal(s.phase, "midday");
+    assert.deepEqual(reduce(s, { type: "case", verdict: "判离" }, T0), s);
+
+    s = reduce(s, { type: "file" }, T0);
+    s = reduce(s, { type: "drum" }, T0);
+    assert.deepEqual(reduce(s, { type: "case", verdict: "判离" }, T0), s);
+  });
+
+  it("判离 raises 清誉 6, lowers 民心 4 and 积案 1, costs 2 行动点, slips −1", () => {
+    let s = freePlay({
+      ...createNewSave(T0),
+      slips: 2,
+      dims: { minxin: 60, wanliang: 60, jian: 60, qingyu: 60 },
+    });
+    s = reduce(s, { type: "drum" }, T0);
+
+    const judged = reduce(s, { type: "case", verdict: "判离" }, T0);
+    assert.equal(judged.ap, 6);
+    assert.equal(judged.dims.qingyu, 66);
+    assert.equal(judged.dims.minxin, 56);
+    assert.equal(judged.dims.jian, 59);
+    assert.equal(judged.dims.wanliang, 60);
+    assert.equal(judged.slips, 1);
+    assert.equal(judged.jiazi, 100);
+  });
+
+  it("判和 raises 民心 6, lowers 清誉 3 and 积案 1; 拒贿严断 raises 清誉 8, lowers 民心 2 and 积案 1", () => {
+    let base = freePlay({
+      ...createNewSave(T0),
+      slips: 1,
+      dims: { minxin: 60, wanliang: 60, jian: 60, qingyu: 60 },
+    });
+    base = reduce(base, { type: "drum" }, T0);
+
+    const panhe = reduce(base, { type: "case", verdict: "判和" }, T0);
+    assert.equal(panhe.ap, 6);
+    assert.equal(panhe.dims.minxin, 66);
+    assert.equal(panhe.dims.qingyu, 57);
+    assert.equal(panhe.dims.jian, 59);
+    assert.equal(panhe.slips, 0);
+
+    const jubui = reduce(base, { type: "case", verdict: "拒贿严断" }, T0);
+    assert.equal(jubui.ap, 6);
+    assert.equal(jubui.dims.qingyu, 68);
+    assert.equal(jubui.dims.minxin, 58);
+    assert.equal(jubui.dims.jian, 59);
+    assert.equal(jubui.slips, 0);
+  });
+
+  it("状匣 floors at 0 while 积案 still drops on verdict", () => {
+    let s = freePlay({
+      ...createNewSave(T0),
+      slips: 0,
+      dims: { minxin: 60, wanliang: 60, jian: 60, qingyu: 60 },
+    });
+    s = reduce(s, { type: "drum" }, T0);
+
+    const judged = reduce(s, { type: "case", verdict: "判离" }, T0);
+    assert.equal(judged.slips, 0);
+    assert.equal(judged.dims.jian, 59);
+  });
+
+  it("every 户婚 verdict hurts at least one dim; none raise all four", () => {
+    let s = freePlay({
+      ...createNewSave(T0),
+      slips: 3,
+      dims: { minxin: 50, wanliang: 50, jian: 50, qingyu: 50 },
+    });
+    s = reduce(s, { type: "drum" }, T0);
+    const before = s.dims;
+
+    for (const verdict of ["判离", "判和", "拒贿严断"] as const) {
+      const after = reduce(s, { type: "case", verdict }, T0).dims;
+      const rises =
+        (after.minxin > before.minxin ? 1 : 0) +
+        (after.wanliang > before.wanliang ? 1 : 0) +
+        (after.jian > before.jian ? 1 : 0) +
+        (after.qingyu > before.qingyu ? 1 : 0);
+      assert.ok(rises < 4, `${verdict} must not raise all four dims`);
+
+      const hurtsDimOrJiazi =
+        after.minxin < before.minxin ||
+        after.wanliang < before.wanliang ||
+        after.jian < before.jian ||
+        after.qingyu < before.qingyu;
+      assert.ok(hurtsDimOrJiazi, `${verdict} must hurt at least one dim`);
+    }
+  });
+
+  it("case outside midday or with insufficient 行动点 is refused", () => {
+    const morning = freePlay({
+      ...createNewSave(T0),
+      slips: 1,
+    });
+    assert.deepEqual(reduce(morning, { type: "case", verdict: "判离" }, T0), morning);
+
+    let lowAp = freePlay({
+      ...createNewSave(T0),
+      ap: 1,
+      slips: 1,
+    });
+    lowAp = reduce(lowAp, { type: "drum" }, T0);
+    assert.deepEqual(reduce(lowAp, { type: "case", verdict: "判离" }, T0), lowAp);
   });
 });
