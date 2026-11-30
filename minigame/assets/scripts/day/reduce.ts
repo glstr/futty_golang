@@ -1,5 +1,6 @@
 import { applyRegen } from "./action-points";
 import { CASE, FILE } from "./config";
+import { COMPARE_EFFECTS, DOCUMENT_EFFECTS, type Effect } from "./deltas";
 import {
   AP_MAX,
   DIM_MAX,
@@ -62,6 +63,15 @@ function applyDimDelta(dims: Dims, delta: Partial<Dims>): Dims {
   };
 }
 
+function applyEffect(save: Save, effect: Effect): Save {
+  const dims = applyDimDelta(save.dims, effect.dims ?? {});
+  const jiazi =
+    effect.jiazi === undefined
+      ? save.jiazi
+      : clampDim(save.jiazi + effect.jiazi);
+  return { ...save, dims, jiazi };
+}
+
 export function reduce(save: Save, action: Action, now: number): Save {
   const current = applyRegen(save, now);
   const required = nextRequired(current);
@@ -86,14 +96,24 @@ export function reduce(save: Save, action: Action, now: number): Save {
       };
     }
 
+    case "signDocument": {
+      // First-day gate: documents stay locked until the tutorial path is done.
+      if (required !== null) return current;
+      if (current.phase !== "morning") return current;
+      const spent = spendAp(current, 1);
+      if (!spent) return current;
+      return applyEffect(spent, DOCUMENT_EFFECTS[action.choice]);
+    }
+
     case "compare": {
       if (required !== null && required !== "compare") return current;
       if (current.phase !== "morning") return current;
       const spent = spendAp(current, 1);
       if (!spent) return current;
+      const applied = applyEffect(spent, COMPARE_EFFECTS[action.choice]);
       return {
-        ...spent,
-        tutorial: { ...spent.tutorial, compare: true },
+        ...applied,
+        tutorial: { ...applied.tutorial, compare: true },
       };
     }
 

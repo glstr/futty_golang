@@ -1,5 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import { COMPARE_EFFECTS, DOCUMENT_EFFECTS } from "./deltas";
 import { createNewSave, nextRequired, reduce } from "./reduce";
 import type { Save } from "./types";
 
@@ -16,7 +17,7 @@ function freePlay(save: Save): Save {
 function finishFirstDay(save: Save, now: number): Save {
   let s = save;
   s = reduce(s, { type: "rollCall" }, now);
-  s = reduce(s, { type: "compare" }, now);
+  s = reduce(s, { type: "compare", choice: "strict" }, now);
   s = reduce(s, { type: "drum" }, now);
   s = reduce(s, { type: "file" }, now);
   s = reduce(s, { type: "drum" }, now);
@@ -111,10 +112,14 @@ describe("首日门禁", () => {
     const save = createNewSave(T0);
     assert.equal(nextRequired(save), "roll");
 
-    assert.deepEqual(reduce(save, { type: "compare" }, T0), save);
+    assert.deepEqual(reduce(save, { type: "compare", choice: "strict" }, T0), save);
     assert.deepEqual(reduce(save, { type: "file" }, T0), save);
     assert.deepEqual(reduce(save, { type: "settle" }, T0), save);
     assert.deepEqual(reduce(save, { type: "courtAct", cost: 1 }, T0), save);
+    assert.deepEqual(
+      reduce(save, { type: "signDocument", choice: "approve" }, T0),
+      save,
+    );
 
     const afterRoll = reduce(save, { type: "rollCall" }, T0);
     assert.equal(afterRoll.tutorial.roll, true);
@@ -129,19 +134,23 @@ describe("首日门禁", () => {
     assert.deepEqual(reduce(s, { type: "file" }, T0), s);
     assert.deepEqual(reduce(s, { type: "settle" }, T0), s);
 
-    s = reduce(s, { type: "compare" }, T0);
+    s = reduce(s, { type: "compare", choice: "strict" }, T0);
     assert.equal(s.tutorial.compare, true);
     assert.equal(s.ap, 7);
+    assert.equal(s.dims.wanliang, 76);
+    assert.equal(s.dims.minxin, 53);
     assert.equal(nextRequired(s), "file");
 
     assert.deepEqual(reduce(s, { type: "settle" }, T0), s);
-    assert.deepEqual(reduce(s, { type: "compare" }, T0), s);
+    assert.deepEqual(reduce(s, { type: "compare", choice: "strict" }, T0), s);
 
     s = reduce(s, { type: "drum" }, T0);
     assert.equal(s.phase, "midday");
     s = reduce(s, { type: "file" }, T0);
     assert.equal(s.tutorial.file, true);
     assert.equal(s.ap, 6);
+    assert.equal(s.slips, 3);
+    assert.equal(s.dims.jian, 63);
     assert.equal(nextRequired(s), "settle");
 
     assert.deepEqual(reduce(s, { type: "file" }, T0), s);
@@ -175,13 +184,148 @@ describe("首日门禁", () => {
     const filedEarly = reduce(s, { type: "file" }, T0);
     assert.deepEqual(filedEarly, s);
 
-    const compared = reduce(s, { type: "compare" }, T0);
+    const compared = reduce(s, { type: "compare", choice: "strict" }, T0);
     assert.equal(compared.ap, 7);
     assert.equal(compared.tutorial.settle, true);
 
     const midday = reduce(compared, { type: "drum" }, T0);
     const filed = reduce(midday, { type: "file" }, T0);
     assert.equal(filed.ap, 6);
+  });
+});
+
+describe("早堂公文与比较", () => {
+  it("准发 raises 完粮 by 4 and spends 1 行动点", () => {
+    const save = freePlay(createNewSave(T0));
+    const next = reduce(save, { type: "signDocument", choice: "approve" }, T0);
+    assert.equal(next.ap, 7);
+    assert.equal(next.dims.wanliang, 64);
+    assert.equal(next.dims.minxin, 60);
+    assert.equal(next.dims.jian, 60);
+    assert.equal(next.dims.qingyu, 60);
+  });
+
+  it("驳回 lowers 积案 by 5 and 民心 by 3, spends 1 行动点", () => {
+    const save = freePlay(createNewSave(T0));
+    const next = reduce(save, { type: "signDocument", choice: "reject" }, T0);
+    assert.equal(next.ap, 7);
+    assert.equal(next.dims.jian, 55);
+    assert.equal(next.dims.minxin, 57);
+    assert.equal(next.dims.wanliang, 60);
+    assert.equal(next.dims.qingyu, 60);
+  });
+
+  it("请示 raises only 清誉 by 2, spends 1 行动点", () => {
+    const save = freePlay(createNewSave(T0));
+    const next = reduce(save, { type: "signDocument", choice: "refer" }, T0);
+    assert.equal(next.ap, 7);
+    assert.equal(next.dims.qingyu, 62);
+    assert.equal(next.dims.minxin, 60);
+    assert.equal(next.dims.wanliang, 60);
+    assert.equal(next.dims.jian, 60);
+  });
+
+  it("严比 raises 完粮 by 16, lowers 民心 by 7, spends 1 行动点", () => {
+    const save = freePlay(createNewSave(T0));
+    const next = reduce(save, { type: "compare", choice: "strict" }, T0);
+    assert.equal(next.ap, 7);
+    assert.equal(next.dims.wanliang, 76);
+    assert.equal(next.dims.minxin, 53);
+    assert.equal(next.dims.jian, 60);
+    assert.equal(next.dims.qingyu, 60);
+  });
+
+  it("宽限 lowers 完粮 by 8 and raises 民心 by 8, spends 1 行动点", () => {
+    const save = freePlay(createNewSave(T0));
+    const next = reduce(save, { type: "compare", choice: "lenient" }, T0);
+    assert.equal(next.ap, 7);
+    assert.equal(next.dims.wanliang, 52);
+    assert.equal(next.dims.minxin, 68);
+  });
+
+  it("差役督催 raises 完粮 by 8 and lowers 家资 by 5, spends 1 行动点", () => {
+    const save = freePlay(createNewSave(T0));
+    const next = reduce(save, { type: "compare", choice: "runners" }, T0);
+    assert.equal(next.ap, 7);
+    assert.equal(next.dims.wanliang, 68);
+    assert.equal(next.jiazi, 95);
+    assert.equal(next.dims.minxin, 60);
+  });
+
+  it("四维 and 家资 clamp to 0–100 after court acts", () => {
+    const low = freePlay({
+      ...createNewSave(T0),
+      dims: { minxin: 2, wanliang: 98, jian: 3, qingyu: 99 },
+      jiazi: 3,
+    });
+    const afterStrict = reduce(low, { type: "compare", choice: "strict" }, T0);
+    assert.equal(afterStrict.dims.wanliang, 100);
+    assert.equal(afterStrict.dims.minxin, 0);
+
+    const afterReject = reduce(low, { type: "signDocument", choice: "reject" }, T0);
+    assert.equal(afterReject.dims.jian, 0);
+    assert.equal(afterReject.dims.minxin, 0);
+
+    const afterRunners = reduce(low, { type: "compare", choice: "runners" }, T0);
+    assert.equal(afterRunners.jiazi, 0);
+
+    const highQingyu = freePlay({
+      ...createNewSave(T0),
+      dims: { minxin: 60, wanliang: 60, jian: 60, qingyu: 99 },
+    });
+    const afterRefer = reduce(
+      highQingyu,
+      { type: "signDocument", choice: "refer" },
+      T0,
+    );
+    assert.equal(afterRefer.dims.qingyu, 100);
+  });
+
+  it("morning acts are refused outside morning court", () => {
+    let save = freePlay(createNewSave(T0));
+    save = reduce(save, { type: "drum" }, T0);
+    assert.equal(save.phase, "midday");
+
+    assert.deepEqual(
+      reduce(save, { type: "signDocument", choice: "approve" }, T0),
+      save,
+    );
+    assert.deepEqual(
+      reduce(save, { type: "compare", choice: "strict" }, T0),
+      save,
+    );
+  });
+
+  it("first-day gate still blocks 公文 until free play; gate compare applies 严比", () => {
+    let s = reduce(createNewSave(T0), { type: "rollCall" }, T0);
+    assert.equal(nextRequired(s), "compare");
+
+    assert.deepEqual(
+      reduce(s, { type: "signDocument", choice: "approve" }, T0),
+      s,
+    );
+
+    s = reduce(s, { type: "compare", choice: "strict" }, T0);
+    assert.equal(s.tutorial.compare, true);
+    assert.equal(s.ap, 7);
+    assert.equal(s.dims.wanliang, 76);
+    assert.equal(s.dims.minxin, 53);
+  });
+
+  it("no morning option raises 民心、完粮、积案、清誉 together", () => {
+    const effects = [
+      ...Object.values(DOCUMENT_EFFECTS),
+      ...Object.values(COMPARE_EFFECTS),
+    ];
+    for (const effect of effects) {
+      const d = effect.dims ?? {};
+      const allUp =
+        (d.minxin ?? 0) > 0 &&
+        (d.wanliang ?? 0) > 0 &&
+        (d.jian ?? 0) > 0 &&
+        (d.qingyu ?? 0) > 0;
+      assert.equal(allUp, false);
+    }
   });
 });
 
@@ -208,7 +352,7 @@ describe("中堂放告与户婚纠葛", () => {
   it("户婚 is refused until first-day settle", () => {
     let s = createNewSave(T0);
     s = reduce(s, { type: "rollCall" }, T0);
-    s = reduce(s, { type: "compare" }, T0);
+    s = reduce(s, { type: "compare", choice: "strict" }, T0);
     s = reduce(s, { type: "drum" }, T0);
     assert.equal(s.tutorial.settle, false);
     assert.equal(s.phase, "midday");

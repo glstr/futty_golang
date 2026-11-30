@@ -16,6 +16,12 @@ export type TutorialFlags = {
 
 export type TutorialStep = "roll" | "compare" | "file" | "settle";
 
+/** 准发 / 驳回 / 请示 */
+export type DocumentChoice = "approve" | "reject" | "refer";
+
+/** 严比 / 宽限 / 差役督催 */
+export type CompareChoice = "strict" | "lenient" | "runners";
+
 export type Save = {
   v: 1;
   dayIndex: number;
@@ -37,7 +43,8 @@ export type Action =
   | { type: "noop" }
   | { type: "courtAct"; cost: number }
   | { type: "rollCall" }
-  | { type: "compare" }
+  | { type: "signDocument"; choice: DocumentChoice }
+  | { type: "compare"; choice: CompareChoice }
   | { type: "file" }
   | { type: "case"; verdict: CaseVerdict };
 
