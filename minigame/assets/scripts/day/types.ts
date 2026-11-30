@@ -41,7 +41,6 @@ export type Action =
   | { type: "drum" }
   | { type: "settle" }
   | { type: "noop" }
-  | { type: "courtAct"; cost: number }
   | { type: "rollCall" }
   | { type: "signDocument"; choice: DocumentChoice }
   | { type: "compare"; choice: CompareChoice }

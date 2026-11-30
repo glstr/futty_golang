@@ -82,14 +82,14 @@ describe("一日县政 day skeleton and 行动点", () => {
     assert.equal(capped.ap, 8);
   });
 
-  it("行动点 0 blocks court acts but still allows 过堂鼓 and 日结", () => {
+  it("行动点 0 blocks morning 公文 but still allows 过堂鼓 and 日结", () => {
     let save: Save = freePlay({
       ...createNewSave(T0),
       ap: 0,
       apUpdatedAt: T0,
     });
 
-    const blocked = reduce(save, { type: "courtAct", cost: 1 }, T0);
+    const blocked = reduce(save, { type: "signDocument", choice: "approve" }, T0);
     assert.equal(blocked.ap, 0);
     assert.equal(blocked.phase, "morning");
     assert.deepEqual(blocked, save);
@@ -108,14 +108,14 @@ describe("一日县政 day skeleton and 行动点", () => {
 });
 
 describe("首日门禁", () => {
-  it("new save requires 点卯 first; compare/file/settle/courtAct are refused", () => {
+  it("new save requires 点卯 first; compare/file/settle/drum are refused", () => {
     const save = createNewSave(T0);
     assert.equal(nextRequired(save), "roll");
 
     assert.deepEqual(reduce(save, { type: "compare", choice: "strict" }, T0), save);
     assert.deepEqual(reduce(save, { type: "file" }, T0), save);
     assert.deepEqual(reduce(save, { type: "settle" }, T0), save);
-    assert.deepEqual(reduce(save, { type: "courtAct", cost: 1 }, T0), save);
+    assert.deepEqual(reduce(save, { type: "drum" }, T0), save);
     assert.deepEqual(
       reduce(save, { type: "signDocument", choice: "approve" }, T0),
       save,
@@ -126,6 +126,25 @@ describe("首日门禁", () => {
     assert.equal(afterRoll.rollCalledToday, true);
     assert.equal(afterRoll.ap, 8);
     assert.equal(nextRequired(afterRoll), "compare");
+  });
+
+  it("after 点卯 过堂鼓 is refused until compare; after compare drum reaches midday for 放告", () => {
+    let s = reduce(createNewSave(T0), { type: "rollCall" }, T0);
+    assert.equal(nextRequired(s), "compare");
+    assert.deepEqual(reduce(s, { type: "drum" }, T0), s);
+
+    s = reduce(s, { type: "compare", choice: "strict" }, T0);
+    assert.equal(nextRequired(s), "file");
+    assert.equal(s.phase, "morning");
+
+    const midday = reduce(s, { type: "drum" }, T0);
+    assert.equal(midday.phase, "midday");
+    assert.deepEqual(reduce(midday, { type: "drum" }, T0), midday);
+
+    const filed = reduce(midday, { type: "file" }, T0);
+    assert.equal(nextRequired(filed), "settle");
+    const settlePhase = reduce(filed, { type: "drum" }, T0);
+    assert.equal(settlePhase.phase, "settle");
   });
 
   it("after 点卯 must compare then file then settle; skipping is refused", () => {
@@ -174,6 +193,17 @@ describe("首日门禁", () => {
     assert.equal(day2Roll.ap, 8);
     const day2Again = reduce(day2Roll, { type: "rollCall" }, T0);
     assert.deepEqual(day2Again, day2Roll);
+  });
+
+  it("点卯 is refused outside morning court", () => {
+    let s = freePlay(createNewSave(T0));
+    s = reduce(s, { type: "drum" }, T0);
+    assert.equal(s.phase, "midday");
+    assert.deepEqual(reduce(s, { type: "rollCall" }, T0), s);
+
+    s = reduce(s, { type: "drum" }, T0);
+    assert.equal(s.phase, "settle");
+    assert.deepEqual(reduce(s, { type: "rollCall" }, T0), s);
   });
 
   it("after first-day settle, later days are not force-ordered", () => {
@@ -252,7 +282,7 @@ describe("早堂公文与比较", () => {
     assert.equal(next.dims.minxin, 60);
   });
 
-  it("四维 and 家资 clamp to 0–100 after court acts", () => {
+  it("四维 clamp to 0–100; 家资 is not clamped like 四维", () => {
     const low = freePlay({
       ...createNewSave(T0),
       dims: { minxin: 2, wanliang: 98, jian: 3, qingyu: 99 },
@@ -267,7 +297,7 @@ describe("早堂公文与比较", () => {
     assert.equal(afterReject.dims.minxin, 0);
 
     const afterRunners = reduce(low, { type: "compare", choice: "runners" }, T0);
-    assert.equal(afterRunners.jiazi, 0);
+    assert.equal(afterRunners.jiazi, -2);
 
     const highQingyu = freePlay({
       ...createNewSave(T0),

@@ -148,17 +148,19 @@ export function buildHallView(
   selectedTab: HallTab,
   now: number = Date.now(),
 ): HallView {
+  // Accrue offline 行动点 before display / enablement so reopen shows regen.
+  const current = reduce(save, { type: "noop" }, now);
   return {
-    dayIndex: save.dayIndex,
-    phaseLabel: phaseLabel(save.phase),
-    ap: save.ap,
-    dims: save.dims,
-    jiazi: save.jiazi,
-    slips: save.slips,
-    todo: todoText(save),
+    dayIndex: current.dayIndex,
+    phaseLabel: phaseLabel(current.phase),
+    ap: current.ap,
+    dims: current.dims,
+    jiazi: current.jiazi,
+    slips: current.slips,
+    todo: todoText(current),
     tabs: TABS,
     selectedTab,
-    buttons: buttonsForTab(save, selectedTab, now),
+    buttons: buttonsForTab(current, selectedTab, now),
   };
 }
 

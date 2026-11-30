@@ -118,14 +118,42 @@ describe("hall view-model", () => {
     );
   });
 
-  it("new-save morning enables 点卯 and 过堂鼓; blocks compare/公文", () => {
+  it("new-save morning enables 点卯; blocks 过堂鼓/compare/公文 until gate allows", () => {
     const view = buildHallView(createNewSave(T0), "morning", T0);
     const byId = Object.fromEntries(view.buttons.map((b) => [b.id, b.enabled]));
     assert.equal(byId.rollCall, true);
-    assert.equal(byId.drum, true);
+    assert.equal(byId.drum, false);
     assert.equal(byId.compareStrict, false);
     assert.equal(byId.signApprove, false);
     assert.equal(canAct(createNewSave(T0), { type: "settle" }, T0), false);
+  });
+
+  it("buildHallView applies 行动点 regen before showing AP and enabling buttons", () => {
+    const THIRTY_MIN = 30 * 60 * 1000;
+    const save: Save = {
+      ...createNewSave(T0),
+      tutorial: { roll: true, compare: true, file: true, settle: true },
+      ap: 5,
+      apUpdatedAt: T0,
+    };
+    const view = buildHallView(save, "morning", T0 + THIRTY_MIN);
+    assert.equal(view.ap, 6);
+    assert.equal(save.ap, 5);
+
+    const low: Save = { ...save, ap: 0, apUpdatedAt: T0 };
+    const beforeRegen = buildHallView(low, "morning", T0);
+    assert.equal(beforeRegen.ap, 0);
+    assert.equal(
+      beforeRegen.buttons.find((b) => b.id === "signApprove")!.enabled,
+      false,
+    );
+
+    const afterRegen = buildHallView(low, "morning", T0 + THIRTY_MIN);
+    assert.equal(afterRegen.ap, 1);
+    assert.equal(
+      afterRegen.buttons.find((b) => b.id === "signApprove")!.enabled,
+      true,
+    );
   });
 
   it("maps button ids to reduce actions", () => {
