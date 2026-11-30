@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done
+**Status:** resolved
 
 - [x] 作品墙列表中没有「微信小游戏」分类及其卡片
 - [x] 原合并小游戏路由不再渲染该游戏页

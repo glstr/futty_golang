@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** done
+**Status:** resolved
 
 - [x] 新档为第 1 天、早堂、行动点 8
 - [x] 过堂鼓：早堂 → 中堂 → 可日结，行动点不变
