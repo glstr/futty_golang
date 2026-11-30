@@ -65,11 +65,20 @@ function applyDimDelta(dims: Dims, delta: Partial<Dims>): Dims {
 
 function applyEffect(save: Save, effect: Effect): Save {
   const dims = applyDimDelta(save.dims, effect.dims ?? {});
+  // 家资 is not a 四维 score — do not clamp to 0–100.
   const jiazi =
-    effect.jiazi === undefined
-      ? save.jiazi
-      : clampDim(save.jiazi + effect.jiazi);
+    effect.jiazi === undefined ? save.jiazi : save.jiazi + effect.jiazi;
   return { ...save, dims, jiazi };
+}
+
+/** During first-day gate, drum only advances toward the required act's phase. */
+function drumAllowedForTutorial(
+  phase: Phase,
+  required: TutorialStep,
+): boolean {
+  if (required === "file") return phase === "morning";
+  if (required === "settle") return phase === "midday";
+  return false;
 }
 
 export function reduce(save: Save, action: Action, now: number): Save {
@@ -83,10 +92,14 @@ export function reduce(save: Save, action: Action, now: number): Save {
     case "drum": {
       const phase = nextPhase(current.phase);
       if (!phase) return current;
+      if (required !== null && !drumAllowedForTutorial(current.phase, required)) {
+        return current;
+      }
       return { ...current, phase };
     }
 
     case "rollCall": {
+      if (current.phase !== "morning") return current;
       if (current.rollCalledToday) return current;
       if (required !== null && required !== "roll") return current;
       return {
@@ -160,14 +173,6 @@ export function reduce(save: Save, action: Action, now: number): Save {
         rollCalledToday: false,
         tutorial: { ...current.tutorial, settle: true },
       };
-    }
-
-    case "courtAct": {
-      // During first-day gate, only typed roll/compare/file/settle advance the tutorial.
-      if (required !== null) return current;
-      if (action.cost <= 0) return current;
-      if (current.ap < action.cost) return current;
-      return { ...current, ap: current.ap - action.cost };
     }
 
     default:

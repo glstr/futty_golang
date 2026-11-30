@@ -1,11 +1,16 @@
 import { createNewSave } from "../day/reduce";
-import { AP_MAX, type Dims, type Phase, type Save, type TutorialFlags } from "../day/types";
+import {
+  AP_MAX,
+  DIM_MAX,
+  DIM_MIN,
+  type Dims,
+  type Phase,
+  type Save,
+  type TutorialFlags,
+} from "../day/types";
 
 /** Local storage key for 《大明县令》 v1 saves. */
 export const STORAGE_KEY = "daming-xianling-v1";
-
-const DIM_MIN = 0;
-const DIM_MAX = 100;
 
 const PHASES: ReadonlySet<string> = new Set(["morning", "midday", "settle"]);
 
