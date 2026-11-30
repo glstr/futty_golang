@@ -249,7 +249,7 @@
     "_id": "a1HallRootNode000000000001"
   },
   {
-    "__type__": "917ed964-b47a-4e29-b7cd-6bd85626ab3c",
+    "__type__": "12ea6ba3-56f6-4737-ad88-4449b3088416",
     "_name": "",
     "_objFlags": 0,
     "node": {
@@ -257,6 +257,6 @@
     },
     "_enabled": true,
     "__prefab": null,
-    "_id": "a1HallHelloWorldComp0000001"
+    "_id": "a1HallComponent00000000001"
   }
 ]
