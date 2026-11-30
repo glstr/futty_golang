@@ -16,6 +16,9 @@ export type TutorialFlags = {
 
 export type TutorialStep = "roll" | "compare" | "file" | "settle";
 
+export type DocumentChoice = "approve" | "reject" | "refer";
+export type CompareChoice = "strict" | "lenient" | "runners";
+
 export type Save = {
   v: 1;
   dayIndex: number;
@@ -35,7 +38,8 @@ export type Action =
   | { type: "noop" }
   | { type: "courtAct"; cost: number }
   | { type: "rollCall" }
-  | { type: "compare" }
+  | { type: "compare"; choice: CompareChoice }
+  | { type: "signDocument"; choice: DocumentChoice }
   | { type: "file" };
 
 export const AP_MAX = 8;

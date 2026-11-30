@@ -1,7 +1,9 @@
 import { applyRegen } from "./action-points";
+import { COMPARE_EFFECTS, DOCUMENT_EFFECTS, type Effect } from "./deltas";
 import {
   AP_MAX,
   type Action,
+  type Dims,
   type Phase,
   type Save,
   type TutorialStep,
@@ -44,6 +46,23 @@ function spendAp(save: Save, cost: number): Save | null {
   return { ...save, ap: save.ap - cost };
 }
 
+function clampDim(n: number): number {
+  return Math.max(0, Math.min(100, n));
+}
+
+function applyEffect(save: Save, effect: Effect): Save {
+  const d = effect.dims ?? {};
+  const dims: Dims = {
+    minxin: clampDim(save.dims.minxin + (d.minxin ?? 0)),
+    wanliang: clampDim(save.dims.wanliang + (d.wanliang ?? 0)),
+    jian: clampDim(save.dims.jian + (d.jian ?? 0)),
+    qingyu: clampDim(save.dims.qingyu + (d.qingyu ?? 0)),
+  };
+  const jiazi =
+    effect.jiazi === undefined ? save.jiazi : save.jiazi + effect.jiazi;
+  return { ...save, dims, jiazi };
+}
+
 export function reduce(save: Save, action: Action, now: number): Save {
   const current = applyRegen(save, now);
   const required = nextRequired(current);
@@ -68,14 +87,23 @@ export function reduce(save: Save, action: Action, now: number): Save {
       };
     }
 
+    case "signDocument": {
+      if (required !== null) return current;
+      if (current.phase !== "morning") return current;
+      const spent = spendAp(current, 1);
+      if (!spent) return current;
+      return applyEffect(spent, DOCUMENT_EFFECTS[action.choice]);
+    }
+
     case "compare": {
       if (required !== null && required !== "compare") return current;
       if (current.phase !== "morning") return current;
       const spent = spendAp(current, 1);
       if (!spent) return current;
+      const applied = applyEffect(spent, COMPARE_EFFECTS[action.choice]);
       return {
-        ...spent,
-        tutorial: { ...spent.tutorial, compare: true },
+        ...applied,
+        tutorial: { ...applied.tutorial, compare: true },
       };
     }
 
