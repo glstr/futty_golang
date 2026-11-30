@@ -164,7 +164,7 @@ export class Hall extends Component {
     if (this.topLabel) {
       const d = viewModel.dims;
       this.topLabel.string =
-        `第${viewModel.dayIndex}日 · ${viewModel.phaseLabel} · 行动点 ${viewModel.ap}/8\n` +
+        `历史模拟 · 第${viewModel.dayIndex}日 · ${viewModel.phaseLabel} · 行动点 ${viewModel.ap}/8\n` +
         `民心 ${d.minxin}  完粮 ${d.wanliang}  积案 ${d.jian}  清誉 ${d.qingyu}\n` +
         `家资 ${viewModel.jiazi}  状匣 ${viewModel.slips}`;
     }
