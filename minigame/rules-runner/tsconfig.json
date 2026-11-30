@@ -9,5 +9,8 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["assets/scripts/day/**/*.ts"]
+  "include": [
+    "../assets/scripts/day/**/*.ts",
+    "../assets/scripts/save/**/*.ts"
+  ]
 }
