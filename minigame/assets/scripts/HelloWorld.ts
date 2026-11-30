@@ -1,15 +1,11 @@
-import { _decorator, Component, Label } from 'cc';
-const { ccclass, property } = _decorator;
+import { _decorator } from "cc";
+import { Hall } from "./ui/Hall";
 
-@ccclass('HelloWorld')
-export class HelloWorld extends Component {
-    @property(Label)
-    label: Label | null = null;
+const { ccclass } = _decorator;
 
-    start() {
-        if (this.label) {
-            this.label.string = 'Hello MiniGame';
-        }
-        console.log('Hello MiniGame');
-    }
-}
+/**
+ * Scene entry kept for the existing HelloWorld script UUID on main.scene.
+ * Playable 大堂 UI lives in Hall; this subclass only preserves the entry hook.
+ */
+@ccclass("HelloWorld")
+export class HelloWorld extends Hall {}

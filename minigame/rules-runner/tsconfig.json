@@ -11,6 +11,7 @@
   },
   "include": [
     "../assets/scripts/day/**/*.ts",
-    "../assets/scripts/save/**/*.ts"
+    "../assets/scripts/save/**/*.ts",
+    "../assets/scripts/ui/**/*.ts"
   ]
 }
