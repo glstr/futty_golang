@@ -15,14 +15,11 @@ import {
   sys,
   view,
 } from "cc";
-import { loadFromStorage, type StorageLike } from "../save/local-save";
-import type { Save } from "../day/types";
-import {
-  buildHallView,
-  commitHallAction,
-  type HallButtonId,
-  type HallTab,
-} from "./hall-view";
+import { loadFromStorage } from "../save/local-save";
+import { StorageLike } from "../save/local-save";
+import { Save } from "../day/types";
+import { buildHallView, commitHallAction } from "./hall-view";
+import { HallButtonId, HallTab } from "./hall-view";
 
 const { ccclass } = _decorator;
 

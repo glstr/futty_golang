@@ -1,6 +1,7 @@
 import { nextRequired, reduce } from "../day/reduce";
-import type { Action, Phase, Save } from "../day/types";
-import { saveToStorage, type StorageLike } from "../save/local-save";
+import { Action, Phase, Save } from "../day/types";
+import { saveToStorage } from "../save/local-save";
+import { StorageLike } from "../save/local-save";
 
 export type HallTab = "morning" | "midday" | "settle";
 

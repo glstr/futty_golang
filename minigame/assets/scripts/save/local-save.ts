@@ -1,13 +1,6 @@
 import { createNewSave } from "../day/reduce";
-import {
-  AP_MAX,
-  DIM_MAX,
-  DIM_MIN,
-  type Dims,
-  type Phase,
-  type Save,
-  type TutorialFlags,
-} from "../day/types";
+import { AP_MAX, DIM_MAX, DIM_MIN } from "../day/types";
+import { Dims, Phase, Save, TutorialFlags } from "../day/types";
 
 /** Local storage key for 《大明县令》 v1 saves. */
 export const STORAGE_KEY = "daming-xianling-v1";

@@ -1,8 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { COMPARE_EFFECTS, DOCUMENT_EFFECTS } from "./deltas";
-import { createNewSave, nextRequired, reduce } from "./reduce";
-import type { Save } from "./types";
+import { COMPARE_EFFECTS, DOCUMENT_EFFECTS } from "../../assets/scripts/day/deltas";
+import { createNewSave, nextRequired, reduce } from "../../assets/scripts/day/reduce";
+import type { Save } from "../../assets/scripts/day/types";
 
 const T0 = 1_700_000_000_000;
 const THIRTY_MIN = 30 * 60 * 1000;

@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "tsx --test ../assets/scripts/day/**/*.test.ts ../assets/scripts/save/**/*.test.ts ../assets/scripts/ui/**/*.test.ts"
+    "test": "tsx --test tests/**/*.test.ts"
   },
   "devDependencies": {
     "tsx": "^4.19.2"

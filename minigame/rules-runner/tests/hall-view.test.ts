@@ -1,8 +1,8 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { createNewSave, reduce } from "../day/reduce";
-import type { Save } from "../day/types";
-import { STORAGE_KEY, type StorageLike } from "../save/local-save";
+import { createNewSave, reduce } from "../../assets/scripts/day/reduce";
+import type { Save } from "../../assets/scripts/day/types";
+import { STORAGE_KEY, type StorageLike } from "../../assets/scripts/save/local-save";
 import {
   actionForButton,
   buildHallView,
@@ -10,7 +10,7 @@ import {
   commitHallAction,
   todoText,
   type HallTab,
-} from "./hall-view";
+} from "../../assets/scripts/ui/hall-view";
 
 const T0 = 1_700_000_000_000;
 

@@ -1,9 +1,12 @@
 {
-  "ver": "4.0.22",
+  "ver": "1.1.0",
   "importer": "directory",
   "imported": true,
   "uuid": "e8a8a961-39cc-4980-87b2-078dcc16f1f7",
   "files": [],
   "subMetas": {},
-  "userData": {}
+  "userData": {
+    "compressionType": {},
+    "isRemoteBundle": {}
+  }
 }

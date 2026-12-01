@@ -1,4 +1,5 @@
-import { AP_MAX, REGEN_MS, type Save } from "./types";
+import { AP_MAX, REGEN_MS } from "./types";
+import { Save } from "./types";
 
 /** Apply offline/online 行动点 regen up to AP_MAX before pricing an action. */
 export function applyRegen(save: Save, now: number): Save {

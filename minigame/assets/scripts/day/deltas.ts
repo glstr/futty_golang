@@ -1,4 +1,4 @@
-import type { CompareChoice, Dims, DocumentChoice } from "./types";
+import { CompareChoice, Dims, DocumentChoice } from "./types";
 
 export type Effect = {
   dims?: Partial<Dims>;

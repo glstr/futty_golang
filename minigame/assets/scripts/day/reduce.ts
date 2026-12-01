@@ -1,16 +1,15 @@
 import { applyRegen } from "./action-points";
 import { CASE, FILE } from "./config";
-import { COMPARE_EFFECTS, DOCUMENT_EFFECTS, type Effect } from "./deltas";
+import { COMPARE_EFFECTS, DOCUMENT_EFFECTS } from "./deltas";
+import { Effect } from "./deltas";
+import { AP_MAX, DIM_MAX, DIM_MIN } from "./types";
 import {
-  AP_MAX,
-  DIM_MAX,
-  DIM_MIN,
-  type Action,
-  type CaseVerdict,
-  type Dims,
-  type Phase,
-  type Save,
-  type TutorialStep,
+  Action,
+  CaseVerdict,
+  Dims,
+  Phase,
+  Save,
+  TutorialStep,
 } from "./types";
 
 export function createNewSave(now: number): Save {
