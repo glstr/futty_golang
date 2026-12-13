@@ -33,7 +33,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 5. **知识库同步清单必须等待用户明确确认后才写入 `doc/rd/rd-index.md` 与对应 `<分类>-index.md`**：禁止在用户未确认前修改索引；未登记 rd-index 的 RD 视为「草稿，不算正式立项」。
 6. **四件套内容硬约束**（章节样板：PRD/Tech/progress 对照 `baby-journal/RD002-baby-growth-journal`；test-cases 对照 `doc/template/test-cases-template.md`）：
    - **需求文档**必须写清：**需求背景、业务场景、业务功能、交互流程**；并有 §4.2 功能列表 + §7 验收标准（每个进入本版的 F 至少一条 AC）。复杂规则写在 §5。
-   - **技术文档**必须写清：**系统架构设计、技术方案说明、功能拆解、接口协议说明**；§2 每个 F 一行映射，§11 任务能对上 progress。范围不超过 PRD §2.3。
+   - **技术文档**必须写清：**系统架构设计、技术方案说明、功能拆解、接口协议说明**；§2 每个 F 一行映射，§11 任务能对上 progress。范围不超过 PRD §2.3。每个新增和修改的 HTTP 接口都要列出正向和反向 case，并用 Python 把 HTTP 测试写到需求目录 `tests/be.py`，脚本内写使用说明。
    - **进度文档**必须**拆分具体任务**，按 F 分组用 `[x]` / `[ ]` **跟踪完成状态**，并有总览计数。禁止用一段「已完成 / 进行中」代替逐条勾选。
    - **测试 Case 文档**必须罗列 Case；每个 Case 写清 **场景、操作步骤、预期结果、测试完成情况**。本版每个 F 至少一条 TC；禁止只写「自测通过」。
 7. **已有 RD 新增功能：需求 → 技术 → 测试 Case 骨架 → 代码 → progress / 测试完成情况（不可颠倒）**：
@@ -311,15 +311,15 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 | 📘 测试 Case 模板 | 主流程步骤 5b 复制源 | [test-cases-template.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/template/test-cases-template.md) |
 | 📘 模板索引（四件套定位说明） | 用于回答「各模板区别是什么」 | [template-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/template/template-index.md) |
 | 📘 RD 总索引（同步清单的目标文件） | 步骤 7 同步清单写入目标 | [rd-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/rd-index.md) |
-| 📘 目录结构规范 §7 / §7.1 | 检查 RD 四件套硬约束 | [directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/main/directory-structure-spec.md) |
+| 📘 目录结构规范 §7 / §7.1 | 检查 RD 四件套硬约束 | [directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/directory-structure-spec.md) |
 | 📚 参考真实 RD001 小需求 | 1 周以内小需求写法参考 | [RD001 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/data-display/RD001-material-display/requirement.md) |
 | 📚 参考真实 RD003 中等需求 | MVP/P1 分层写法参考 | [RD003 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD001-cotton-candy-home/requirement.md) |
 | 📚 格式样板 RD005 需求 | 后续 requirement.md 照此写，必须有 §4.2 功能拆解与 §7 验收标准 | [RD005 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD002-baby-growth-journal/requirement.md) |
 | 📚 格式样板 RD005 技术设计 | 后续 tech-design.md 照此写，§2 每 F 一行，§11 任务拆解 | [RD005 tech-design.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD002-baby-growth-journal/tech-design.md) |
 | 📚 格式样板 RD005 进度 | 后续 progress.md 照此写，按每个 F 分组勾选 | [RD005 progress.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD002-baby-growth-journal/progress.md) |
 | 📚 测试 Case 模板 | 后续 test-cases.md 照此写 | [test-cases-template.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/template/test-cases-template.md) |
-| 🛠️ 关联 Skill：knowledge-aware | 创建前必 Invoke 读知识库 | [knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-aware/SKILL.md) |
-| 🛠️ 关联 Skill：knowledge-builder | 如需额外生成 domain 目录（overview + 路径名-index）时 | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-builder/SKILL.md) |
+| 🛠️ 关联 Skill：knowledge-aware | 创建前必 Invoke 读知识库 | [knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-aware/SKILL.md) |
+| 🛠️ 关联 Skill：knowledge-builder | 如需额外生成 domain 目录（overview + 路径名-index）时 | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-builder/SKILL.md) |
 
 ---
 
@@ -373,7 +373,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 3. 「创建 doc/knowledge/domain/baby-growth/」 → 应走 knowledge-builder
 4. 「启动后端服务看日志，为什么 500 了」 → 应走 local-deployer
 5. 「把我的设计稿放到飞书文档里」 → 应走 feishu-cli
-6. 「review 一下这个 PR 有没有问题」 → 应走全局 builtin TRAE-code-review
+6. 「review 一下这个 PR 有没有问题」 → 应走 project-code-review
 7. 「这个接口报错 500，帮我 debug 一下」 → 应走全局 builtin TRAE-debugger
 8. 「写一个 README 介绍本项目」 → 应走 knowledge-aware（写文档路径），不涉及 RD 双文档创建
 9. 「只跑一下 go test，不要改文档」 → 应走测试/knowledge-aware，不主动改 RD

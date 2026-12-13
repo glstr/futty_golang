@@ -2,10 +2,10 @@ package drama_walker
 
 import (
 	"github.com/gin-gonic/gin"
-	"github.com/glstr/futty_golang/back_end/projects/drama_walker/handler/content"
-	"github.com/glstr/futty_golang/back_end/projects/drama_walker/handler/growth"
-	"github.com/glstr/futty_golang/back_end/projects/drama_walker/handler/monetize"
-	"github.com/glstr/futty_golang/back_end/projects/drama_walker/handler/user"
+	content "github.com/glstr/futty_golang/back_end/projects/drama_walker/content/handler"
+	growth "github.com/glstr/futty_golang/back_end/projects/drama_walker/growth/handler"
+	monetize "github.com/glstr/futty_golang/back_end/projects/drama_walker/monetize/handler"
+	user "github.com/glstr/futty_golang/back_end/projects/drama_walker/user/handler"
 )
 
 func LoadRouter(e *gin.Engine) error {

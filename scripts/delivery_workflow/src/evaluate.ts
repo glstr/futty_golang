@@ -66,12 +66,22 @@ function missingF(ids: string[], tech: string): string[] {
 }
 
 function parseEnv(envPath: string): WorkflowEnv {
-  const env: WorkflowEnv = { code: [], test: '', release: '', cr: '', crSkip: false }
+  const env: WorkflowEnv = {
+    code: [],
+    test: '',
+    testFe: '',
+    testBe: '',
+    release: '',
+    cr: '',
+    crSkip: false,
+  }
   const body = readText(envPath)
   for (const raw of body.split('\n')) {
     const line = raw.trim()
     if (!line || line.startsWith('#')) continue
     if (line.startsWith('code=')) env.code.push(line.slice(5))
+    else if (line.startsWith('test_fe=')) env.testFe = line.slice('test_fe='.length)
+    else if (line.startsWith('test_be=')) env.testBe = line.slice('test_be='.length)
     else if (line.startsWith('test=')) env.test = line.slice(5)
     else if (line.startsWith('release=')) env.release = line.slice(8)
     else if (line.startsWith('cr=')) env.cr = line.slice(3)
@@ -122,7 +132,8 @@ function progressGaps(featureIDs: string[], progressBody: string): string[] {
   return gaps
 }
 
-function runShell(root: string, cmd: string): { ok: boolean; tail: string } {
+function runShell(root: string, cmd: string): { ok: boolean; tail: string; text: string } {
+  const tailOf = (text: string) => text.trim().split('\n').slice(-3).join(' ')
   try {
     const out = execSync(cmd, {
       cwd: root,
@@ -131,41 +142,364 @@ function runShell(root: string, cmd: string): { ok: boolean; tail: string } {
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     const text = String(out || '')
-    return { ok: true, tail: text.trim().split('\n').slice(-3).join(' ') }
+    return { ok: true, text, tail: tailOf(text) }
   } catch (e: unknown) {
     const err = e as { stdout?: string; stderr?: string; message?: string }
-    const text = `${err.stdout || ''}\n${err.stderr || ''}\n${err.message || ''}`
-    return { ok: false, tail: text.trim().split('\n').slice(-3).join(' ') }
+    const text = String(err.stdout || '')
+    const combined = `${text}\n${err.stderr || ''}\n${err.message || ''}`
+    return { ok: false, text, tail: tailOf(combined) }
   }
 }
 
-function checkCr(root: string, dir: string, env: WorkflowEnv): { ok: boolean; reason: string } {
-  if (env.crSkip) {
-    return { ok: true, reason: 'cr_skip=1' }
+const REPORT_FIELDS = ['名称', '测试接口', '测试场景', '测试预期', '请求内容', '返回结果', '是否通过']
+
+/** 后端自动化测试的 stdout 必须是「总结在前、用例明细在后」的测试报告。 */
+function httpReportGap(output: string, ids: string[]): string | null {
+  const summaryAt = output.indexOf('## 总结')
+  const detailAt = output.indexOf('## 用例')
+  if (summaryAt < 0 || detailAt < 0 || summaryAt > detailAt) {
+    return '测试报告缺少放在用例明细之前的总结'
   }
-  const crPath = path.join(dir, 'cr.json')
-  if (fs.existsSync(crPath)) {
-    try {
-      const j = JSON.parse(readText(crPath)) as { status?: string }
-      if (j.status === 'approved') {
-        return { ok: true, reason: 'cr.json approved' }
+  const summary = output.slice(summaryAt, detailAt)
+  if (!/用例总数/.test(summary)) return '测试报告总结未给出用例总数'
+  const missingSummary = caseMissingInScript(summary, ids)
+  if (missingSummary.length) return `测试报告总结未列出用例 ${missingSummary.join(' ')}`
+  const detail = output.slice(detailAt)
+  for (const id of ids) {
+    const block = detail.match(new RegExp(`### ${id}(?!\\d)[\\s\\S]*?(?=\\n### |$)`))
+    if (!block) return `测试报告缺少用例 ${id} 的明细`
+    const missing = REPORT_FIELDS.filter((field) => !new RegExp(`${field}\\s*[:：]`).test(block[0]))
+    if (missing.length) return `测试报告用例 ${id} 缺少${missing.join('、')}`
+  }
+  return null
+}
+
+const LAYOUT_PREFIXES = [
+  'front_end/',
+  'ios_app/',
+  'back_end/',
+  'scripts/',
+  'sql/',
+  'minigame/',
+  'agents/',
+]
+
+function hasMermaid(body: string, kind: RegExp): boolean {
+  return kind.test(body)
+}
+
+/** 需求文档在编号与验收之外的门禁 */
+function requirementExtra(body: string): string | null {
+  if (!/用户动线/.test(body)) return '需求文档没有用户动线'
+  if (!hasMermaid(body, /```mermaid[\s\S]*?(flowchart|graph )/i)) {
+    return '用户动线缺少动线图（mermaid flowchart）'
+  }
+  return null
+}
+
+interface HttpCase {
+  id: string
+  api: string
+  change: '新增' | '修改'
+  direction: '正向' | '反向'
+}
+
+/** 从某一级标题切到下一个同级或更高级标题。 */
+function sliceHeading(body: string, keyword: string): string | null {
+  const lines = body.split('\n')
+  let start = -1
+  let level = 0
+  for (let i = 0; i < lines.length; i++) {
+    const m = /^(#{1,6})\s+/.exec(lines[i])
+    if (!m) continue
+    if (start < 0) {
+      if (lines[i].includes(keyword)) {
+        start = i
+        level = m[1].length
       }
-      return { ok: false, reason: `cr.json status=${j.status || 'missing'}（需要 approved）` }
-    } catch {
-      return { ok: false, reason: 'cr.json 无法解析' }
+      continue
+    }
+    if (m[1].length <= level) return lines.slice(start, i).join('\n')
+  }
+  if (start >= 0) return lines.slice(start).join('\n')
+  return null
+}
+
+function classifyApis(iface: string): Array<{ api: string; change: '' | '新增' | '修改' }> {
+  const chunks = iface.split(/^(?=#{2,6}\s)/m).filter((chunk) => chunk.trim())
+  const found: Array<{ api: string; change: '' | '新增' | '修改' }> = []
+  const seen = new Set<string>()
+  for (const chunk of chunks) {
+    const label = /变更\s*[:：]\s*(新增|修改)/.exec(chunk)?.[1] as '新增' | '修改' | undefined
+    const re = /(POST|GET|PUT|PATCH|DELETE)\s+(\/[A-Za-z0-9_./{}-]+)/g
+    let m: RegExpExecArray | null
+    while ((m = re.exec(chunk))) {
+      const api = `${m[1]} ${m[2]}`
+      if (seen.has(api)) continue
+      seen.add(api)
+      found.push({ api, change: label || '' })
     }
   }
-  if (env.cr.trim()) {
-    const r = runShell(root, env.cr)
-    if (r.ok) return { ok: true, reason: 'cr= 退出 0' }
-    return { ok: false, reason: `cr= 退出非 0: ${env.cr}；${r.tail}` }
+  return found
+}
+
+function parseHttpCases(section: string): { cases: HttpCase[]; error: string | null } {
+  const cases: HttpCase[] = []
+  const seen = new Set<string>()
+  for (const line of section.split('\n')) {
+    const idm = /BE-\d+/.exec(line)
+    if (!idm) continue
+    const id = idm[0]
+    if (seen.has(id)) return { cases, error: `用例编号重复: ${id}` }
+    seen.add(id)
+    const pos = line.includes('正向')
+    const neg = line.includes('反向')
+    const add = line.includes('新增')
+    const mod = line.includes('修改')
+    if (pos === neg) return { cases, error: `用例 ${id} 须标明正向或反向` }
+    if (add === mod) return { cases, error: `用例 ${id} 须标明新增或修改` }
+    const mp = /(POST|GET|PUT|PATCH|DELETE)\s+(\/[A-Za-z0-9_./{}-]+)/.exec(line)
+    if (!mp) return { cases, error: `用例 ${id} 未写 HTTP 接口` }
+    cases.push({
+      id,
+      api: `${mp[1]} ${mp[2]}`,
+      change: add ? '新增' : '修改',
+      direction: pos ? '正向' : '反向',
+    })
   }
-  return { ok: false, reason: '无 cr.json 且未配置 cr=（存量可加 cr_skip=1）' }
+  if (!cases.length) {
+    return { cases, error: '后端测试未列举 HTTP 用例（需要 BE-编号、新增或修改、正向或反向）' }
+  }
+  return { cases, error: null }
+}
+
+function resolveHttpScript(
+  dir: string,
+  section: string,
+): { file: string | null; named: string | null; shell: boolean } {
+  const tokens = section.match(/(?:[A-Za-z0-9_./-]+)?tests\/[A-Za-z0-9_.-]+\.py|[A-Za-z0-9_./-]+\.py/g) || []
+  if (!tokens.length) {
+    const shell = section.match(/[A-Za-z0-9_./-]+\.sh/g)
+    return { file: null, named: shell ? shell[0] : null, shell: Boolean(shell) }
+  }
+  for (const token of tokens) {
+    const normalized = token.replace(/^\.\//, '')
+    const base = path.basename(normalized)
+    const relTests = normalized.includes('tests/')
+      ? normalized.slice(normalized.lastIndexOf('tests/'))
+      : path.join('tests', base)
+    const candidates = [
+      path.isAbsolute(normalized) ? normalized : '',
+      path.join(dir, normalized),
+      path.join(dir, relTests),
+    ].filter(Boolean)
+    for (const candidate of candidates) {
+      if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+        return { file: candidate, named: token, shell: false }
+      }
+    }
+  }
+  return { file: null, named: tokens[0], shell: false }
+}
+
+function caseMissingInScript(script: string, ids: string[]): string[] {
+  return ids.filter((id) => !new RegExp(`${id}(?!\\d)`).test(script))
+}
+
+/** 技术文档完成时，HTTP 脚本必须落盘，且新增/修改接口都有正向和反向用例。 */
+function httpCaseGap(dir: string, body: string): string | null {
+  const backend = sliceHeading(body, '后端测试')
+  if (!backend) return '后端测试未单列 HTTP 用例'
+  const iface = sliceHeading(body, '接口')
+  if (!iface) return '接口设计未列出需要测试的 HTTP 接口'
+  const apis = classifyApis(iface)
+  if (!apis.length) return '接口设计未列出需要测试的 HTTP 接口'
+  const parsed = parseHttpCases(backend)
+  if (parsed.error) return parsed.error
+  for (const api of apis) {
+    if (!api.change) return `接口未标明新增或修改: ${api.api}`
+    const rows = parsed.cases.filter((item) => item.api === api.api)
+    if (!rows.some((item) => item.direction === '正向' && item.change === api.change)) {
+      return `${api.change}接口 ${api.api} 缺少正向 case`
+    }
+    if (!rows.some((item) => item.direction === '反向' && item.change === api.change)) {
+      return `${api.change}接口 ${api.api} 缺少反向 case`
+    }
+  }
+  for (const item of parsed.cases) {
+    if (!apis.some((api) => api.api === item.api)) {
+      return `用例 ${item.id} 的接口未写入接口设计: ${item.api}`
+    }
+  }
+  const script = resolveHttpScript(dir, backend)
+  if (script.shell) return 'HTTP 接口测试脚本须用 Python 编写，并在脚本内写使用说明'
+  if (!script.named) return '后端测试未给出 HTTP 接口测试脚本路径'
+  if (!script.file) return `HTTP 接口测试脚本未落盘: ${script.named}`
+  const text = readText(script.file)
+  if (!text.trim()) return 'HTTP 接口测试脚本为空'
+  if (!text.includes('使用说明')) return 'HTTP 接口测试脚本缺少使用说明'
+  if (!/urllib\.request|import\s+requests|http\.client/.test(text)) {
+    return 'HTTP 接口测试脚本未发起 HTTP 请求'
+  }
+  if (!/断言|code/.test(text)) return 'HTTP 接口测试脚本未对返回参数做断言'
+  const missing = caseMissingInScript(text, parsed.cases.map((item) => item.id))
+  if (missing.length) return `HTTP 接口测试脚本未包含用例 ${missing.join(' ')}`
+  return null
+}
+
+/** 技术文档在功能编号覆盖之外的门禁。返回第一条缺失原因。 */
+function techExtra(dir: string, body: string): string | null {
+  if (!/架构/.test(body) || !hasMermaid(body, /```mermaid[\s\S]*?(flowchart|graph )/i)) {
+    return '整体架构缺少架构图（mermaid flowchart 或 graph）'
+  }
+  if (!hasMermaid(body, /```mermaid[\s\S]*?sequenceDiagram/i)) {
+    return '功能流程缺少时序图（mermaid sequenceDiagram）'
+  }
+  if (!/详细设计/.test(body)) return '缺少详细设计'
+  if (!/修改点/.test(body)) return '详细设计未写清全部修改点'
+  if (/备选|方案\s*[AB2二]|方案一|方案二/.test(body)) {
+    if (!/对比|优劣/.test(body) || !/选择|采用|选定/.test(body)) {
+      return '存在多个方案，但未对比优劣并写明最终选择'
+    }
+  }
+  if (!/接口/.test(body) || !/请求/.test(body) || !/返回/.test(body) || !/示例/.test(body)) {
+    return '接口缺少请求参数、返回参数或示例'
+  }
+  if (!/索引/.test(body) || !(/SELECT\b/i.test(body) || /查询语句/.test(body) || /```sql/i.test(body))) {
+    return '数据模型缺少索引或相关查询语句'
+  }
+  if (!/前端测试/.test(body) || !/浏览器/.test(body) || !/操作/.test(body)) {
+    return '测试方案缺少前端浏览器操作的关键流程'
+  }
+  if (!/后端测试/.test(body) || !/HTTP/i.test(body) || !/断言/.test(body)) {
+    return '测试方案缺少后端 HTTP 接口断言'
+  }
+  return httpCaseGap(dir, body)
+}
+
+function layoutIssue(root: string, codePath: string): string | null {
+  const abs = absPath(root, codePath)
+  const rel = path.relative(root, abs)
+  if (rel.startsWith('..') || path.isAbsolute(rel)) return null
+  const norm = rel.split(path.sep).join('/')
+  const allowed = LAYOUT_PREFIXES.some((pre) => norm === pre.slice(0, -1) || norm.startsWith(pre))
+  if (!allowed) return `${norm} 不在知识库允许的落盘目录`
+  if (norm.startsWith('back_end/') && norm.endsWith('.go')) {
+    if (norm.includes('/dal/') || norm.startsWith('back_end/service/')) {
+      return `${norm} 不符合分包规范（禁止 dal/ 与顶层 service/）`
+    }
+  }
+  return null
+}
+
+function scriptFile(root: string, cmd: string): string | null {
+  const skip = new Set(['bash', 'sh', 'npx', 'tsx', 'node', 'go', 'npm', 'pnpm'])
+  for (const raw of cmd.split(/\s+/)) {
+    const token = raw.replace(/^['"]|['"]$/g, '')
+    if (!token || token.startsWith('-') || skip.has(token)) continue
+    const abs = absPath(root, token)
+    if (fs.existsSync(abs) && fs.statSync(abs).isFile()) return abs
+  }
+  return null
+}
+
+function scriptInCommand(root: string, cmd: string): boolean {
+  return scriptFile(root, cmd) !== null
+}
+
+interface CrEvidence {
+  status?: string
+  skill?: string
+  blocking?: unknown
+}
+
+function blockingCount(blocking: unknown): number | null {
+  if (Array.isArray(blocking)) return blocking.length
+  if (typeof blocking === 'number' && Number.isFinite(blocking)) return blocking
+  return null
+}
+
+function checkCr(
+  root: string,
+  dir: string,
+  env: WorkflowEnv,
+  runShellCmd: boolean,
+): { ok: boolean; reason: string } {
+  if (env.crSkip) {
+    return { ok: true, reason: 'cr_skip=1（仅存量）' }
+  }
+  const crPath = path.join(dir, 'cr.json')
+  if (!fs.existsSync(crPath)) {
+    return { ok: false, reason: '无 cr.json。代码评审必须使用 code-review skill 并写入证据（存量可 cr_skip=1）' }
+  }
+  let j: CrEvidence
+  try {
+    j = JSON.parse(readText(crPath)) as CrEvidence
+  } catch {
+    return { ok: false, reason: 'cr.json 无法解析' }
+  }
+  if (j.skill !== 'code-review') {
+    return { ok: false, reason: 'cr.json 未标明 skill=code-review' }
+  }
+  const blockers = blockingCount(j.blocking)
+  if (blockers === null) {
+    return { ok: false, reason: 'cr.json 缺少 blocking 列表' }
+  }
+  if (blockers > 0) {
+    return { ok: false, reason: `代码评审存在 ${blockers} 个阻塞性问题` }
+  }
+  if (j.status !== 'approved') {
+    return { ok: false, reason: `cr.json status=${j.status || 'missing'}（需要 approved，且无阻塞项）` }
+  }
+  if (runShellCmd && env.cr.trim()) {
+    const r = runShell(root, env.cr)
+    if (!r.ok) return { ok: false, reason: `cr= 退出非 0: ${env.cr}；${r.tail}` }
+  }
+  return { ok: true, reason: 'code-review skill，无阻塞项' }
+}
+
+const ATTEMPTS = '.gate-attempts.json'
+
+function applyRetry(dir: string, report: GateReport, record: boolean): GateReport {
+  if (!record) return report
+  const file = path.join(dir, ATTEMPTS)
+  let counts: Record<string, number> = {}
+  try {
+    counts = (JSON.parse(readText(file)) as { counts?: Record<string, number> }).counts || {}
+  } catch {
+    counts = {}
+  }
+  for (const stage of report.stages) {
+    if (stage.state === '通过') delete counts[stage.name]
+  }
+  const failed = report.stages.find((s) => s.state === '未通过')
+  if (!failed) {
+    if (fs.existsSync(file)) fs.rmSync(file)
+    return report
+  }
+  const n = (counts[failed.name] || 0) + 1
+  counts[failed.name] = n
+  fs.mkdirSync(dir, { recursive: true })
+  fs.writeFileSync(file, JSON.stringify({ counts }, null, 2) + '\n')
+  report.retry_count = n
+  const reason = failed.reason || '未通过'
+  if (n >= 2) {
+    report.needs_human = true
+    report.next_action = `「${failed.name}」已连续未通过 ${n} 次。停止自动回退，需人工判断从哪一阶段重新开始。原因：${reason}`
+    return report
+  }
+  const idx = WORKFLOW.indexOf(failed.name as StageName)
+  const rewind = (idx > 0 ? WORKFLOW[idx - 1] : failed.name) as StageName
+  report.rewind_to = rewind
+  report.next_action = `「${failed.name}」第 1 次未通过。原因：${reason}。回到「${rewind}」重做后再进入本阶段。`
+  return report
 }
 
 export interface EvaluateOptions {
   /** false = 静态：不执行 test/release/cr 命令（仍读 cr.json） */
   runCommands?: boolean
+  /** true = 记录连续失败次数。仅 CLI 的 next 打开，避免 status 把次数打满 */
+  recordRetry?: boolean
 }
 
 export function evaluate(
@@ -174,6 +508,13 @@ export function evaluate(
   opts: EvaluateOptions = {},
 ): GateReport {
   const runCommands = opts.runCommands !== false
+  const recordRetry = opts.recordRetry === true
+  let testReport = ''
+  const finish = (stagesArg: Stage[], nextArg: string) => {
+    const base = report(dir, stagesArg, nextArg)
+    if (testReport) base.test_report = testReport
+    return applyRetry(dir, base, recordRetry)
+  }
   const stages: Stage[] = WORKFLOW.map((name) => ({ name, state: '未开始' as const }))
   let next = ''
   let blocked = false
@@ -207,11 +548,18 @@ export function evaluate(
     next = '在 requirement.md 写上 F01 这类功能编号'
     blocked = true
   } else {
-    stages[0] = { name: '需求文档', state: '通过' }
+    const extra = requirementExtra(reqBody)
+    if (extra) {
+      stages[0] = { name: '需求文档', state: '未通过', reason: extra }
+      next = extra
+      blocked = true
+    } else {
+      stages[0] = { name: '需求文档', state: '通过' }
+    }
   }
   if (blocked) {
     markRest(1)
-    return report(dir, stages, next)
+    return finish(stages, next)
   }
 
   // 1 技术文档
@@ -231,12 +579,19 @@ export function evaluate(
       next = `在 tech-design.md 写上: ${miss.join(' ')}`
       blocked = true
     } else {
-      stages[1] = { name: '技术文档', state: '通过' }
+      const extra = techExtra(dir, techBody)
+      if (extra) {
+        stages[1] = { name: '技术文档', state: '未通过', reason: extra }
+        next = extra
+        blocked = true
+      } else {
+        stages[1] = { name: '技术文档', state: '通过' }
+      }
     }
   }
   if (blocked) {
     markRest(2)
-    return report(dir, stages, next)
+    return finish(stages, next)
   }
 
   // 2 执行方案
@@ -261,14 +616,14 @@ export function evaluate(
   }
   if (blocked) {
     markRest(3)
-    return report(dir, stages, next)
+    return finish(stages, next)
   }
 
   // 3 代码
   const env = parseEnv(envPath)
   if (!fs.existsSync(envPath)) {
     stages[3] = { name: '代码', state: '未通过', reason: '没有 workflow.env' }
-    next = '在需求目录写 workflow.env，用 code=、test=、release= 声明路径和命令'
+    next = '在需求目录写 workflow.env，用 code=、test_fe=、test_be=、release= 声明路径和命令'
     blocked = true
   } else if (env.code.length === 0) {
     stages[3] = { name: '代码', state: '未通过', reason: '未配置 code=' }
@@ -285,86 +640,97 @@ export function evaluate(
       next = '补上这些文件，或改掉 workflow.env 里的 code='
       blocked = true
     } else {
-      stages[3] = { name: '代码', state: '通过' }
+      const layout = env.code.map((p) => layoutIssue(root, p)).filter((x): x is string => !!x)
+      const offDesign = env.code.filter((p) => !techBody.includes(path.basename(p)))
+      if (layout.length) {
+        stages[3] = {
+          name: '代码',
+          state: '未通过',
+          reason: `不符合知识库落盘/分包: ${layout.join('；')}`,
+        }
+        next = '把代码挪到知识库允许的目录，并按 handler/service/repo 分包'
+        blocked = true
+      } else if (offDesign.length) {
+        stages[3] = {
+          name: '代码',
+          state: '未通过',
+          reason: `代码未按设计方案落盘，技术文档未点名: ${offDesign.join(' ')}`,
+        }
+        next = '只实现详细设计里写明的修改点，或把这些路径补进技术文档'
+        blocked = true
+      } else {
+        stages[3] = { name: '代码', state: '通过' }
+      }
     }
   }
   if (blocked) {
     markRest(4)
-    return report(dir, stages, next)
+    return finish(stages, next)
   }
 
-  // 4 代码评审
-  if (!runCommands) {
-    const crPath = path.join(dir, 'cr.json')
-    if (env.crSkip) {
-      stages[4] = { name: '代码评审', state: '通过', reason: '已配置 cr_skip（未执行）' }
-    } else if (fs.existsSync(crPath)) {
-      try {
-        const j = JSON.parse(readText(crPath)) as { status?: string }
-        if (j.status === 'approved') {
-          stages[4] = { name: '代码评审', state: '通过', reason: 'cr.json approved（静态）' }
-        } else {
-          stages[4] = {
-            name: '代码评审',
-            state: '未通过',
-            reason: `cr.json status=${j.status || 'missing'}（需要 approved）`,
-          }
-          next = '将 cr.json status 改为 approved，或配置 cr='
-          blocked = true
-        }
-      } catch {
-        stages[4] = { name: '代码评审', state: '未通过', reason: 'cr.json 无法解析' }
-        next = '修复 cr.json'
-        blocked = true
-      }
-    } else if (env.cr.trim()) {
-      stages[4] = { name: '代码评审', state: '通过', reason: '已配置 cr=（列表未执行）' }
-    } else {
-      stages[4] = {
-        name: '代码评审',
-        state: '未通过',
-        reason: '无 cr.json 且未配置 cr=',
-      }
-      next = '增加 cr.json 或 cr=；存量可 cr_skip=1'
-      blocked = true
-    }
-  } else {
-    const cr = checkCr(root, dir, env)
+  // 4 代码评审（必须 code-review skill，且无阻塞项）
+  {
+    const cr = checkCr(root, dir, env, runCommands)
     if (cr.ok) {
       stages[4] = { name: '代码评审', state: '通过', reason: cr.reason }
     } else {
       stages[4] = { name: '代码评审', state: '未通过', reason: cr.reason }
-      next = '完成代码评审证据（cr.json approved 或 cr=）'
+      next = '用 code-review skill 评审，把无阻塞项的结论写入 cr.json'
       blocked = true
     }
   }
   if (blocked) {
     markRest(5)
-    return report(dir, stages, next)
+    return finish(stages, next)
   }
 
-  // 5 自动化测试
-  if (!env.test.trim()) {
-    stages[5] = { name: '自动化测试', state: '未通过', reason: '未配置 test=' }
-    next = '在 workflow.env 写一条 test=自测命令'
-    markRest(6)
-    return report(dir, stages, next)
-  }
-  if (!runCommands) {
-    stages[5] = { name: '自动化测试', state: '通过', reason: '已配置（列表未执行）' }
-  } else {
-    const r = runShell(root, env.test)
-    if (r.ok) {
-      stages[5] = { name: '自动化测试', state: '通过' }
-    } else {
-      stages[5] = {
-        name: '自动化测试',
-        state: '未通过',
-        reason: `自测命令退出非 0: ${env.test}`,
+  // 5 自动化测试：跑设计方案里的前端浏览器 Case 与后端 HTTP Case
+  {
+    const gaps: string[] = []
+    const runs: Array<{ label: string; cmd: string }> = [
+      { label: '前端', cmd: env.testFe },
+      { label: '后端', cmd: env.testBe },
+    ]
+    for (const item of runs) {
+      if (!item.cmd.trim()) {
+        gaps.push(`${item.label}测试未配置 test_${item.label === '前端' ? 'fe' : 'be'}=`)
+        continue
       }
-      next = `修复自测后重跑。输出末尾: ${r.tail}`
+      const file = scriptFile(root, item.cmd)
+      if (!file) {
+        gaps.push(`${item.label}测试命令没有指向已落盘脚本: ${item.cmd}`)
+        continue
+      }
+      if (item.label === '后端') {
+        const ids = parseHttpCases(sliceHeading(techBody, '后端测试') || '').cases.map((row) => row.id)
+        const missing = caseMissingInScript(readText(file), ids)
+        if (missing.length) {
+          gaps.push(`后端测试脚本未包含技术文档用例 ${missing.join(' ')}`)
+        }
+      }
+      if (!runCommands) continue
+      const r = runShell(root, item.cmd)
+      if (item.label === '后端') {
+        const ids = parseHttpCases(sliceHeading(techBody, '后端测试') || '').cases.map((row) => row.id)
+        const gap = httpReportGap(r.text, ids)
+        if (!gap && r.text.trim()) testReport = r.text.trim()
+        if (gap) gaps.push(gap)
+        else if (r.ok && /是否通过\s*[:：]\s*未通过/.test(r.text)) {
+          gaps.push('测试报告存在未通过用例，但脚本退出码为 0')
+        }
+      }
+      if (!r.ok) gaps.push(`${item.label}测试没通过: ${item.cmd}；原因: ${r.tail || '退出非 0'}`)
+    }
+    if (gaps.length) {
+      stages[5] = { name: '自动化测试', state: '未通过', reason: gaps.join('；') }
+      next = gaps[0]
       markRest(6)
-      return report(dir, stages, next)
+      return finish(stages, next)
+    }
+    stages[5] = {
+      name: '自动化测试',
+      state: '通过',
+      reason: runCommands ? '前端与后端测试脚本通过' : '已配置前后端脚本（列表未执行）',
     }
   }
 
@@ -372,7 +738,7 @@ export function evaluate(
   if (!env.release.trim()) {
     stages[6] = { name: '部署', state: '未通过', reason: '未配置 release=' }
     next = '在 workflow.env 写一条 release=就绪检查命令（非生产发布）'
-    return report(dir, stages, next)
+    return finish(stages, next)
   }
   if (!runCommands) {
     stages[6] = {
@@ -381,7 +747,7 @@ export function evaluate(
       reason: '已配置就绪检查（列表未执行）',
     }
     next = '七段文档门禁已就绪（可用「跑门禁」执行测试/部署就绪检查）'
-    return report(dir, stages, next)
+    return finish(stages, next)
   }
   const rel = runShell(root, env.release)
   if (rel.ok) {
@@ -391,7 +757,7 @@ export function evaluate(
       reason: '就绪检查通过（≠ 已生产发布）',
     }
     next = '七阶段都已通过（部署仅为就绪检查，生产须人工确认）'
-    return report(dir, stages, next)
+    return finish(stages, next)
   }
   stages[6] = {
     name: '部署',
@@ -399,7 +765,7 @@ export function evaluate(
     reason: `就绪检查退出非 0: ${env.release}`,
   }
   next = `修复部署就绪检查后重跑。输出末尾: ${rel.tail}`
-  return report(dir, stages, next)
+  return finish(stages, next)
 }
 
 function report(dir: string, stages: Stage[], next: string): GateReport {
@@ -422,6 +788,9 @@ export function printHuman(report: GateReport): void {
     }),
     `下一动作: ${report.next_action}`,
   ]
+  if (report.test_report) {
+    lines.push('', '测试报告:', report.test_report)
+  }
   process.stderr.write(lines.join('\n') + '\n')
 }
 

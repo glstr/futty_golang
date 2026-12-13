@@ -1,6 +1,6 @@
 ---
 name: "knowledge-builder"
-description: "构建/维护知识库三目录 main/domain/base；每目录仅一个「路径名-index」索引。Invoke when 创建/更新项目知识库、doc/knowledge 目录结构，或新增 domain/main/base 文档。"
+description: "构建/维护知识库三目录：main=整体概念/总体设计/模块架构/目录与分包；base=接口·数据规范/协议/DB schema；domain=领域概念/详细设计/服务架构/服务分层；每目录仅一个「路径名-index」。Invoke when 创建/更新项目知识库、doc/knowledge 目录结构，或新增 domain/main/base 文档。"
 ---
 
 # Knowledge Builder
@@ -40,17 +40,17 @@ description: "构建/维护知识库三目录 main/domain/base；每目录仅一
 doc/
 ├── knowledge/                         # ★ 知识库（仅此三子目录）
 │   ├── knowledge-index.md             # knowledge 层唯一索引
-│   ├── main/                          # 项目总体
-│   │   ├── knowledge-main-index.md    # main 唯一索引
-│   │   └── *.md                       # 总体设计 / 模块架构 / 代码整体分层 / 基础规则等
-│   ├── domain/                        # 与 doc/rd、<projects> 分类同名（+ common）
-│   │   ├── knowledge-domain-index.md  # domain 唯一索引
-│   │   └── <分类-slug|common>/
-│   │       ├── knowledge-domain-<分类>-index.md  # 该分类唯一索引
-│   │       └── *.md                   # overview + 可选子主题；总体设计/架构/规则/概念
-│   └── base/                          # 接口 / 协议 / 存储等基础
-│       ├── knowledge-base-index.md    # base 唯一索引
-│       └── *.md
+│   ├── main/                          # 整体概念 / 总体设计 / 模块架构 / 目录与分包
+│   │   ├── knowledge-main-index.md
+│   │   └── concepts.md / project-overview.md / architecture-modules.md / directory-structure-spec.md / code-packaging-spec.md
+│   ├── domain/                        # 领域概念 / 详细设计 / 服务架构 / 服务分层
+│   │   ├── knowledge-domain-index.md
+│   │   ├── snow_world/<主题>/ …
+│   │   ├── drama/<主题>/ …
+│   │   └── minigame/<主题>/ …
+│   └── base/                          # 接口规范 / 数据规范 / 协议 / DB schema / 交付门禁
+│       ├── knowledge-base-index.md
+│       └── http-api.md / db-schema.md / ai-delivery.md …
 ├── rd/                                # 需求（非 knowledge）
 ├── template/                          # 模板（非 knowledge）
 └── .agent/                            # Agent（非 knowledge）
@@ -60,13 +60,13 @@ doc/
 
 | 目录 | 写什么 | 不写什么 |
 |------|--------|----------|
-| **main** | 整个项目的总体设计、模块架构、代码**整体**分层规范、基础规则定义 | 单领域业务规则、具体 HTTP 接口表、单表 DDL 细节 |
-| **domain** | 每个领域服务的总体设计、模块架构、代码分层规范、业务规则定义、业务概念定义 | 跨项目通用接口总表（归 base）、仓库顶级目录规范（归 main） |
-| **base** | 接口、协议、存储等基础内容（如 http-api、db-schema、storage-protocol） | 领域业务流程、项目总体架构图 |
+| **main** | **整体概念定义**、**项目总体设计**、**模块架构**、**目录规范**、**代码分包规范** | 接口/数据规范细则（归 base）；单领域详细设计（归 domain） |
+| **base** | **接口规范**、**数据规范**、**协议**、**DB schema**、**交付门禁** | 目录规范与代码分包规范（归 main）；产品总体架构图（归 main）；领域业务流程（归 domain） |
+| **domain** | 各领域的**概念定义**、**详细设计**、**服务架构**、**服务分层** | 跨项目通用接口总表与全局规范（归 base）；仓库级总览图（归 main） |
 
 ### 3.2 继承规则（硬约束）
 
-**子领域没有明确规定的，以 `domain` 目录约定为准**；`domain` 仍未规定的，再上溯 `main` 的整体分层与基础规则。禁止在子领域重复发明与上级冲突的另一套分层。
+**子领域没有明确规定的，以 `domain` 目录约定为准**；`domain` 仍未规定的，再上溯 `main`。目录落盘与代码分包以 `main/directory-structure-spec.md`、`main/code-packaging-spec.md` 和 `main/project-overview.md` 为准。接口、数据、协议查 `base`。禁止在子领域改写 project-overview 的层序和 `projects/<业务>/{handler,service,repo}` 目录形态。
 
 ### 3.3 索引规范（硬约束）
 
@@ -79,21 +79,39 @@ doc/
 | `doc/knowledge/main/` | `knowledge-main-index.md` |
 | `doc/knowledge/domain/` | `knowledge-domain-index.md` |
 | `doc/knowledge/base/` | `knowledge-base-index.md` |
-| `doc/knowledge/domain/<分类-slug|common>/` | `knowledge-domain-<分类>-index.md` |
+| `doc/knowledge/domain/snow_world|drama|minigame/` | `knowledge-domain-snow_world-index.md` 等 |
+| `doc/knowledge/domain/<项目>/<主题>/` | `knowledge-domain-<项目>-<主题>-index.md` |
 
 3. **禁止**再使用裸名 `index.md` 作为知识库索引（与路径索引并存视为违规，须合并后删除 `index.md`）。
 4. 新增/删除正文文档后，必须更新**本目录**唯一索引，并视情况更新上级索引登记行。
 
 ### 3.4 领域子目录推荐正文（非索引）
 
-新建 `domain/<分类>/` 时至少（分类 slug 与 `doc/rd/<分类>/` 对齐；跨分类用 `common`）：
+新建领域时先选产品项目，再选主题：
+
+| 项目 | 路径 | 涵盖 |
+|------|------|------|
+| snow_world | `domain/snow_world/<主题>/` | 作品墙门户、手账、AI、数据、情报、common、相关 iOS |
+| drama | `domain/drama/<主题>/` | walker / operations / maker / seller、相关客户端 |
+| minigame | `domain/minigame/<主题>/` | 小游戏与 wechat-minigame |
+
+每个主题目录至少：
 
 | 文件 | 用途 |
 |------|------|
-| `overview.md` | 分类总体设计：功能、边界、核心流程 |
-| `knowledge-domain-<分类>-index.md` | 本目录唯一索引（文档列表 + 关联代码） |
+| `overview.md` | 详细设计入口：功能、边界、核心流程 |
+| `knowledge-domain-<项目>-<主题>-index.md` | 本目录唯一索引（文档列表 + 关联代码） |
 
-按需追加（文件名自定，须登记进唯一索引）：模块架构、分层说明、业务规则、业务概念等。未写明的条款继承 §3.2。
+按需追加（须登记进唯一索引），优先覆盖 domain 四类内容：
+
+| 建议文件 | 用途 |
+|----------|------|
+| `concepts.md` | 本领域概念定义 |
+| `design.md` | 详细设计（流程、规则、边界） |
+| `architecture.md` | 服务架构 |
+| `layering.md` | 服务分层（handler/service/repo 等落点） |
+
+未写明的条款继承 §3.2。
 
 ---
 
@@ -105,13 +123,14 @@ doc/
 2. 写入/校正四层索引：`knowledge-index.md`、`knowledge-main-index.md`、`knowledge-domain-index.md`、`knowledge-base-index.md`。
 3. `knowledge-index.md` 子目录列表**只**含 main / domain / base。
 
-### 4.2 新增分类领域
+### 4.2 新增主题领域
 
-1. `mkdir doc/knowledge/domain/<分类-slug>`（须与 `doc/rd/<分类>/` / `projects/<分类>/` 一致，或 `common`）
-2. 写 `overview.md`（总体设计）
-3. 写唯一索引 `knowledge-domain-<分类>-index.md`（含 overview 与关联代码；**不要**再写 `index.md`）
-4. 在 `knowledge-domain-index.md` 追加一行
-5. 若用户要同步架构总览，再改 `main/architecture-modules.md`（须用户明确要求同步时，或本任务即改知识库）
+1. 选定产品项目：`snow_world` / `drama` / `minigame`
+2. `mkdir doc/knowledge/domain/<项目>/<主题>`
+3. 写 `overview.md`（总体设计）
+4. 写唯一索引 `knowledge-domain-<项目>-<主题>-index.md`（含 overview 与关联代码；**不要**再写 `index.md`）
+5. 在对应 `knowledge-domain-<项目>-index.md` 追加一行；项目索引若新建则同步 `knowledge-domain-index.md`
+6. 若用户要同步架构总览，再改 `main/architecture-modules.md`（须用户明确要求同步时，或本任务即改知识库）
 
 ### 4.3 新增 main / base 文档
 
@@ -149,7 +168,8 @@ doc/
 
 ## 6. 对应位置
 
-- 本 Skill：[SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-builder/SKILL.md)
-- 知识库根索引：[knowledge-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/knowledge-index.md)
-- 目录规范正文：[directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/main/directory-structure-spec.md)
-- 联动读取：[knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-aware/SKILL.md)
+- 本 Skill：[SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-builder/SKILL.md)
+- 知识库根索引：[knowledge-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/knowledge-index.md)
+- 目录规范正文：[directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/directory-structure-spec.md)
+- 分包规范正文：[code-packaging-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/code-packaging-spec.md)
+- 联动读取：[knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-aware/SKILL.md)

@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+import fs from 'node:fs'
+import path from 'node:path'
 import {
   evaluate,
   exitCode,
@@ -13,6 +15,7 @@ function usage(): never {
   console.error(`用法: npx tsx scripts/delivery_workflow/src/cli.ts status <需求目录>
       npx tsx scripts/delivery_workflow/src/cli.ts next <需求目录>
       npx tsx scripts/delivery_workflow/src/cli.ts self-test
+      npx tsx scripts/delivery_workflow/src/cli.ts reset-retry <需求目录>
       npx tsx scripts/delivery_workflow/src/cli.ts print-stages`)
   process.exit(1)
 }
@@ -30,12 +33,28 @@ function main() {
     process.exit(selfTest(root))
   }
 
+  if (cmd === 'reset-retry') {
+    const arg = process.argv[3]
+    if (!arg) usage()
+    try {
+      const dir = resolveRdDir(root, arg)
+      const file = path.join(dir, '.gate-attempts.json')
+      if (fs.existsSync(file)) fs.rmSync(file)
+      process.stdout.write(JSON.stringify({ dir, reset: true }, null, 2) + '\n')
+      process.exit(0)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      console.error(msg)
+      process.exit(1)
+    }
+  }
+
   if (cmd === 'status' || cmd === 'next') {
     const arg = process.argv[3]
     if (!arg) usage()
     try {
       const dir = resolveRdDir(root, arg)
-      const report = evaluate(root, dir, { runCommands: true })
+      const report = evaluate(root, dir, { runCommands: true, recordRetry: cmd === 'next' })
       // 机器可读：stdout JSON
       process.stdout.write(JSON.stringify(report, null, 2) + '\n')
       printHuman(report)

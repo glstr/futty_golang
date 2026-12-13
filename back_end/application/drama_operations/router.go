@@ -5,10 +5,10 @@ import (
 	"github.com/glstr/futty_golang/back_end/application/snow_world/controller/middleware"
 	had "github.com/glstr/futty_golang/back_end/projects/drama_operations/handler/ad"
 	hpage "github.com/glstr/futty_golang/back_end/projects/drama_operations/handler/page"
-	hcontent "github.com/glstr/futty_golang/back_end/projects/drama_walker/handler/content"
 	hportrait "github.com/glstr/futty_golang/back_end/projects/drama_operations/handler/portrait"
 	hproduct "github.com/glstr/futty_golang/back_end/projects/drama_operations/handler/product"
-	hgrowth "github.com/glstr/futty_golang/back_end/projects/drama_walker/handler/growth"
+	hcontent "github.com/glstr/futty_golang/back_end/projects/drama_walker/content/handler"
+	hgrowth "github.com/glstr/futty_golang/back_end/projects/drama_walker/growth/handler"
 )
 
 func LoadRouter(e *gin.Engine) error {

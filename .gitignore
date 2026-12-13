@@ -14,6 +14,9 @@
 
 # Local data & logs
 data/
+# WHO 曲线是编译期 go:embed 资源，不能跟本地 data/ 一起忽略
+!back_end/projects/baby-journal/service/who/data/
+!back_end/projects/baby-journal/service/who/data/*.json
 log/
 *.log
 **/log.txt
@@ -31,6 +34,7 @@ bin/
 # Eval / score caches
 **/.score.json
 **/.eval.json
+**/.gate-attempts.json
 
 # Go / Node local
 *.test
