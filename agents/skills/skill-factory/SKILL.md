@@ -82,7 +82,7 @@ description: "Does X. Invoke when user asks for Y, or scenario Z occurs."
 
 ## 5. 对应代码 / 文档位置（链接）
 - 入口文件：[main.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/main.go)
-- 关联知识库：[architecture-modules.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/main/architecture-modules.md)
+- 关联知识库：[spec-architecture.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-architecture.md)
 ```
 
 ### 步骤 4：写入文件（真实路径 = agents/skills/）
@@ -148,7 +148,7 @@ mkdir -p agents/skills/<skill-name>
 |---|------------|------|------|
 | 1 | feishu-cli | agents/skills/feishu-cli/ | 飞书 CLI（lark-cli）集成。调用场景：创建云文档/消息/表格/日历等。 |
 | 2 | knowledge-aware | agents/skills/knowledge-aware/ | 知识库联动（强制读 doc + 改后确认同步）。 |
-| 3 | knowledge-builder | agents/skills/knowledge-builder/ | 知识库三目录 main/domain/base + 路径名-index。 |
+| 3 | knowledge-builder | agents/skills/knowledge-builder/ | 知识库三目录 main/domain/base；索引 index-xxx，规范 spec-xxx，总体设计 overview-xxx。 |
 | 4 | local-deployer | agents/skills/local-deployer/ | 本地部署启动脚本，封装 start_all.sh 启动/停止/重启/status/logs。 |
 | 5 | mysql-schema-applier | agents/skills/mysql-schema-applier/ | MySQL schema 双轨建表与校验。 |
 | 6 | rd-workflow | agents/skills/rd-workflow/ | RD 对照 RD005；新增功能：需求→技术→代码→再勾 progress。 |
@@ -194,8 +194,8 @@ head -n 5 .trae/skills/material-importer/SKILL.md
 
 | 文件 | 路径 |
 |------|------|
-| Skill 存储根目录（新建必须落此） | [agents/skills/](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/) |
-| Skill 索引（新增 Skill 必须更新）| [agent-skills-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/agent-skills-index.md) |
-| Agent 总索引（可选更新快速入口） | [agent-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/agent-index.md) |
-| command 目录 | [agents/command/](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/command/) |
+| Skill 存储根目录（新建必须落此） | [agents/skills/](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/) |
+| Skill 索引（新增 Skill 必须更新）| [agent-skills-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/agent-skills-index.md) |
+| Agent 总索引（可选更新快速入口） | [agent-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/agent-index.md) |
+| command 目录 | [agents/command/](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/command/) |
 | 软链接（仅供读取，禁止直接写） | `.cursor/skills` / `.trae/skills` → `agents/skills/` |

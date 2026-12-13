@@ -229,7 +229,7 @@ docker run --name snow-mysql -d \
   -e MYSQL_PASSWORD=301025 \
   mysql:8.0 --character-set-server=utf8mb3 --collation-server=utf8mb3_general_ci
 ```
-然后创建 `post_record` 表（DDL 见 [db-schema.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/base/db-schema.md)）。
+然后创建 `post_record` 表（DDL 见 [db-schema.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/base/db-schema.md)）。
 
 ### 5.2 ES + Kibana（Docker Compose）
 ```yaml
@@ -361,4 +361,4 @@ open http://localhost:5173/
 | 前端 API / Kibana URL | [front_end/snow_world/src/config/api.ts](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/front_end/snow_world/src/config/api.ts) |
 | 构建 / 启动脚本 | [build_backend.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/build_backend.sh)、[start_all.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/start_all.sh) |
 | Nginx 代理配置（可选） | [nginx.conf](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/conf/nginx_conf/nginx.conf) |
-| 更详细的架构文档 | [doc/knowledge/main/architecture-modules.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/main/architecture-modules.md) |
+| 更详细的架构文档 | [doc/knowledge/main/spec-architecture.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-architecture.md) |

@@ -13,9 +13,9 @@ agents/skills/
 ├── feishu-cli/                    # 飞书 CLI 集成技能
 │   └── SKILL.md                   # 安装 lark-cli、配置、云文档/消息/表格/日历/邮件用法
 ├── knowledge-aware/               # 知识库联动（先读 main/domain/base；用户要求才同步）
-│   └── SKILL.md                   # 三目录读取顺序/同步映射/路径名-index 规范
+│   └── SKILL.md                   # 三目录读取顺序/同步映射/index-xxx 规范
 ├── knowledge-builder/             # 知识库目录与文档骨架构建
-│   └── SKILL.md                   # 仅 main/domain/base；每目录唯一路径名-index
+│   └── SKILL.md                   # 仅 main/domain/base；每目录唯一index-xxx
 ├── local-deployer/                # 本地部署与启动全栈服务
 │   └── SKILL.md                   # scripts/start_all.sh 统一启动：start/stop/restart/status/logs/health
 ├── mysql-schema-applier/          # MySQL 容器内建表/扩表/schema 同步助手
@@ -29,7 +29,7 @@ agents/skills/
 │   └── references/
 │       └── commands.md            # trigger 事件、listen flags、嵌套参数、插件补充
 ├── project-layout/                # 落盘：先读知识库目录规范与分包规范
-│   └── SKILL.md                   # 正文在 directory-structure-spec 与 code-packaging-spec
+│   └── SKILL.md                   # 正文在 spec-directory-structure 与 spec-code-packaging
 ├── ai-coding-landscape/           # 检索当前 AI Coding 主流思路与落地
 │   ├── SKILL.md                   # 知识库 / 流程 / harness / 应用方式 检索步骤与报告模板
 │   └── references/
@@ -57,14 +57,14 @@ agents/skills/
 | # | Skill 名 | 触发场景（何时 Invoke） | 入口链接 |
 |---|---------|----------------------|---------|
 | 1 | **feishu-cli** | 用户要求安装/使用 Feishu/Lark CLI、创建云文档/表格、发飞书消息/日历/邮件/审批等 | [feishu-cli/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/feishu-cli/SKILL.md) |
-| 2 | **knowledge-aware** | 改代码前先读三目录：**main** 概念/总体设计/模块架构，**base** 规范/接口/协议/schema，**domain** 领域概念/详细设计/服务架构/分层；改完**不**主动同步，仅用户明确要求时写入；索引一律「路径名-index」 | [knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-aware/SKILL.md) |
-| 3 | **knowledge-builder** | 用户要求创建/更新项目知识库或 `doc/knowledge` 目录结构时：知识库**只保留 main/domain/base**；**main**=整体概念/总体设计/模块架构；**base**=设计规范/接口规范/数据规范/协议/DB schema；**domain**=领域概念/详细设计/服务架构/服务分层（按 snow_world/drama/minigame）；**每目录仅一个路径名-index** | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-builder/SKILL.md) |
+| 2 | **knowledge-aware** | 改代码前先读三目录：**main** 概念/总体设计/模块架构，**base** 规范/接口/协议/schema，**domain** 领域概念/详细设计/服务架构/分层；改完**不**主动同步，仅用户明确要求时写入；索引一律「index-xxx」 | [knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-aware/SKILL.md) |
+| 3 | **knowledge-builder** | 用户要求创建/更新项目知识库或 `doc/knowledge` 目录结构时：知识库**只保留 main/domain/base**；**main**=整体概念/总体设计/模块架构；**base**=设计规范/接口规范/数据规范/协议/DB schema；**domain**=领域概念/详细设计/服务架构/服务分层（按 snow_world/drama/minigame）；**每目录仅一个index-xxx** | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-builder/SKILL.md) |
 | 4 | **local-deployer** | 用户要求启动/部署/重启/停止服务、排查服务启动问题（后端 8882 + 前端 5173 + MySQL/ES/Kibana）| [local-deployer/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/local-deployer/SKILL.md) |
 | 5 | **rd-workflow** | 用户要求**开新需求/立项/写 PRD/开 Tech Design/写测试 Case/给已有 RD 加功能/更新进度**。每个 RD **四件套**：requirement（背景/场景/功能/交互）+ tech-design（架构/方案/拆解/接口）+ progress（任务勾选）+ test-cases（场景/步骤/预期/完成情况）。已有 RD 新增功能：先改文档 → 再写代码 → **完成后**勾 progress 与测试 Case。 | [rd-workflow/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/rd-workflow/SKILL.md) |
 | 6 | **skill-factory** | 用户要求**创建/新增/构建 Skill**、设置 Skill 模板、为本项目定制 Skill（注意：与全局 builtin skill-creator 共存，本项目优先走 factory 强制写入本目录机制） | [skill-factory/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/skill-factory/SKILL.md) |
 | 7 | **mysql-schema-applier** | 用户要求**建表 / 导入表 / 初始化数据库 / 同步 schema / 应用 DDL**到 `snow` 库；自动走 snow_mysql Docker 容器优先 + 本机 MySQL fallback，双轨验证（第一轨静态 SQL dump 直导 + 第二轨 Go InitSchema 与后端启动链路同源）+ 列数/索引/字符集/幂等 5 项校验，强制 utf8mb3 + BIGINT UNSIGNED unix ms + (status, deleted_at) 软删除双字段三条红线。 | [mysql-schema-applier/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/mysql-schema-applier/SKILL.md) |
 | 8 | **stripe-cli** | 用户要求**安装/使用 Stripe CLI**、`stripe login` / `sandbox create`、本地 `listen --forward-to` Webhook 联调、`trigger` 测试事件、或用 CLI 操作 customers / payment_intents / checkout sessions 等资源 API；默认强制 test/sandbox，禁止未授权 live 写操作。 | [stripe-cli/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/stripe-cli/SKILL.md) |
-| 9 | **project-layout** | 在本项目**新建/移动/输出文件**、选路径、脚手架，或在 `back_end/` **新增/改写/移动 Go**、加 HTTP 接口时：先读知识库 main 的目录规范；写 Go 再读分包规范。分包遵守 project-overview。领域专页只补充命名。本 Skill 不复述这两份正文 | [project-layout/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/project-layout/SKILL.md) |
+| 9 | **project-layout** | 在本项目**新建/移动/输出文件**、选路径、脚手架，或在 `back_end/` **新增/改写/移动 Go**、加 HTTP 接口时：先读知识库 main 的目录规范；写 Go 再读分包规范。分包遵守 overview-futty。领域有 spec-code-packaging 则按专页。本 Skill 不复述这两份正文 | [project-layout/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/project-layout/SKILL.md) |
 | 10 | **ai-coding-landscape** | 用户询问 **AI Coding 主流方式 / 落地 / 新思路 / 成熟应用模式 / 优缺点**、知识库、规格流程、**harness**，或应用方式（计划模式、worktree、云端 issue、MCP、hooks、评审）时，检索思路、开源库与落地 case。应用模式必须写怎么用、优点、缺点，且每条利弊附来源；基线目录必须再经实时检索核对，不直接改仓库 | [ai-coding-landscape/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/ai-coding-landscape/SKILL.md) |
 | 11 | **overseas-payment-research** | 用户要求调研**海外支付平台**（苹果 App Store、Google Play、Stripe、PayPal 等）的能力、基础概念、商品价格、接入、一次性与订阅促销、扣费失败、支付方式和汇率时，按官方文档成文。安装或联调 Stripe CLI 不走本 Skill | [overseas-payment-research/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/overseas-payment-research/SKILL.md) |
 | 12 | **delivery-workflow** | 用户要求**从需求做到部署就绪**、检查某个 RD 下一阶段，或落地本仓 AI 交付工作流。先跑 Delivery CLI `next`，只做下一阶段；页面/自述不算 All Passed。开新需求仍走 rd-workflow；只启动服务仍走 local-deployer | [delivery-workflow/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/delivery-workflow/SKILL.md) |
@@ -90,7 +90,7 @@ agents/skills/
 4. **新增 Skill 标准化入口**：请使用 `skill-factory` 按 6 步流程创建（确认要素 → frontmatter → 正文骨架 → 写入本目录 → 更新本索引表格 → 3 项验证），避免手工散建。
 5. **查重说明**：禁止与本索引 1~5 重名，禁止与全局 builtin（`skill-creator`、`code-review`、`debugger`、`generate-mini-app`、`feishu-cli`、`local-deployer`、`knowledge-aware`、`knowledge-builder`）同名，必要时加 `project-` / 领域前缀。
 6. **构建规范 & 自动化验证（关键工具）**：
-   - 完整规范文档（3 层架构/黄金公式/L0 L1 L2 三级验证清单/评分卡）：[doc/knowledge/base/skill-build-and-validate.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/base/skill-build-and-validate.md)
+   - 完整规范文档（3 层架构/黄金公式/L0 L1 L2 三级验证清单/评分卡）：[doc/knowledge/base/spec-skill.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/base/spec-skill.md)
    - 一键验证脚本（L0 12 项 100% 自动化 + L1 6 项启发式）：`./scripts/validate_skill.sh <skill-name|all>`，位置 [scripts/validate_skill.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/validate_skill.sh)
    - 当前本项目 5 个 Skill 基线：FAIL=0，L0 60/60=100%，L1 24/24=96%，综合 5 个 A+。每次新增/修改 Skill 后必跑。
 

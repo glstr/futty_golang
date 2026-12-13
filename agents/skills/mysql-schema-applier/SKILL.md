@@ -157,10 +157,10 @@ done
 - Config 读取 & DB 句柄初始化：[config.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/infra/global/config.go)
 
 ### 6.4 关联知识库
-- DB 规范（utf8mb3/unix ms/软删除双字段/禁止 DROP）：[db-schema.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/base/db-schema.md)
-- 目录结构规范（scripts/tools / scripts/sql 落点）：[directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/main/directory-structure-spec.md)
+- DB 规范（utf8mb3/unix ms/软删除双字段/禁止 DROP）：[db-schema.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/base/db-schema.md)
+- 目录结构规范（scripts/tools / scripts/sql 落点）：[spec-directory-structure.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-directory-structure.md)
 
 ### 6.5 Skill 自检 & 质量标准
-- Skill 构建规范 & L0/L1 三级验证：[skill-build-and-validate.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/knowledge/base/skill-build-and-validate.md)
+- Skill 构建规范 & L0/L1 三级验证：[spec-skill.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/base/spec-skill.md)
 - Skill 一键校验脚本（L0 12项自动化 + L1 6项）：[validate_skill.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/validate_skill.sh)
 - 本 Skill 索引条目：[agent-skills-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/agent-skills-index.md)

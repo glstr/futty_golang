@@ -31,7 +31,12 @@ sequenceDiagram
   FE->>BE: call
 \`\`\`
 ## 详细设计
-修改点：ok.txt
+改动点：ok.txt
+影响面：新增文件
+现有流程：无
+现有功能：无
+依赖：无
+实现顺序：1. ok.txt
 ## 接口
 ### 创建
 变更：新增
@@ -98,6 +103,22 @@ EOF
 
 const PROG = '## 1. 功能 F01（0/1）\n\n- [ ] A1 待做\n'
 const CR_OK = '{"status":"approved","skill":"code-review","blocking":[]}\n'
+const CR_REPORT = `# 代码评审报告
+
+## 代码实现的功能
+- F01 示例功能
+
+## 对现有系统的影响
+- 无
+
+## 代码CR意见
+无阻塞性问题
+`
+
+function passCr(dir: string) {
+  write(path.join(dir, 'cr.json'), CR_OK)
+  write(path.join(dir, 'cr-report.md'), CR_REPORT)
+}
 
 function assertState(
   label: string,
@@ -128,6 +149,7 @@ function passDocs(dir: string, techExtra = '') {
   write(path.join(dir, 'requirement.md'), REQ)
   write(path.join(dir, 'tech-design.md'), TECH + techExtra)
   write(path.join(dir, 'tests/be.py'), BE_PY)
+  write(path.join(dir, 'test-cases.md'), '现有流程：无\n现有功能：无\n')
 }
 
 export function selfTest(root: string): number {
@@ -154,6 +176,36 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'requirement.md'), '### F01 甲\n验收：要有动线\n')
     assertState('缺用户动线', root, dir, 2, '需求文档', '未通过', fail)
 
+    dir = path.join(base, 'fe-no-proto')
+    write(path.join(dir, 'requirement.md'), REQ + '\n## 功能列表\n前端登录页\n')
+    report = assertState('功能列表缺原型图', root, dir, 2, '需求文档', '未通过', fail)
+    if (!report.stages[0]?.reason?.includes('原型图')) {
+      console.error(`FAIL 功能列表缺原型图原因不对: ${report.stages[0]?.reason}`)
+      fail.n++
+    }
+
+    dir = path.join(base, 'fe-proto-flow')
+    write(
+      path.join(dir, 'requirement.md'),
+      REQ + '\n## 功能列表\n前端登录页\n## 原型图\n```mermaid\nflowchart TB\n  A[模块：页头] --> B[功能：显示标题]\n```\n## 交互图\n```mermaid\nflowchart TB\n  A-->B\n```\n',
+    )
+    report = assertState('原型图不能是流程图', root, dir, 2, '需求文档', '未通过', fail)
+    if (!report.stages[0]?.reason?.includes('流程图')) {
+      console.error(`FAIL 原型图不能是流程图原因不对: ${report.stages[0]?.reason}`)
+      fail.n++
+    }
+
+    dir = path.join(base, 'fe-proto-no-module')
+    write(
+      path.join(dir, 'requirement.md'),
+      REQ + '\n## 功能列表\n前端登录页\n## 原型图\n登录页一块空白\n## 交互图\n```mermaid\nflowchart TB\n  A-->B\n```\n',
+    )
+    report = assertState('原型图未标模块', root, dir, 2, '需求文档', '未通过', fail)
+    if (!report.stages[0]?.reason?.includes('模块')) {
+      console.error(`FAIL 原型图未标模块原因不对: ${report.stages[0]?.reason}`)
+      fail.n++
+    }
+
     dir = path.join(base, 'no-tech')
     write(path.join(dir, 'requirement.md'), REQ)
     report = assertState('缺技术文档', root, dir, 2, '技术文档', '未通过', fail)
@@ -171,6 +223,17 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'requirement.md'), REQ)
     write(path.join(dir, 'tech-design.md'), 'F01 已写，没有架构图\n')
     assertState('缺架构图', root, dir, 2, '技术文档', '未通过', fail)
+
+    dir = path.join(base, 'no-impact')
+    write(path.join(dir, 'requirement.md'), REQ)
+    write(path.join(dir, 'tech-design.md'), TECH.replace('影响面：新增文件\n', ''))
+    write(path.join(dir, 'tests/be.py'), BE_PY)
+    write(path.join(dir, 'test-cases.md'), '现有流程：无\n现有功能：无\n')
+    report = assertState('详细设计缺影响面', root, dir, 2, '技术文档', '未通过', fail)
+    if (!report.stages[1]?.reason?.includes('影响面')) {
+      console.error(`FAIL 详细设计缺影响面原因不对: ${report.stages[1]?.reason}`)
+      fail.n++
+    }
 
     dir = path.join(base, 'no-http-script')
     passDocs(dir)
@@ -285,6 +348,21 @@ export function selfTest(root: string): number {
       fail.n++
     }
 
+    dir = path.join(base, 'group-cr')
+    write(path.join(dir, 'ok.txt'), 'ok\n')
+    passDocs(dir)
+    write(path.join(dir, 'progress.md'), PROG)
+    write(
+      path.join(dir, 'workflow.env'),
+      `code=${dir}/ok.txt\ngroups=a\ntest_fe=true\ntest_be=true\nrelease=true\n`,
+    )
+    passCr(dir)
+    report = assertState('分组缺少评审', root, dir, 2, '代码评审', '未通过', fail)
+    if (!report.stages[4]?.reason?.includes('组 a')) {
+      console.error(`FAIL 分组缺少评审原因不对: ${report.stages[4]?.reason}`)
+      fail.n++
+    }
+
     dir = path.join(base, 'bad-test')
     write(path.join(dir, 'ok.txt'), 'ok\n')
     write(path.join(dir, 'fe.sh'), '#!/bin/sh\necho fe-fail\nexit 1\n')
@@ -293,9 +371,9 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'progress.md'), PROG)
     write(
       path.join(dir, 'workflow.env'),
-      `code=${dir}/ok.txt\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
+      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
     )
-    write(path.join(dir, 'cr.json'), CR_OK)
+    passCr(dir)
     report = assertState('自测失败', root, dir, 2, '自动化测试', '未通过', fail)
     if (!report.stages[5]?.reason?.includes('原因')) {
       console.error('FAIL 自测失败未给出原因')
@@ -314,9 +392,9 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'progress.md'), PROG)
     write(
       path.join(dir, 'workflow.env'),
-      `code=${dir}/ok.txt\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
+      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
     )
-    write(path.join(dir, 'cr.json'), CR_OK)
+    passCr(dir)
     report = assertState('测试报告缺少总结', root, dir, 2, '自动化测试', '未通过', fail)
     if (!report.stages[5]?.reason?.includes('总结')) {
       console.error(`FAIL 测试报告缺少总结原因不对: ${report.stages[5]?.reason}`)
@@ -331,9 +409,9 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'progress.md'), PROG)
     write(
       path.join(dir, 'workflow.env'),
-      `code=${dir}/ok.txt\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=false\n`,
+      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=false\n`,
     )
-    write(path.join(dir, 'cr.json'), CR_OK)
+    passCr(dir)
     assertState('部署就绪失败', root, dir, 2, '部署', '未通过', fail)
 
     dir = path.join(base, 'all-pass')
@@ -344,9 +422,9 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'progress.md'), '## 1. 功能 F01（1/1）\n\n- [x] A1 完成\n')
     write(
       path.join(dir, 'workflow.env'),
-      `code=${dir}/ok.txt\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
+      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
     )
-    write(path.join(dir, 'cr.json'), CR_OK)
+    passCr(dir)
     report = assertState('七阶段通过', root, dir, 0, '部署', '通过', fail)
     if (!report.test_report?.includes('## 总结') || !report.test_report.includes('## 用例')) {
       console.error('FAIL 七阶段通过时没有带回测试报告')
@@ -361,7 +439,7 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'progress.md'), PROG)
     write(
       path.join(dir, 'workflow.env'),
-      `code=${dir}/ok.txt\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\ncr_skip=1\n`,
+      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\ncr_skip=1\n`,
     )
     assertState('cr_skip 可通过', root, dir, 0, '代码评审', '通过', fail)
 
@@ -369,13 +447,106 @@ export function selfTest(root: string): number {
     fs.mkdirSync(dir)
     const first = evaluate(root, dir, { runCommands: true, recordRetry: true })
     const second = evaluate(root, dir, { runCommands: true, recordRetry: true })
-    if (first.retry_count !== 1 || first.rewind_to !== '需求文档' || second.needs_human !== true) {
+    if (
+      first.retry_count !== 1 ||
+      first.cause_stage !== '需求文档' ||
+      first.rewind_to !== '需求文档' ||
+      second.needs_human !== true
+    ) {
       console.error(
-        `FAIL 连续失败回退: first=${first.retry_count}/${first.rewind_to} second_human=${second.needs_human}`,
+        `FAIL 连续失败回退: first=${first.retry_count}/${first.cause_stage} second_human=${second.needs_human}`,
       )
       fail.n++
     } else {
       console.log('PASS 连续失败两次后转人工')
+    }
+
+    dir = path.join(base, 'cr-cause')
+    write(path.join(dir, 'ok.txt'), 'ok\n')
+    passDocs(dir)
+    write(path.join(dir, 'progress.md'), PROG)
+    write(
+      path.join(dir, 'workflow.env'),
+      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
+    )
+    const missingCr = evaluate(root, dir, { runCommands: false, recordRetry: true })
+    if (missingCr.stages[4]?.state !== '未通过' || missingCr.cause_stage !== '代码评审') {
+      console.error(`FAIL 缺 cr.json 应停在代码评审: ${missingCr.cause_stage} ${missingCr.next_action}`)
+      fail.n++
+    } else {
+      console.log('PASS 缺 cr.json 的原因是代码评审')
+    }
+    write(path.join(dir, 'cr.json'), '{"status":"approved","skill":"code-review","blocking":[{"id":"b1"}]}\n')
+    const blocking = evaluate(root, dir, { runCommands: false, recordRetry: true })
+    if (!/阻塞/.test(blocking.stages[4]?.reason || '') || blocking.cause_stage !== '代码' || blocking.needs_human) {
+      console.error(
+        `FAIL 阻塞项应回到代码: cause=${blocking.cause_stage} human=${blocking.needs_human} ${blocking.stages[4]?.reason}`,
+      )
+      fail.n++
+    } else {
+      console.log('PASS 评审阻塞项回到代码')
+    }
+
+    dir = path.join(base, 'no-deploy')
+    write(path.join(dir, 'ok.txt'), 'ok\n')
+    write(path.join(dir, 'fe.sh'), '#!/bin/sh\nexit 0\n')
+    write(path.join(dir, 'be.sh'), BE_OK)
+    passDocs(dir)
+    write(path.join(dir, 'progress.md'), PROG)
+    write(
+      path.join(dir, 'workflow.env'),
+      `code=${dir}/ok.txt\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
+    )
+    passCr(dir)
+    report = assertState('缺本地部署', root, dir, 2, '自动化测试', '未通过', fail)
+    if (!report.stages[5]?.reason?.includes('deploy_local')) {
+      console.error(`FAIL 缺本地部署原因不对: ${report.stages[5]?.reason}`)
+      fail.n++
+    }
+
+    dir = path.join(base, 'bad-deploy')
+    const testMarker = path.join(dir, 'tested')
+    write(path.join(dir, 'ok.txt'), 'ok\n')
+    write(path.join(dir, 'be.sh'), BE_OK)
+    passDocs(dir)
+    write(path.join(dir, 'progress.md'), PROG)
+    write(
+      path.join(dir, 'workflow.env'),
+      `code=${dir}/ok.txt\ndeploy_local=echo "go build failed: undefined: Foo" >&2; exit 1\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
+    )
+    write(path.join(dir, 'fe.sh'), `#!/bin/sh\ntouch ${testMarker}\nexit 0\n`)
+    passCr(dir)
+    const badDeploy = evaluate(root, dir, { runCommands: true, recordRetry: true })
+    if (
+      badDeploy.stages[5]?.state !== '未通过' ||
+      !/本地部署失败/.test(badDeploy.stages[5]?.reason || '') ||
+      badDeploy.cause_stage !== '代码' ||
+      fs.existsSync(testMarker)
+    ) {
+      console.error(
+        `FAIL 本地部署失败应不跑测试并回到代码: cause=${badDeploy.cause_stage} tested=${fs.existsSync(testMarker)} ${badDeploy.stages[5]?.reason}`,
+      )
+      fail.n++
+    } else {
+      console.log('PASS 本地编译失败时不跑测试并回到代码')
+    }
+
+    dir = path.join(base, 'cr-report-block')
+    write(path.join(dir, 'ok.txt'), 'ok\n')
+    passDocs(dir)
+    write(path.join(dir, 'progress.md'), PROG)
+    write(path.join(dir, 'workflow.env'), `code=${dir}/ok.txt\nrelease=true\n`)
+    write(path.join(dir, 'cr.json'), CR_OK)
+    write(
+      path.join(dir, 'cr-report.md'),
+      CR_REPORT.replace('无阻塞性问题', '- **阻塞** 示例问题必须先改\n'),
+    )
+    const reportBlock = evaluate(root, dir, { runCommands: false, recordRetry: true })
+    if (reportBlock.cause_stage !== '代码' || !/阻塞性意见/.test(reportBlock.stages[4]?.reason || '')) {
+      console.error(`FAIL 报告中的阻塞意见应回到代码: ${reportBlock.cause_stage} ${reportBlock.stages[4]?.reason}`)
+      fail.n++
+    } else {
+      console.log('PASS 报告中的阻塞意见回到代码')
     }
   } finally {
     fs.rmSync(base, { recursive: true, force: true })

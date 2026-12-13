@@ -5,7 +5,7 @@ How this repo uses agents to move a requirement from documents to deploy-readine
 ## Language
 
 **Delivery Gate**:
-A machine-checkable stage in the seven-stage delivery sequence whose pass/fail comes only from the **Delivery CLI**. The first failure returns to the previous stage with a reason. A second consecutive failure of the same stage stops for a human to choose where to restart.
+A machine-checkable stage in the seven-stage delivery sequence whose pass/fail comes only from the **Delivery CLI**. A passing stage continues into the next one. The first failure names the stage that caused it (`cause_stage`) and restarts there. A second consecutive failure of the same stage stops for a human to choose where to restart.
 _Avoid_: Soft checkpoint, vibe check, UI green light
 
 **Delivery CLI**:

@@ -31,15 +31,15 @@ description: "新建、移动或选择路径时先读知识库目录规范；写
 
 ### 3.1 任何新路径：先读目录规范
 
-1. Read [knowledge-main-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/knowledge-main-index.md)，打开「项目目录结构规范」链接的那一篇。当前是 [directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/directory-structure-spec.md)。索引若改了入口，以索引为准。
+1. Read [index-main.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/index-main.md)，打开「项目目录结构规范」链接的那一篇。当前是 [spec-directory-structure.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-directory-structure.md)。索引若改了入口，以索引为准。
 2. Read 该文全文。按它的顶级目录、写入边界和 §9 决策流程选路径。
 3. 规范里没有对应项：先问人。不要在仓库根发明新的业务顶级目录。
 
 ### 3.2 写 back_end 的 Go：再读分包规范
 
-1. 仍从知识库 main 索引打开「项目代码分包规范」。当前是 [code-packaging-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/code-packaging-spec.md)。Read 全文。层序和 `projects/<业务>/{handler,service,repo}` 以 [project-overview.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/project-overview.md) §3.1 / §3.2 为准，分包规范只展开落点。
-2. 按本次要改的 project，在 `doc/knowledge/domain/` 查找 `code-packaging-spec.md`。有则 Read 全文。专页只补充领域名、命名和对象，不得改写 project-overview 的层序和目录形态。已知专页：[drama_walker 代码分包规范](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/domain/drama/drama_walker/back_end/code-packaging-spec.md)。
-3. 按全局分包规范的「新增代码决策」选目录，然后写代码。
+1. 仍从知识库 main 索引打开「项目代码分包规范」。当前是 [spec-code-packaging.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-code-packaging.md)。Read 全文。层序和 `projects/<业务>/{handler,service,repo}` 以 [overview-futty.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/overview-futty.md) §3.1 / §3.2 为准，分包规范只展开落点。
+2. 按本次要改的领域，在 `doc/knowledge/domain/` 查找 `spec-code-packaging.md`。有则按专页执行。没有则按上一步的项目级分包规范执行。已知专页：[drama_walker 代码分包规范](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/domain/drama/drama_walker/back_end/spec-code-packaging.md)。代码规范、函数流程规范同样先找领域文件，没有再读 `base/`。目录规范与架构规范只读 `main`。
+3. 按刚确定的那份分包规范里的「新增代码决策」选目录，然后写代码。
 4. 写完后用规范里的依赖方向核对本次新增 import。违反则改落点，不放宽规范。
 
 handler、service、repo、infra 各自允许做什么，以规范原文句子为准。
@@ -52,16 +52,17 @@ handler、service、repo、infra 各自允许做什么，以规范原文句子�
 |------|----------|------|
 | 落点在目录规范里对不上 | 没读知识库，或用了过期记忆 | 停。重读 §3.1 全文后再落 |
 | 新 Go 包路径分包规范里没有 | 没读分包规范，或只记得旧分层 | 停。重读 §3.2 全文后再落 |
-| 专页把领域目录放到 handler/service/repo 外面 | 沿用了旧的领域优先目录 | 按 project-overview 的 `projects/<业务>/{handler,service,repo}/<领域>` 落 |
+| 领域有分包专页，新文件却按项目级三层硬套 | 没读领域专页 | 按该领域的 `spec-code-packaging.md` 落；没有专页才用 main |
 | 只改了 Go 里的 SQL 字符串 | 表结构没进 `sql/` | 同时走 `mysql-schema-applier` |
 
 ## 5. 对应位置
 
-- 规范索引：[knowledge-main-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/knowledge-main-index.md)
-- 总体设计：[project-overview.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/project-overview.md)
-- 目录规范：[directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/directory-structure-spec.md)
-- 分包规范：[code-packaging-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/code-packaging-spec.md)
-- drama_walker 专页：[code-packaging-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/domain/drama/drama_walker/back_end/code-packaging-spec.md)
+- 文件命名：[spec-file-naming.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/spec-file-naming.md)
+- 规范索引：[index-main.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/index-main.md)
+- 总体设计：[overview-futty.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/overview-futty.md)
+- 目录规范：[spec-directory-structure.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-directory-structure.md)
+- 分包规范：[spec-code-packaging.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-code-packaging.md)
+- drama_walker 专页：[spec-code-packaging.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/domain/drama/drama_walker/back_end/spec-code-packaging.md)
 - 建表：[mysql-schema-applier/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/mysql-schema-applier/SKILL.md)
 
 ## 6. 最小示例

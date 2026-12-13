@@ -26,9 +26,11 @@ export interface GateReport {
   all_passed: boolean
   /** 同一阶段连续未通过次数；仅 next 会计数 */
   retry_count?: number
-  /** 第 1 次失败时应回到的阶段 */
+  /** 导致本次失败的阶段。通过后从这里重新执行，并自动进入后续阶段 */
   rewind_to?: StageName
-  /** 同一阶段连续失败达到 2 次，停止自动回退 */
+  /** 与 rewind_to 相同，写出「导致失败的阶段」 */
+  cause_stage?: StageName
+  /** 同一阶段连续失败达到 2 次，停止自动重做 */
   needs_human?: boolean
   /** 后端自动化测试打出的测试报告；总结在前，用例明细在后 */
   test_report?: string
@@ -40,6 +42,9 @@ export interface WorkflowEnv {
   testFe: string
   testBe: string
   release: string
+  /** 自测前按 local-deployer 重编前后端并启动本地服务的命令 */
+  deployLocal: string
   cr: string
   crSkip: boolean
+  groups: string[]
 }

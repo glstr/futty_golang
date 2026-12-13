@@ -72,8 +72,10 @@ function parseEnv(envPath: string): WorkflowEnv {
     testFe: '',
     testBe: '',
     release: '',
+    deployLocal: '',
     cr: '',
     crSkip: false,
+    groups: [] as string[],
   }
   const body = readText(envPath)
   for (const raw of body.split('\n')) {
@@ -84,8 +86,16 @@ function parseEnv(envPath: string): WorkflowEnv {
     else if (line.startsWith('test_be=')) env.testBe = line.slice('test_be='.length)
     else if (line.startsWith('test=')) env.test = line.slice(5)
     else if (line.startsWith('release=')) env.release = line.slice(8)
+    else if (line.startsWith('deploy_local=')) env.deployLocal = line.slice('deploy_local='.length)
     else if (line.startsWith('cr=')) env.cr = line.slice(3)
     else if (line === 'cr_skip=1' || line === 'cr_skip=true') env.crSkip = true
+    else if (line.startsWith('groups=')) {
+      env.groups = line
+        .slice('groups='.length)
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+    }
   }
   return env
 }
@@ -132,6 +142,13 @@ function progressGaps(featureIDs: string[], progressBody: string): string[] {
   return gaps
 }
 
+/** 本地服务的请求不能经过 http_proxy，否则 localhost 会变成代理返回的 502。 */
+function localEnv(): NodeJS.ProcessEnv {
+  const local = '127.0.0.1,localhost,::1'
+  const merge = (v?: string) => (v ? `${v},${local}` : local)
+  return { ...process.env, NO_PROXY: merge(process.env.NO_PROXY), no_proxy: merge(process.env.no_proxy) }
+}
+
 function runShell(root: string, cmd: string): { ok: boolean; tail: string; text: string } {
   const tailOf = (text: string) => text.trim().split('\n').slice(-3).join(' ')
   try {
@@ -140,6 +157,7 @@ function runShell(root: string, cmd: string): { ok: boolean; tail: string; text:
       encoding: 'utf8',
       shell: '/bin/bash',
       stdio: ['ignore', 'pipe', 'pipe'],
+      env: localEnv(),
     })
     const text = String(out || '')
     return { ok: true, text, tail: tailOf(text) }
@@ -193,6 +211,21 @@ function requirementExtra(body: string): string | null {
   if (!/用户动线/.test(body)) return '需求文档没有用户动线'
   if (!hasMermaid(body, /```mermaid[\s\S]*?(flowchart|graph )/i)) {
     return '用户动线缺少动线图（mermaid flowchart）'
+  }
+  const features = sliceHeading(body, '功能列表')
+  if (features && /前端|页面|界面/.test(features)) {
+    const proto = sliceHeading(body, '原型图')
+    if (!proto) return '功能列表涉及前端，但没有原型图'
+    if (/```mermaid[\s\S]*?(flowchart|graph )/i.test(proto)) {
+      return '原型图不能是流程图，要画实际页面的示意图'
+    }
+    if (!/模块/.test(proto) || !/功能/.test(proto)) {
+      return '原型图没有标出前端模块及其功能'
+    }
+    const interact = sliceHeading(body, '交互图')
+    if (!interact || !/```mermaid/i.test(interact)) {
+      return '功能列表涉及前端，但没有交互图'
+    }
   }
   return null
 }
@@ -356,7 +389,14 @@ function techExtra(dir: string, body: string): string | null {
     return '功能流程缺少时序图（mermaid sequenceDiagram）'
   }
   if (!/详细设计/.test(body)) return '缺少详细设计'
-  if (!/修改点/.test(body)) return '详细设计未写清全部修改点'
+  if (!/修改点|改动点/.test(body)) return '详细设计未写清全部改动点'
+  if (!/影响面/.test(body)) return '详细设计未写每个改动点的影响面'
+  if (!/现有流程/.test(body) || !/现有功能/.test(body)) {
+    return '详细设计未标明对现有流程和现有功能的影响'
+  }
+  if (!/依赖/.test(body) || !/实现顺序/.test(body)) {
+    return '详细设计未写改动点的依赖关系和实现顺序'
+  }
   if (/备选|方案\s*[AB2二]|方案一|方案二/.test(body)) {
     if (!/对比|优劣/.test(body) || !/选择|采用|选定/.test(body)) {
       return '存在多个方案，但未对比优劣并写明最终选择'
@@ -374,7 +414,13 @@ function techExtra(dir: string, body: string): string | null {
   if (!/后端测试/.test(body) || !/HTTP/i.test(body) || !/断言/.test(body)) {
     return '测试方案缺少后端 HTTP 接口断言'
   }
-  return httpCaseGap(dir, body)
+  const httpGap = httpCaseGap(dir, body)
+  if (httpGap) return httpGap
+  const cases = readText(path.join(dir, 'test-cases.md'))
+  if (!/现有流程|现有功能/.test(cases)) {
+    return '测试 Case 未体现改动点对现有流程或现有功能的影响'
+  }
+  return null
 }
 
 function layoutIssue(root: string, codePath: string): string | null {
@@ -385,8 +431,11 @@ function layoutIssue(root: string, codePath: string): string | null {
   const allowed = LAYOUT_PREFIXES.some((pre) => norm === pre.slice(0, -1) || norm.startsWith(pre))
   if (!allowed) return `${norm} 不在知识库允许的落盘目录`
   if (norm.startsWith('back_end/') && norm.endsWith('.go')) {
-    if (norm.includes('/dal/') || norm.startsWith('back_end/service/')) {
-      return `${norm} 不符合分包规范（禁止 dal/ 与顶层 service/）`
+    if (norm.startsWith('back_end/service/')) {
+      return `${norm} 不符合分包规范（禁止 back_end 顶层 service/）`
+    }
+    if (norm.includes('/dal/') && !norm.includes('/repo/')) {
+      return `${norm} 不符合分包规范（dal 只能放在 repo 下）`
     }
   }
   return null
@@ -417,6 +466,49 @@ function blockingCount(blocking: unknown): number | null {
   if (Array.isArray(blocking)) return blocking.length
   if (typeof blocking === 'number' && Number.isFinite(blocking)) return blocking
   return null
+}
+
+const CR_REPORT_SECTIONS = ['代码实现的功能', '对现有系统的影响', '代码CR意见'] as const
+
+function sectionBody(body: string, title: string): string | null {
+  const re = new RegExp(`^##\\s+${title}\\s*$`, 'm')
+  const found = re.exec(body)
+  if (!found) return null
+  const rest = body.slice(found.index + found[0].length)
+  const next = /^##\s+/m.exec(rest)
+  return (next ? rest.slice(0, next.index) : rest).trim()
+}
+
+function opinionBlockers(section: string): number {
+  let n = 0
+  for (const line of section.split('\n')) {
+    if (/无阻塞/.test(line)) continue
+    if (/\*\*阻塞\*\*/.test(line) || /\|\s*阻塞\s*\|/.test(line) || /严重程度\s*[:：]\s*阻塞/.test(line)) n++
+  }
+  return n
+}
+
+function checkCrReport(dir: string): { ok: boolean; reason: string } {
+  const reportPath = path.join(dir, 'cr-report.md')
+  if (!fs.existsSync(reportPath)) {
+    return {
+      ok: false,
+      reason: '无 cr-report.md。代码评审必须输出评审报告，包含代码实现的功能、对现有系统的影响、代码CR意见',
+    }
+  }
+  const body = readText(reportPath)
+  for (const title of CR_REPORT_SECTIONS) {
+    const chunk = sectionBody(body, title)
+    if (chunk === null) return { ok: false, reason: `代码评审报告缺少「${title}」` }
+    if (!chunk) return { ok: false, reason: `代码评审报告「${title}」为空` }
+  }
+  const opinions = sectionBody(body, '代码CR意见') || ''
+  const blockers = opinionBlockers(opinions)
+  if (blockers > 0) return { ok: false, reason: `代码评审存在 ${blockers} 个阻塞性意见` }
+  if (!/无阻塞性问题/.test(opinions)) {
+    return { ok: false, reason: '代码CR意见未写明无阻塞性问题' }
+  }
+  return { ok: true, reason: '评审报告已包含功能、影响和 CR 意见，且无阻塞性意见' }
 }
 
 function checkCr(
@@ -451,14 +543,67 @@ function checkCr(
   if (j.status !== 'approved') {
     return { ok: false, reason: `cr.json status=${j.status || 'missing'}（需要 approved，且无阻塞项）` }
   }
+  const reportGap = checkCrReport(dir)
+  if (!reportGap.ok) return reportGap
   if (runShellCmd && env.cr.trim()) {
     const r = runShell(root, env.cr)
     if (!r.ok) return { ok: false, reason: `cr= 退出非 0: ${env.cr}；${r.tail}` }
+  }
+  for (const g of env.groups) {
+    const file = path.join(dir, `cr-${g}.json`)
+    if (!fs.existsSync(file)) return { ok: false, reason: `组 ${g} 没有 cr-${g}.json` }
+    let gj: CrEvidence
+    try {
+      gj = JSON.parse(readText(file)) as CrEvidence
+    } catch {
+      return { ok: false, reason: `组 ${g} 的 cr-${g}.json 无法解析` }
+    }
+    if (gj.skill !== 'code-review') return { ok: false, reason: `组 ${g} 未标明 skill=code-review` }
+    const n = blockingCount(gj.blocking)
+    if (n === null) return { ok: false, reason: `组 ${g} 缺少 blocking 列表` }
+    if (n > 0) return { ok: false, reason: `组 ${g} 代码评审存在 ${n} 个阻塞性问题` }
+    if (gj.status !== 'approved') return { ok: false, reason: `组 ${g} 的评审未 approved` }
   }
   return { ok: true, reason: 'code-review skill，无阻塞项' }
 }
 
 const ATTEMPTS = '.gate-attempts.json'
+
+/** 失败原因指向的阶段。对不上时，失败段自己就是原因。 */
+export function causeStage(failed: StageName, reason: string): StageName {
+  const text = reason || ''
+  if (/没有 requirement|没有「验收」|没有功能编号|用户动线|动线图|原型图|交互图/.test(text)) return '需求文档'
+  if (/技术文档未点名|补进技术文档/.test(text)) return '技术文档'
+  if (/代码评审存在 .+阻塞/.test(text)) return '代码'
+  if (/未配置 deploy_local=/.test(text)) return '自动化测试'
+  if (/本地部署失败/.test(text)) {
+    return /error TS|go build|编译|build failed|cannot find|undefined:|syntax error|Build failed/i.test(text)
+      ? '代码'
+      : '自动化测试'
+  }
+  if (/无 cr\.json|cr\.json|无 cr-report|cr-report|代码评审报告|代码CR意见/.test(text)) return '代码评审'
+  if (/不符合知识库|代码路径不存在|没有 workflow\.env|未配置 code=|未配置 release=|测试未配置 test_/.test(text)) {
+    return '代码'
+  }
+  if (/后端测试脚本未包含|HTTP 接口测试脚本|后端测试未单列|后端测试未给出|测试报告缺少|测试报告总结/.test(text)) {
+    return '技术文档'
+  }
+  if (/测试报告存在未通过用例|前端测试没通过|后端测试没通过/.test(text)) return '代码'
+  if (/没有指向已落盘脚本/.test(text)) return /后端/.test(text) ? '技术文档' : '自动化测试'
+  if (/就绪检查退出非 0/.test(text)) {
+    if (/No such file|不存在|not found/i.test(text)) return '代码'
+    return '部署'
+  }
+  if (/progress\.md|任务勾选/.test(text)) return '执行方案'
+  if (
+    /没有 tech-design|技术文档未覆盖|详细设计|影响面|现有流程|现有功能|测试 Case 未体现|接口未标明|缺少正向 case|缺少反向 case|接口未写入|整体架构|功能流程缺少|用例编号|须标明|未写 HTTP 接口|使用说明/.test(
+      text,
+    )
+  ) {
+    return '技术文档'
+  }
+  return failed
+}
 
 function applyRetry(dir: string, report: GateReport, record: boolean): GateReport {
   if (!record) return report
@@ -469,29 +614,40 @@ function applyRetry(dir: string, report: GateReport, record: boolean): GateRepor
   } catch {
     counts = {}
   }
+  for (const key of Object.keys(counts)) {
+    if (!key.includes('\u0000')) delete counts[key]
+  }
   for (const stage of report.stages) {
-    if (stage.state === '通过') delete counts[stage.name]
+    if (stage.state !== '通过') continue
+    for (const key of Object.keys(counts)) {
+      if (key.startsWith(`${stage.name}\u0000`)) delete counts[key]
+    }
   }
   const failed = report.stages.find((s) => s.state === '未通过')
   if (!failed) {
     if (fs.existsSync(file)) fs.rmSync(file)
     return report
   }
-  const n = (counts[failed.name] || 0) + 1
-  counts[failed.name] = n
+  const reasonKey = `${failed.name}\u0000${failed.reason || '未通过'}`
+  const n = (counts[reasonKey] || 0) + 1
+  counts[reasonKey] = n
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(file, JSON.stringify({ counts }, null, 2) + '\n')
   report.retry_count = n
   const reason = failed.reason || '未通过'
+  const cause = causeStage(failed.name, reason)
+  report.rewind_to = cause
+  report.cause_stage = cause
   if (n >= 2) {
     report.needs_human = true
-    report.next_action = `「${failed.name}」已连续未通过 ${n} 次。停止自动回退，需人工判断从哪一阶段重新开始。原因：${reason}`
+    report.next_action = `「${failed.name}」已连续未通过 ${n} 次。停止自动重做，需人工判断从哪一段重新开始。原因：${reason}。导致失败的阶段是「${cause}」。`
     return report
   }
-  const idx = WORKFLOW.indexOf(failed.name as StageName)
-  const rewind = (idx > 0 ? WORKFLOW[idx - 1] : failed.name) as StageName
-  report.rewind_to = rewind
-  report.next_action = `「${failed.name}」第 1 次未通过。原因：${reason}。回到「${rewind}」重做后再进入本阶段。`
+  if (cause === failed.name) {
+    report.next_action = `「${failed.name}」未通过。原因：${reason}。导致失败的就是这一阶段，重新执行本阶段。通过后自动进入下一步。`
+    return report
+  }
+  report.next_action = `「${failed.name}」未通过。原因：${reason}。导致失败的阶段是「${cause}」，从该阶段重新执行。该阶段通过后自动进入后续阶段。`
   return report
 }
 
@@ -648,7 +804,7 @@ export function evaluate(
           state: '未通过',
           reason: `不符合知识库落盘/分包: ${layout.join('；')}`,
         }
-        next = '把代码挪到知识库允许的目录，并按 handler/service/repo 分包'
+        next = '把代码挪到知识库允许的目录，并按知识库分包规范重放（领域有专页则按领域）'
         blocked = true
       } else if (offDesign.length) {
         stages[3] = {
@@ -684,9 +840,32 @@ export function evaluate(
     return finish(stages, next)
   }
 
-  // 5 自动化测试：跑设计方案里的前端浏览器 Case 与后端 HTTP Case
+  // 5 自动化测试：先按 local-deployer 重编前后端并启动本地服务，再跑前端浏览器 Case 与后端 HTTP Case
   {
     const gaps: string[] = []
+    if (!env.deployLocal.trim()) {
+      stages[5] = {
+        name: '自动化测试',
+        state: '未通过',
+        reason: '未配置 deploy_local=（自测前须按 local-deployer 重编前后端并启动本地服务）',
+      }
+      next = '在 workflow.env 写 deploy_local=，命令要重新编译前后端并启动本地服务，然后再跑测试脚本'
+      markRest(6)
+      return finish(stages, next)
+    }
+    if (runCommands) {
+      const dep = runShell(root, env.deployLocal)
+      if (!dep.ok) {
+        stages[5] = {
+          name: '自动化测试',
+          state: '未通过',
+          reason: `本地部署失败，未执行测试脚本: ${env.deployLocal}；原因: ${dep.tail || '退出非 0'}`,
+        }
+        next = '先修好本地编译和启动，再跑测试脚本'
+        markRest(6)
+        return finish(stages, next)
+      }
+    }
     const runs: Array<{ label: string; cmd: string }> = [
       { label: '前端', cmd: env.testFe },
       { label: '后端', cmd: env.testBe },
@@ -720,6 +899,14 @@ export function evaluate(
         }
       }
       if (!r.ok) gaps.push(`${item.label}测试没通过: ${item.cmd}；原因: ${r.tail || '退出非 0'}`)
+    }
+    if (runCommands) {
+      for (const g of env.groups) {
+        const text = readText(path.join(dir, 'tests', `report-${g}.txt`))
+        if (!/用例总数/.test(text) || !/是否通过/.test(text)) {
+          gaps.push(`组 ${g} 没有单独的测试报告`)
+        }
+      }
     }
     if (gaps.length) {
       stages[5] = { name: '自动化测试', state: '未通过', reason: gaps.join('；') }
@@ -788,6 +975,7 @@ export function printHuman(report: GateReport): void {
     }),
     `下一动作: ${report.next_action}`,
   ]
+  if (report.cause_stage) lines.push(`导致失败的阶段: ${report.cause_stage}`)
   if (report.test_report) {
     lines.push('', '测试报告:', report.test_report)
   }

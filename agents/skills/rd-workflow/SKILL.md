@@ -10,7 +10,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 >
 > 和全局 builtin Skill / 本项目其他 Skill 的**边界是什么**？
 > - 与 `knowledge-aware`：先 Invoke `knowledge-aware` 读 doc 知识库（含 RD 索引），**然后** Invoke 本 Skill 执行创建动作。`knowledge-aware` 只负责 "读+改后同步清单"，具体 RD 创建流程由本 Skill 主导。
-> - 与 `knowledge-builder`：`knowledge-builder` 负责知识库三目录（main/domain/base）骨架与路径名-index；RD 四件套内容与编号规则由本 Skill 负责。
+> - 与 `knowledge-builder`：`knowledge-builder` 负责知识库三目录（main/domain/base）骨架与 `index-xxx` 文件名；RD 四件套内容与编号规则由本 Skill 负责。
 > - 与 `skill-factory`：`skill-factory` 只用来创建 Skill 本身，不参与 RD 流程。
 >
 > 输出产物是什么？
@@ -32,17 +32,17 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 4a. **必须落在分类目录下**：`doc/rd/<分类-slug>/RD<NNN>-<kebab>/`。分类 slug 白名单：`baby-journal`、`drama_walker`、`drama_operations`、`drama_maker`、`drama_seller`、`ai-workbench`、`data-display`、`frontier-intel`、`wechat-minigame`。开新需求时向用户确认分类；未指定则必须先问清分类，禁止臆造。每分类有 `<slug>-index.md`。后端代码落点对齐 `back_end/projects/<同一分类-slug>/`。
 5. **知识库同步清单必须等待用户明确确认后才写入 `doc/rd/rd-index.md` 与对应 `<分类>-index.md`**：禁止在用户未确认前修改索引；未登记 rd-index 的 RD 视为「草稿，不算正式立项」。
 6. **四件套内容硬约束**（章节样板：PRD/Tech/progress 对照 `baby-journal/RD002-baby-growth-journal`；test-cases 对照 `doc/template/test-cases-template.md`）：
-   - **需求文档**必须写清：**需求背景、业务场景、业务功能、交互流程**；并有 §4.2 功能列表 + §7 验收标准（每个进入本版的 F 至少一条 AC）。复杂规则写在 §5。
-   - **技术文档**必须写清：**系统架构设计、技术方案说明、功能拆解、接口协议说明**；§2 每个 F 一行映射，§11 任务能对上 progress。范围不超过 PRD §2.3。每个新增和修改的 HTTP 接口都要列出正向和反向 case，并用 Python 把 HTTP 测试写到需求目录 `tests/be.py`，脚本内写使用说明。
+   - **需求文档**必须写清：**需求背景、业务场景、业务功能、交互流程**；并有 §4.2 功能列表 + §7 验收标准（每个进入本版的 F 至少一条 AC）。功能列表涉及前端时，为这些功能补原型图和交互图。原型图按实际页面画示意图，标出各前端模块及其功能，禁止用流程图。复杂规则写在 §5。
+   - **技术文档**必须写清：**系统架构设计、技术方案说明、功能拆解、接口协议说明**；§2 每个 F 一行映射，§11 任务能对上 progress。范围不超过 PRD §2.3。每个新增和修改的 HTTP 接口都要列出正向和反向 case，并用 Python 把 HTTP 测试写到需求目录 `tests/be.py`，脚本内写使用说明。详细设计列出全部改动点，每个写影响面；影响现有流程或现有功能的要标明，没有则写「无」。功能点多、且不是一条总依赖链时，按依赖关系聚成多组。有依赖的功能点必须在同一组，组内写清依赖关系和实现顺序。组与组之间不互相依赖。写这些自动化 case 之前，先读完 [poteto-mode](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/futty_golang/.agents/skills/poteto-mode/SKILL.md) 的 Verification、[principle-test-behavior-not-implementation](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/futty_golang/.agents/skills/principle-test-behavior-not-implementation/SKILL.md) 和 [principle-prove-it-works](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/futty_golang/.agents/skills/principle-prove-it-works/SKILL.md)：断言调用方看得到的请求、返回和外部副作用，预期来自需求，并且每条 case 能对真实 HTTP 或真实页面重跑。
    - **进度文档**必须**拆分具体任务**，按 F 分组用 `[x]` / `[ ]` **跟踪完成状态**，并有总览计数。禁止用一段「已完成 / 进行中」代替逐条勾选。
-   - **测试 Case 文档**必须罗列 Case；每个 Case 写清 **场景、操作步骤、预期结果、测试完成情况**。本版每个 F 至少一条 TC；禁止只写「自测通过」。
+   - **测试 Case 文档**必须罗列 Case；每个 Case 写清 **场景、操作步骤、预期结果、测试完成情况**。本版每个 F 至少一条 TC；禁止只写「自测通过」。详细设计标明影响了现有流程或现有功能的改动点，至少一条 Case 的场景要点名该流程或功能。
 7. **已有 RD 新增功能：需求 → 技术 → 测试 Case 骨架 → 代码 → progress / 测试完成情况（不可颠倒）**：
    1. 先更新 `requirement.md`（§4.2 增 F、§7 增 AC，必要时改背景/场景/交互）；
    2. 再更新 `tech-design.md`（§2 增映射、§11 增任务，必要时补架构/接口）；
    3. 同步在 `test-cases.md` 为新 F 补 TC 骨架（完成情况先 `[ ]`）；
    4. 文档齐了再写代码；**禁止**先写代码再补文档；
    5. **代码落地并自测后**，再更新 `progress.md` 勾选，并在 `test-cases.md` 填写实际结果与完成情况。
-8. **缺任一四件套文件 → 文档不齐全，不能进入开发门禁**（与 `directory-structure-spec.md` §7.1 / `knowledge-builder` 一致）。
+8. **缺任一四件套文件 → 文档不齐全，不能进入开发门禁**（与 `spec-directory-structure.md` §7.1 / `knowledge-builder` 一致）。
 
 ---
 
@@ -75,7 +75,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
      - `doc/rd/baby-journal/RD002-baby-growth-journal/tech-design.md`（架构/方案/§2 映射/接口/§11 任务）
      - `doc/rd/baby-journal/RD002-baby-growth-journal/progress.md`（按 F 分组勾选）
      - `doc/template/test-cases-template.md`（场景/步骤/预期/完成情况）
-- [ ] **确认目录规范**：Read `doc/knowledge/main/directory-structure-spec.md` §7 / §7.1，确认 rd 四件套硬约束。
+- [ ] **确认目录规范**：Read `doc/knowledge/main/spec-directory-structure.md` §7 / §7.1，确认 rd 四件套硬约束。
 - [ ] **向用户确认 3 个必要参数（缺一不可）**（若用户原话里已给出可跳过对应提问）：
   1. **RD 名称**（2~10 个中文词或英文短名，用于生成 kebab-case 目录后缀，例：「宝宝成长日记」→ `baby-growth-journal`）
   2. **一句话核心价值**（填到 PRD §1 卡片 + Tech Design §1 卡片，例：「为棉花糖 App 新增 0~5 岁宝宝生长曲线+身高体重记录」）
@@ -181,6 +181,12 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
      2. **§1 文档清单**：5 行链接表格（requirement.md / tech-design.md / progress.md / test-cases.md / 本 index.md）+ 可选「设计稿/raw 快照等外部资料：（评审后补充）」
      3. **§2 变更记录**：表头「日期 | 版本 | 修改人 | 变更说明」，第一行填 `{Today} | v0.1 | {提出人} | 初始创建：四件套（PRD+Tech+进度+测试Case）骨架`
    - **写入**：Write 到同一目录下。
+   - **§1 文档清单**在四件套和本索引之外，再加一行 `workflow-context.md`，注明「续跑入口，不是四件套」。
+
+6b. **步骤 6b：写 workflow-context.md**
+   - **写入**：同一需求目录 `workflow-context.md`。
+   - 按 [delivery-workflow](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/delivery-workflow/SKILL.md) §3.0 的模板。创建时七段状态都写「未开始」，下一步写「写 requirement.md 的背景、场景、功能、交互和验收」，上下文文件列出本目录已创建的 requirement.md、tech-design.md、progress.md、test-cases.md 和本索引。
+   - 之后每推进一段，由 delivery-workflow 用 Delivery CLI 的结果覆盖更新。新会话从这份文件续跑，不从聊天记录恢复阶段。
 
 7. **步骤 7：输出创建结果摘要 + 知识库同步清单**
    - 摘要格式（Markdown）：
@@ -193,6 +199,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
         3. progress.md（任务拆分 + 勾选跟踪）
         4. test-cases.md（场景/步骤/预期/完成情况）
         5. rd-RD{newNNN}-{kebab}-index.md（本 RD 索引）
+        6. workflow-context.md（当前进展和上下文文件，后续从这里续跑）
      ▶️ 下一步建议：
         1. 核对需求四要素与 §7；核对 Tech §2 / 接口与 progress、test-cases 与 F 一一对应；
         2. 评审通过后再写代码；
@@ -311,7 +318,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 | 📘 测试 Case 模板 | 主流程步骤 5b 复制源 | [test-cases-template.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/template/test-cases-template.md) |
 | 📘 模板索引（四件套定位说明） | 用于回答「各模板区别是什么」 | [template-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/template/template-index.md) |
 | 📘 RD 总索引（同步清单的目标文件） | 步骤 7 同步清单写入目标 | [rd-index.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/rd-index.md) |
-| 📘 目录结构规范 §7 / §7.1 | 检查 RD 四件套硬约束 | [directory-structure-spec.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/directory-structure-spec.md) |
+| 📘 目录结构规范 §7 / §7.1 | 检查 RD 四件套硬约束 | [spec-directory-structure.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-directory-structure.md) |
 | 📚 参考真实 RD001 小需求 | 1 周以内小需求写法参考 | [RD001 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/data-display/RD001-material-display/requirement.md) |
 | 📚 参考真实 RD003 中等需求 | MVP/P1 分层写法参考 | [RD003 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD001-cotton-candy-home/requirement.md) |
 | 📚 格式样板 RD005 需求 | 后续 requirement.md 照此写，必须有 §4.2 功能拆解与 §7 验收标准 | [RD005 requirement.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD002-baby-growth-journal/requirement.md) |
@@ -319,7 +326,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 | 📚 格式样板 RD005 进度 | 后续 progress.md 照此写，按每个 F 分组勾选 | [RD005 progress.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/baby-journal/RD002-baby-growth-journal/progress.md) |
 | 📚 测试 Case 模板 | 后续 test-cases.md 照此写 | [test-cases-template.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/template/test-cases-template.md) |
 | 🛠️ 关联 Skill：knowledge-aware | 创建前必 Invoke 读知识库 | [knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-aware/SKILL.md) |
-| 🛠️ 关联 Skill：knowledge-builder | 如需额外生成 domain 目录（overview + 路径名-index）时 | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-builder/SKILL.md) |
+| 🛠️ 关联 Skill：knowledge-builder | 如需额外生成 domain 目录（overview-<项目名> + index-domain-...）时 | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-builder/SKILL.md) |
 
 ---
 
@@ -332,7 +339,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 ```
 
 ### 期望 Agent 的输出（格式 & 内容）
-1. **先 Invoke knowledge-aware 读 doc-index → rd-index → template-index → directory-structure-spec**（前置检查 §2.1）；
+1. **先 Invoke knowledge-aware 读 doc-index → rd-index → template-index → spec-directory-structure**（前置检查 §2.1）；
 2. **执行主流程 3.1：**
    - 递归扫描 doc/rd/<分类>/RD*，发现当前最大是 RD005 → newNNN = 006；
    - 中文名「宝宝成长日记」→ kebab = `baby-growth-journal` → 目录 `doc/rd/baby-journal/RD006-baby-growth-journal/`；

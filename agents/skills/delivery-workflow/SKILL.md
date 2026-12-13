@@ -1,6 +1,6 @@
 ---
 name: "delivery-workflow"
-description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next，只做下一阶段。Invoke when 从需求做到部署就绪、检查 RD 下一阶段、或落地本仓 AI 交付工作流。"
+description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next；本段通过就自动做下一段，失败则从导致失败的阶段重做。Invoke when 从需求做到部署就绪、检查 RD 下一阶段、或落地本仓 AI 交付工作流。"
 ---
 
 # 交付工作流
@@ -9,9 +9,9 @@ description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next�
 
 **术语**见仓库根 [GLOSSARY.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/GLOSSARY.md)（AI Delivery）。**门禁真源**见 [ADR-0001](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/docs/adr/0001-delivery-cli-is-sole-gate-truth.md)。
 
-和 `rd-workflow` 的边界：开新需求目录、写 PRD 和 Tech Design 骨架，仍走 `rd-workflow`。本 Skill 从已有需求目录开始，检查七阶段并只做下一阶段。
+和 `rd-workflow` 的边界：开新需求目录、写 PRD 和 Tech Design 骨架，仍走 `rd-workflow`。本 Skill 从已有需求目录开始，检查七阶段。当前段通过后自动做下一段；失败则从导致失败的阶段重做。
 
-和 `local-deployer` 的边界：只有 `workflow.env` 的部署命令是启动或查看本地服务时，才按 `local-deployer` 执行。部署段默认是**就绪检查**，不是公网生产发布。
+和 `local-deployer` 的边界：自动化测试前必须按 `local-deployer` 重编前后端并启动本地服务（`deploy_local=`）。部署段的 `release=` 是启动或查看本地服务时，也按它执行。部署段默认是**就绪检查**，不是公网生产发布。
 
 ## 1. 作用与触发时机
 
@@ -27,30 +27,91 @@ description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next�
 
 - [ ] 读 [GLOSSARY.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/GLOSSARY.md) 中 **Delivery Gate / Delivery CLI / RD / Scratch Work / All Passed**
 - [ ] 需求目录在 `doc/rd/<分类>/RD<NNN>-<名>/`，里面已有或即将写 `requirement.md`
-- [ ] 执行前先跑 **Delivery CLI** `next`；只改 `next_action` 点名的那一阶段
+- [ ] 开工先读需求目录里的 `workflow-context.md`；没有就在跑完 `next` 后按 §3.0 建一份
+- [ ] 执行前先跑 **Delivery CLI** `next`；只改 `next_action` 点名的那一阶段。文件和 CLI 不一致时以 CLI 为准，并改写该文件
+- [ ] 本回合结束前用最新 CLI 结果更新 `workflow-context.md`
 - [ ] 禁止把 `/ai-coding` 静态预览或 Agent 自述当成 **All Passed**
 
 ## 3. 执行流程
 
-### 3.1 默认入口（先 CLI，再 Skills）
+### 3.0 工作流上下文文件
 
-1. 若用户还没有需求目录，先按 [rd-workflow](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/rd-workflow/SKILL.md) 写 `requirement.md`，功能用 F 编号，每条有验收。不要先写代码。
-2. 跑 CLI 的 `next`。stdout 为 JSON；看 `next_action` 与 `stages`。这是唯一门禁真源。
-3. 只做下一阶段（§3.2）。做完再跑 `next`。
+每个需求目录有一份 `workflow-context.md`。它是下一轮开工入口：记下当前进展，以及下一轮必须先读的上下文文件。它不代替 Delivery CLI。过不过仍只看 CLI。
+
+**开工**：已有需求目录时，先读 `workflow-context.md` 的「下一步」和「上下文文件」，再跑 `next`。文件缺失、或其中的阶段状态和 CLI 不一致时，以 CLI 为准，按下面模板重写文件，然后只做 CLI 点名的那一段。不要从聊天记录恢复阶段。
+
+**收工**：做完当前阶段，或本回合结束前，用同一次 `next` 或 `status` 的结果覆盖更新该文件。
+
+```md
+# 工作流上下文
+
+- 需求目录：`doc/rd/<分类>/RD<NNN>-<名>/`
+- 更新时间：YYYY-MM-DD HH:mm
+- 最近命令：`npx --yes tsx scripts/delivery_workflow/src/cli.ts next <需求目录>`
+- 下一步：<next_action 原文>
+- 开发分支：`<一组写 feat-短名；多组且组之间无依赖时，每组一个 feat-短名-组名。代码阶段之前写「无」>`
+- 需要人工：是/否
+
+## 进展
+
+| 阶段 | 状态 | 说明 |
+|------|------|------|
+| 需求文档 | 通过 / 未通过 / 未开始 | |
+| 技术文档 | | |
+| 执行方案 | | |
+| 代码 | | |
+| 代码评审 | | |
+| 自动化测试 | | |
+| 部署 | | |
+
+## 上下文文件
+
+下一轮先读这些路径，再做「下一步」那一段。路径相对仓库根。只列已经存在、且下一轮必须读的文件。本轮改过的文件在说明列写明。
+
+| 用途 | 路径 | 说明 |
+|------|------|------|
+| 需求 | `doc/rd/<分类>/RD<NNN>-<名>/requirement.md` | |
+| 技术 | `doc/rd/<分类>/RD<NNN>-<名>/tech-design.md` | |
+| 进度 | `doc/rd/<分类>/RD<NNN>-<名>/progress.md` | |
+| 测试 Case | `doc/rd/<分类>/RD<NNN>-<名>/test-cases.md` | |
+| 后端脚本 | `doc/rd/<分类>/RD<NNN>-<名>/tests/be.py` | 还没有就不要列 |
+| 门禁命令 | `doc/rd/<分类>/RD<NNN>-<名>/workflow.env` | 还没有就不要列 |
+| 评审报告 | `doc/rd/<分类>/RD<NNN>-<名>/cr-report.md` | 还没有就不要列 |
+| 评审证据 | `doc/rd/<分类>/RD<NNN>-<名>/cr.json` | 还没有就不要列 |
+| 本文件 | `doc/rd/<分类>/RD<NNN>-<名>/workflow-context.md` | 续跑入口 |
+
+## 本轮
+
+- 做了：
+- 未决：
+```
+
+新会话只拿到需求目录时，读这份文件，跑 CLI `next` 核对后做那一段。该段通过就继续下一段。
+
+### 3.1 默认入口（先上下文文件，再 CLI）
+
+1. 若用户还没有需求目录，先按 [rd-workflow](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/rd-workflow/SKILL.md) 写 `requirement.md`，功能用 F 编号，每条有验收。不要先写代码。rd-workflow 会同时落下初始 `workflow-context.md`。
+2. 先读 `workflow-context.md`（没有就先跑 CLI，再按 §3.0 创建）。然后跑 CLI 的 `next`。stdout 为 JSON；看 `next_action` 与 `stages`。这是唯一门禁真源。
+3. 做 CLI 点名的阶段（§3.2）。这一段通过后立刻做下一段，直到某段失败或七段都通过。每次阶段结果变化后跑 `next`，并按 §3.0 更新 `workflow-context.md`。
 4. 迷路（不知该 grill / 拆票 / 实现）时用 **Ask Matt**（`agents/skills/ask-matt`）。
-5. 目标含实跑证据、难题或需要剧本时再用 **Poteto Mode**（`agents/skills/poteto-mode`）。**Skill 不能代替 Delivery CLI。**
+5. 写自动化 case（后端用例表、`tests/be.py`、前端自动化脚本）之前，必须先读 §3.2 列出的 poteto-mode 测试相关 skill。其他时候，目标含实跑证据、难题或需要剧本时再用 **Poteto Mode**（`futty_golang/.agents/skills/poteto-mode`）。**Skill 不能代替 Delivery CLI。**
 6. 默认单 Agent。同仓冲突明显或用户明确要求并行时，再用 worktree / Poteto Mode 并行 / HAR。不要默认多 Agent 硬并行。
 
-### 3.2 七段（只改当前段）
+### 3.2 七段
 
-前一段没过，不要做后一段。`next` 若给出 `rewind_to`，先重做那一段。`needs_human=true` 时停下来问人从哪一段重开，不要自行连改多段。
+前一段没过，不要做后一段。本段通过后，同一回合继续下一段。`next` 的 `cause_stage`（与 `rewind_to` 相同）是导致失败的阶段：从那里重新执行，通过后自动进入后续阶段。不要默认退回紧挨着的上一段。`needs_human=true` 时停下来问人从哪一段重开。
 
-1. **需求文档**：只改 `requirement.md`。功能编号、验收之外，必须写**用户动线**和一张 mermaid `flowchart` 动线图。
-2. **技术文档**：改 `tech-design.md`，并同时落盘 HTTP 接口测试脚本（需求目录 `tests/be.py`，用 Python 编写）。点名每个功能编号。整体架构要有架构图和功能流程时序图。详细设计写清前后端落点、关键技术细节、风险和全部修改点；多方案要对比优劣并写明选择。接口写请求、返回和示例，每个接口标明 `变更：新增` 或 `变更：修改`。表结构写索引和查询语句。测试方案写前端浏览器关键操作流程。后端测试要列出全部用例：每个新增接口、每个修改接口都有正向 case 和反向 case（`BE-` 编号、变更、方向、方法和路径）。`tests/be.py` 必须在脚本内写「使用说明」（如何执行、地址参数、退出码），包含这些编号，用标准库或 requests 发起 HTTP 请求，并对返回参数做断言。这一阶段不执行脚本。
+1. **需求文档**：只改 `requirement.md`。功能编号、验收之外，必须写**用户动线**和一张 mermaid `flowchart` 动线图。功能列表里的功能如果涉及前端（页面、界面或前端行为），该功能要有对应的**原型图**和**交互图**。原型图必须是实际页面的示意图，按页面从上到下的区块标出每个前端模块及其功能，禁止用流程图。交互图用一块 mermaid 图。
+2. **技术文档**：改 `tech-design.md`，并同时落盘 HTTP 接口测试脚本（需求目录 `tests/be.py`，用 Python 编写）。点名每个功能编号。整体架构要有架构图和功能流程时序图。详细设计写清前后端落点、关键技术细节、风险，并列出全部改动点。每个改动点写影响面。对现有流程或现有功能有影响的，标明受影响的流程和功能；没有则写「无」。功能点多、且不是一条总依赖链时，按依赖关系聚成多组。有依赖的功能点必须在同一组，组内写清依赖关系和实现顺序。组与组之间不互相依赖，可以分开实现。不要把有依赖的功能点拆进两个组。`test-cases.md` 里，每个标明了现有流程或现有功能影响的改动点至少一条 Case，场景要点名该流程或功能。多方案要对比优劣并写明选择。接口写请求、返回和示例，每个接口标明 `变更：新增` 或 `变更：修改`。表结构写索引和查询语句。测试方案写前端浏览器关键操作流程。后端测试要列出全部用例：每个新增接口、每个修改接口都有正向 case 和反向 case（`BE-` 编号、变更、方向、方法和路径）。`tests/be.py` 必须在脚本内写「使用说明」（如何执行、地址参数、退出码），包含这些编号，用标准库或 requests 发起 HTTP 请求，并对返回参数做断言。这一阶段不执行脚本。
+
+   写用例表、`tests/be.py` 或前端自动化脚本之前，先读完下面三份再落笔：
+   - [poteto-mode](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/futty_golang/.agents/skills/poteto-mode/SKILL.md) 的 Verification：写测试适用 Test Behavior, Not Implementation；用例要能对真实接口或真实页面重跑，适用 Prove It Works。
+   - [principle-test-behavior-not-implementation](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/futty_golang/.agents/skills/principle-test-behavior-not-implementation/SKILL.md)：断言调用方看得到的请求、返回、错误和外部副作用。预期来自需求。不断言内部调用顺序或中间结构。
+   - [principle-prove-it-works](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/futty_golang/.agents/skills/principle-prove-it-works/SKILL.md)：每条 case 必须打真实 HTTP，前端 case 必须走真实页面操作。编译通过或自述通过不算用例。
 3. **执行方案**：写/改 `progress.md`，按每个 F 分组，组内有 `- [ ]` / `- [x]` 任务行（允许全未勾）。**不要在写文档阶段把 F 勾成完成。**
-4. **代码**：先确认设计已覆盖本批修改点；再在 `workflow.env` 用 `code=` 写下路径并实现。路径必须落在知识库允许的目录，并符合分包规范，且文件名出现在技术文档里。禁止文档未改就开始写新功能代码。
-5. **代码评审**：Invoke **code-review** skill。证据写入 `cr.json`：`status` 为 `approved`，`skill` 为 `code-review`，`blocking` 为空数组。有阻塞项即未通过。写码 Agent 不得自评合入。新 RD 不要用 `cr_skip=1`（仅存量）。
-6. **自动化测试**：写 `test_fe=` 与 `test_be=`。`test_be=` 指向技术文档阶段已经写好的 Python HTTP 脚本，脚本里要有全部 `BE-` 用例编号。前端脚本按设计里的浏览器操作流程跑，后端脚本打 HTTP API 并断言返回参数。后端脚本的标准输出必须是测试报告：开头是全部用例的总结（用例总数、通过数、未通过数，以及每条用例的名称、接口和是否通过），后面是每条用例的明细，包含名称、测试接口、测试场景、测试预期、请求内容、返回结果、是否通过。然后执行 `next`，让 CLI 自己跑这两条命令。失败时脚本输出必须能看出原因，报告仍要打出来。
+4. **代码**：先确认设计已覆盖本批修改点。写任何代码前先按详细设计里的组开分支。只有一组，或全部功能点在一条依赖链上：在代码所在仓库新建并切到 `feat-<短名>`，短名取 `RD<NNN>-<短名>`，例如 `RD006-device-auth` → `feat-device-auth`。有多组且组之间没有依赖：不要塞进同一分支。每一组从同一基线开 `feat-<短名>-<组名>`，各组同时实现，只改本组改动点。已有同名分支就切过去。禁止在默认分支上改代码。需求文档若在另一个仓库，用同一套分支名。全部分支名写入 `workflow-context.md` 的「开发分支」。然后按 [knowledge-aware](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-aware/SKILL.md) 和 [project-layout](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/project-layout/SKILL.md) 读知识库正文，禁止凭记忆落盘。目录规范与架构规范只读 `main`。代码分包、代码规范、函数流程：当前领域有对应文件就按领域，没有则分包读 `main/spec-code-packaging.md`，代码规范与函数流程读 `base`。改接口或存储时再读 `base` 的接口协议、存储协议。层序以 `main/overview-futty.md` §3.1 / §3.2 为准。然后在 `workflow.env` 用 `code=` 写下路径并实现。每条路径都要能在刚读到的规范里指出对应小节，且文件名出现在技术文档里。对不上就停，不自造目录。禁止文档未改就开始写新功能代码。代码改完不要主动改知识库，除非用户明确要求同步。
+5. **代码评审**：Invoke **project-code-review**。先把评审报告写到需求目录 `cr-report.md`。报告必须有三节，且每节有正文：`## 代码实现的功能`（这次代码实现的全部功能）、`## 对现有系统的影响`、`## 代码CR意见`（每条写严重程度：阻塞 / 重要 / 次要 / 判断）。意见里没有阻塞项时，该节写明「无阻塞性问题」，并自动写入 `cr.json`：`{"status":"approved","skill":"code-review","blocking":[]}`，然后立刻进入下一段。意见里有阻塞项时不要写 approved；导致失败的是代码，先改代码再重新评审。多组且组之间没有依赖时，每一组在自己的分支上单独评审，另写 `cr-<组名>.json`；汇总报告和汇总 `cr.json` 仍要有。新 RD 不要用 `cr_skip=1`（仅存量）。
+6. **自动化测试**：先按 [local-deployer](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/local-deployer/SKILL.md) 重新编译前后端，并启动本地服务，再通过脚本测试。在 `workflow.env` 写 `deploy_local=`，直接复用 local-deployer 的 `scripts/start_all.sh`，不要为需求另写部署脚本。命令先停掉本需求的服务，再用 `start-* --rebuild` 重编后端并启动、等健康检查通过，然后编译前端（`npm --prefix <前端目录> run build`）。例：`deploy_local=bash scripts/start_all.sh stop-ch; bash scripts/start_all.sh start-ch --rebuild && npm --prefix front_end/drama_walker run build`。CLI 跑自测时先执行 `deploy_local=`，退出码非 0 就不跑测试脚本：编译报错的原因是代码，启动或脚本问题的原因是自动化测试。CLI 执行命令时已把 `127.0.0.1`、`localhost` 加进 `NO_PROXY`。测试脚本的地址要指向这次启动的端口。多组且组之间没有依赖时，每一组单独跑本组用例，把测试报告落盘为 `tests/report-<组名>.txt`，并在 `workflow.env` 用 `groups=` 列组名。写 `test_fe=` 与 `test_be=`。`test_be=` 指向技术文档阶段已经写好的 Python HTTP 脚本，脚本里要有全部 `BE-` 用例编号。前端脚本按设计里的浏览器操作流程跑，后端脚本打 HTTP API 并断言返回参数。补或改这两份脚本时，同样先读技术文档阶段列出的三份 poteto skill。后端脚本的标准输出必须是测试报告：开头是全部用例的总结（用例总数、通过数、未通过数，以及每条用例的名称、接口和是否通过），后面是每条用例的明细，包含名称、测试接口、测试场景、测试预期、请求内容、返回结果、是否通过。然后执行 `next`，让 CLI 自己跑这两条命令。失败时脚本输出必须能看出原因，报告仍要打出来。
 7. **部署**：前面六段都通过后，才写并执行 `release=` 就绪检查。不要写公网生产发布。业务需求若要确认本地服务，把 `release=` 写成启动脚本的状态检查，并按 [local-deployer](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/local-deployer/SKILL.md) 处理。
 
 **All Passed** 表示部署就绪检查过，不等于已合默认分支，不等于生产已发布。
@@ -100,17 +161,27 @@ npx --yes tsx scripts/delivery_workflow/src/cli.ts reset-retry <需求目录>
 
 | 现象 | 可能原因 | 处理 |
 |------|----------|------|
+| 功能列表写了前端却没有图 | 只有页面说明，或原型图画成了流程图 | 按实际页面画示意图，标出每个前端模块及其功能；交互图另给 |
 | 技术文档未覆盖某个 F 编号 | Tech 漏写 | 把该编号写进 `tech-design.md`，不要从需求里删掉来凑通过 |
-| 技术文档未通过，原因是用例或 HTTP 脚本 | 新增/修改接口没有正向和反向 case，或 `tests/be.py` 不是带使用说明的 Python 脚本 | 按接口补齐用例表，用 Python 重写脚本并在开头写使用说明 |
+| 技术文档未通过，原因是用例或 HTTP 脚本 | 新增/修改接口没有正向和反向 case，或 `tests/be.py` 不是带使用说明的 Python 脚本 | 先读 §3.2 的三份 poteto skill，再按接口补齐用例表，用 Python 重写脚本并在开头写使用说明 |
+| 详细设计只有文件清单 | 没写影响面，没标现有流程或现有功能，或组之间仍有依赖 | 按改动点补影响面；有依赖的功能点放进同一组并写实现顺序；组与组之间必须独立；测试 Case 覆盖这些影响 |
 | 执行方案未通过 | progress 未按 F 分组或无勾选行 | 按 F 分组并加 `- [ ]` / `- [x]` |
-| CR 未通过 | 没用 code-review，或仍有阻塞项 | 用 code-review skill 评审；`blocking` 清空且 `status=approved` 后再跑 `next` |
-| 自测退出非 0 | 前端或后端脚本失败 | 看 CLI 带回的测试报告和原因，修实现或修脚本，再跑 `next` |
-| 自动化测试未输出报告 | 后端脚本没有「总结在前、明细在后」的报告 | 按用例补上名称、测试接口、测试场景、测试预期、请求内容、返回结果、是否通过 |
-| 同一阶段第二次仍失败 | 自动回退已经用过一次 | 停下来问人从哪一段重开，然后 `reset-retry` |
+| CR 未通过且没有报告或 `cr.json` | 评审报告或证据还没写 | 导致失败的是代码评审。写出 `cr-report.md`。无阻塞意见则写入 `cr.json`，通过后自动进入自动化测试 |
+| CR 意见有阻塞项 | 代码有必须先改的问题 | 不要写 approved。导致失败的是代码。先改代码，再重新评审 |
+| 未配置 `deploy_local=` | 自测前没有重编和启动本地服务 | 按 local-deployer 配置 `scripts/start_all.sh` 命令，导致失败的是自动化测试 |
+| 本地部署失败，测试未执行 | 前后端编译报错，或服务没起来 | 编译报错从代码重做；端口、代理、启动脚本问题从自动化测试重做。看 `log/*.log` |
+| 测试返回体全空 | 服务没在测试地址上监听，或请求走了代理 | 先跑 `deploy_local=`，核对端口；不要据此改业务代码 |
+| 自测退出非 0 | 行为不符合需求，或脚本本身有问题 | 报告里用例未通过：从代码重做。脚本缺用例、缺报告格式：从技术文档重做。通过后自动进入后续阶段 |
+| 自动化测试未输出报告 | 后端脚本没有「总结在前、明细在后」的报告 | 从技术文档重做脚本：按用例补上名称、测试接口、测试场景、测试预期、请求内容、返回结果、是否通过 |
+| 同一阶段以同一原因第二次仍失败 | 从导致失败的阶段重做过一次，原因没变 | 停下来问人从哪一段重开，然后 `reset-retry` |
+| 代码写在默认分支上 | 代码阶段没有先建 `feat-<短名>` | 停。按 §3.2 代码段建好分支并切过去，再继续 |
+| 多组无依赖功能点在同一分支 | 没有按组并行 | 每组开 `feat-<短名>-<组名>` 同时实现，并分别留下 `cr-<组名>.json` 和 `tests/report-<组名>.txt` |
+| 代码路径对不上知识库 | 没读规范，或用了过期分层 | 停。按 project-layout 重读目录规范和分包规范（领域专页优先）后再落 |
 | 代码未过但自测命令被执行了 | CLI 短路缺陷 | 先跑 `self-test` |
 | 部署命令想发布生产 | 把 release 写成上线 | 不要写。部署检查只确认就绪条件 |
 | 把页面绿灯当 All Passed | 静态评估冒充 CLI | 必须再跑 Delivery CLI `next`/`status` |
 | 用 Scratch 票代替 RD | 混淆施工层与正式真源 | 人确认后再并回 `doc/rd/` |
+| 新会话不知道做到哪一段 | 没有 `workflow-context.md`，或文件和 CLI 不一致 | 跑 `next`，按 §3.0 重写该文件，做 `next_action`；通过后自动做下一段 |
 
 ## 5. 对应代码 / 文档位置
 

@@ -4,6 +4,7 @@ import (
 	"github.com/gin-gonic/gin"
 	content "github.com/glstr/futty_golang/back_end/projects/drama_walker/content/handler"
 	growth "github.com/glstr/futty_golang/back_end/projects/drama_walker/growth/handler"
+	userauth "github.com/glstr/futty_golang/back_end/projects/drama_walker/handler/user"
 	monetize "github.com/glstr/futty_golang/back_end/projects/drama_walker/monetize/handler"
 	user "github.com/glstr/futty_golang/back_end/projects/drama_walker/user/handler"
 )
@@ -19,13 +20,16 @@ func LoadRouter(e *gin.Engine) error {
 	g.GET("/config/tabs", content.ConfigTabs)
 	g.POST("/play/ticket", content.PlayTicket)
 
-	g.POST("/device/register", user.DeviceRegister)
-	g.POST("/auth/guest", user.AuthGuest)
+	g.POST("/device/register", userauth.RegisterDevice)
+	g.POST("/auth/guest", userauth.GuestLogin)
 	g.POST("/auth/register", user.AuthRegister)
 	g.POST("/auth/login", user.AuthLogin)
 	g.POST("/auth/oauth/mock", user.AuthOAuthMock)
+	g.POST("/auth/oauth/google", userauth.OAuthGoogle)
+	g.POST("/auth/oauth/meta", userauth.OAuthMeta)
+	g.POST("/auth/refresh", userauth.Refresh)
 	g.POST("/auth/logout", user.AuthLogout)
-	g.GET("/me", user.Me)
+	g.GET("/me", userauth.Me)
 	g.GET("/history/list", user.HistoryList)
 	g.POST("/history/upsert", user.HistoryUpsert)
 	g.GET("/favorite/list", user.FavoriteList)

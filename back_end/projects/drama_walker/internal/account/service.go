@@ -189,6 +189,54 @@ func GetService() Service {
 	return svcInst
 }
 
+// MirrorRDSession 把 RD006 签发的会话写入既有内存账号表，使历史、钱包等仍认这枚 bearer。
+// dropToken 非空时删掉上一枚 access token。
+func (s *DefaultService) MirrorRDSession(userID uint64, deviceID, fingerprint, os, appVer, accountType, token string, expireUnix int64, dropToken string) {
+	if s == nil || s.store == nil || userID == 0 || token == "" {
+		return
+	}
+	st := s.store
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	now := nowMs()
+	if _, ok := st.devices[deviceID]; !ok && deviceID != "" {
+		st.devices[deviceID] = &Device{
+			ID: deviceID, Fingerprint: fingerprint, Platform: os, AppVer: appVer, CreatedAt: now,
+		}
+		if fingerprint != "" {
+			st.fpIndex[fingerprint] = deviceID
+		}
+	}
+	u := st.users[userID]
+	if u == nil {
+		u = &User{
+			ID: userID, Nickname: fmt.Sprintf("游客%d", userID), AccountType: accountType,
+			LastActiveAt: now, CreatedAt: now,
+		}
+		st.users[userID] = u
+		if st.wallets[userID] == nil {
+			st.wallets[userID] = &Wallet{UserID: userID, Balance: 0, UpdatedAt: now}
+		}
+	} else if accountType != "" {
+		u.AccountType = accountType
+		u.LastActiveAt = now
+	}
+	if deviceID != "" && (accountType == "" || accountType == "guest") {
+		st.deviceGuest[deviceID] = userID
+	}
+	if st.nextUserID <= userID {
+		st.nextUserID = userID + 1
+	}
+	if dropToken != "" {
+		delete(st.sessions, dropToken)
+	}
+	exp := expireUnix * 1000
+	if exp <= now {
+		exp = now + int64(sessionDays)*24*int64(time.Hour/time.Millisecond)
+	}
+	st.sessions[token] = &Session{Token: token, UserID: userID, ExpireAt: exp}
+}
+
 type DefaultService struct {
 	store *memStore
 }

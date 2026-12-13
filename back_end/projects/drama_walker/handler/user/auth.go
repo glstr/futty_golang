@@ -1,0 +1,158 @@
+// Package userauth 是 RD006 登录接口的 HTTP 入口：校验参数、调用 service、写 cookie。
+package userauth
+
+import (
+	"net/http"
+	"strings"
+	"time"
+
+	"github.com/gin-gonic/gin"
+	"github.com/glstr/futty_golang/back_end/projects/drama_walker/service/user"
+)
+
+func RegisterDevice(c *gin.Context) {
+	var req struct {
+		Fingerprint string `json:"fingerprint"`
+		Country     string `json:"country"`
+		OS          string `json:"os"`
+		AppVer      string `json:"app_ver"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, "参数无效")
+		return
+	}
+	d, err := usersvc.Default().RegisterDevice(req.Fingerprint, req.Country, req.OS, req.AppVer)
+	if err != nil {
+		fail(c, err.Error())
+		return
+	}
+	ok(c, gin.H{
+		"device_id":     d.DeviceID,
+		"registered_at": d.RegisteredAt.Format(time.RFC3339),
+		"country":       d.Country,
+		"os":            d.OS,
+		"app_ver":       d.AppVer,
+	})
+}
+
+func GuestLogin(c *gin.Context) {
+	var req struct {
+		DeviceID string `json:"device_id"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, "参数无效")
+		return
+	}
+	sess, err := usersvc.Default().GuestLogin(req.DeviceID)
+	if err != nil {
+		fail(c, err.Error())
+		return
+	}
+	writeSession(c, sess)
+}
+
+func OAuthGoogle(c *gin.Context) { oauth(c, "google") }
+
+func OAuthMeta(c *gin.Context) { oauth(c, "meta") }
+
+func oauth(c *gin.Context, provider string) {
+	var req struct {
+		IDToken  string `json:"id_token"`
+		DeviceID string `json:"device_id"`
+		Token    string `json:"token"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, "参数无效")
+		return
+	}
+	access := accessToken(c)
+	if access == "" {
+		access = strings.TrimSpace(req.Token)
+	}
+	sess, err := usersvc.Default().BindOAuth(provider, req.IDToken, req.DeviceID, access)
+	if err != nil {
+		fail(c, err.Error())
+		return
+	}
+	writeSession(c, sess)
+}
+
+func Refresh(c *gin.Context) {
+	var req struct {
+		RefreshToken string `json:"refresh_token"`
+	}
+	if err := c.ShouldBindJSON(&req); err != nil {
+		fail(c, "参数无效")
+		return
+	}
+	sess, err := usersvc.Default().Refresh(req.RefreshToken)
+	if err != nil {
+		fail(c, err.Error())
+		return
+	}
+	writeSession(c, sess)
+}
+
+func Me(c *gin.Context) {
+	u, err := usersvc.Default().CurrentUser(accessToken(c))
+	if err != nil {
+		fail(c, "token 已过期")
+		return
+	}
+	ok(c, gin.H{
+		"user_id":      u.UserID,
+		"account_type": u.AccountType,
+		"device_id":    u.DeviceID,
+	})
+}
+
+func writeSession(c *gin.Context, sess usersvc.Session) {
+	maxAge := int(sess.ExpireAt - time.Now().Unix())
+	if maxAge < 0 {
+		maxAge = 0
+	}
+	c.SetCookie("dw_token", sess.Token, maxAge, "/", "", false, true)
+	ok(c, gin.H{
+		"user_id":       sess.UserID,
+		"device_id":     sess.DeviceID,
+		"account_type":  sess.AccountType,
+		"token":         sess.Token,
+		"refresh_token": sess.RefreshToken,
+		"expire_at":     sess.ExpireAt,
+	})
+}
+
+func accessToken(c *gin.Context) string {
+	if v, err := c.Cookie("dw_token"); err == nil && v != "" {
+		return v
+	}
+	h := c.GetHeader("Authorization")
+	if len(h) > 7 && strings.EqualFold(h[:7], "bearer ") {
+		return strings.TrimSpace(h[7:])
+	}
+	return ""
+}
+
+func ok(c *gin.Context, data gin.H) {
+	body := gin.H{
+		"code":       0,
+		"msg":        "OK",
+		"error_code": 0,
+		"error_msg":  "OK",
+		"data":       data,
+	}
+	for k, v := range data {
+		body[k] = v
+	}
+	c.JSON(http.StatusOK, body)
+}
+
+func fail(c *gin.Context, msg string) {
+	c.JSON(http.StatusOK, gin.H{
+		"code":       1,
+		"msg":        msg,
+		"error_code": 1,
+		"error_msg":  msg,
+		"data":       gin.H{},
+	})
+}

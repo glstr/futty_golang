@@ -10,6 +10,31 @@ export default function Account() {
   const [nickname, setNickname] = useState('')
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [fingerprint, setFingerprint] = useState('')
+  const [country, setCountry] = useState('US')
+  const [osName, setOsName] = useState('iOS')
+  const [appVer, setAppVer] = useState('1.2.0')
+  const [deviceID, setDeviceID] = useState('')
+  const [userID, setUserID] = useState('')
+
+  const postAuth = async (path: string, body: unknown) => {
+    const r = await fetch(path, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const payload = (await r.json()) as {
+      code?: number
+      msg?: string
+      data?: { device_id?: string; user_id?: string; token?: string; account_type?: string }
+    }
+    if (payload.code !== 0) throw new Error(payload.msg || '请求失败')
+    if (payload.data?.token) setToken(payload.data.token)
+    if (payload.data?.device_id) setDeviceID(payload.data.device_id)
+    if (payload.data?.user_id) setUserID(payload.data.user_id)
+    return payload
+  }
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -41,6 +66,92 @@ export default function Account() {
         {mode === 'login' ? '登录' : '注册'}
       </h1>
       <p style={{ color: 'var(--muted)' }}>drama_walker 账号 · 同步历史与权益</p>
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void (async () => {
+            setBusy(true)
+            setErr('')
+            try {
+              await postAuth('/drama_walker/device/register', {
+                fingerprint,
+                country,
+                os: osName,
+                app_ver: appVer,
+              })
+            } catch (ex) {
+              setErr(ex instanceof Error ? ex.message : String(ex))
+            } finally {
+              setBusy(false)
+            }
+          })()
+        }}
+      >
+        <label>
+          设备唯一标识
+          <input value={fingerprint} onChange={(e) => setFingerprint(e.target.value)} required />
+        </label>
+        <label>
+          国家
+          <input value={country} onChange={(e) => setCountry(e.target.value)} />
+        </label>
+        <label>
+          操作系统
+          <input value={osName} onChange={(e) => setOsName(e.target.value)} />
+        </label>
+        <label>
+          前端版本
+          <input value={appVer} onChange={(e) => setAppVer(e.target.value)} />
+        </label>
+        <button type="submit" disabled={busy}>
+          注册设备
+        </button>
+      </form>
+      <div className="row-actions" style={{ marginTop: 12 }}>
+        <button
+          type="button"
+          disabled={busy || !deviceID}
+          onClick={() => {
+            void (async () => {
+              setBusy(true)
+              setErr('')
+              try {
+                await postAuth('/drama_walker/auth/guest', { device_id: deviceID })
+              } catch (ex) {
+                setErr(ex instanceof Error ? ex.message : String(ex))
+              } finally {
+                setBusy(false)
+              }
+            })()
+          }}
+        >
+          游客登录
+        </button>
+        <button
+          type="button"
+          disabled={busy || !deviceID}
+          onClick={() => {
+            void (async () => {
+              setBusy(true)
+              setErr('')
+              try {
+                await postAuth('/drama_walker/auth/oauth/google', {
+                  id_token: `test-google:${fingerprint || 'web'}`,
+                  device_id: deviceID,
+                })
+              } catch (ex) {
+                setErr(ex instanceof Error ? ex.message : String(ex))
+              } finally {
+                setBusy(false)
+              }
+            })()
+          }}
+        >
+          绑定 Google
+        </button>
+      </div>
+      {userID && <p>当前 userID：{userID}</p>}
       <form className="form" onSubmit={(e) => void submit(e)}>
         <label>
           用户名
