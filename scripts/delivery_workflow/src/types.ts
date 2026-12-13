@@ -42,6 +42,8 @@ export interface WorkflowEnv {
   testFe: string
   testBe: string
   release: string
+  /** 部署：每个仓库的开发分支，须已推到远端并合入远端默认分支 */
+  deploy: Array<{ repo: string; branch: string }>
   /** 自测前按 local-deployer 重编前后端并启动本地服务的命令 */
   deployLocal: string
   cr: string

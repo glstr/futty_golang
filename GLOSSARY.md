@@ -33,8 +33,8 @@ The pstack single-entry Skill that picks a playbook from a stated goal, completi
 _Avoid_: Delivery CLI, Ask Matt
 
 **All Passed**:
-The **Delivery CLI** report that every **Delivery Gate** succeeded, meaning deploy-readiness checks passed—not that production was released or the default branch was merged.
-_Avoid_: Shipped, released, merged
+The **Delivery CLI** report that every **Delivery Gate** succeeded. The last gate means the development branch was pushed to the remote and merged into the default branch. It does not mean production was released.
+_Avoid_: Shipped, released
 
 ## WeChat minigame
 

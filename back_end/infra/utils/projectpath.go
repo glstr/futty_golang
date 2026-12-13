@@ -1,8 +1,10 @@
 package utils
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 // FindProjectRoot walks up from cwd to locate the repo root.
@@ -75,8 +77,20 @@ func ResolveConfPath() string {
 	return "back_end/conf/snow.conf"
 }
 
-// ResolveDataDir returns the project data directory (repo-root/data).
+const dataConfName = "data.conf"
+
+type dataConf struct {
+	DataDir string `json:"data_dir"`
+}
+
+// ResolveDataDir returns the data directory.
+// A data.conf found by walking up from the working directory wins over the
+// default <project root>/data. data_dir may be absolute, or relative to the
+// config file.
 func ResolveDataDir() string {
+	if p := dataDirFromConf(); p != "" {
+		return p
+	}
 	root, err := FindProjectRoot()
 	if err == nil && root != "" {
 		p := filepath.Join(root, "data")
@@ -97,4 +111,44 @@ func ResolveDataDir() string {
 		return filepath.Join(root, "data")
 	}
 	return "data"
+}
+
+func dataDirFromConf() string {
+	cwd, err := os.Getwd()
+	if err != nil || cwd == "" {
+		return ""
+	}
+	dir := cwd
+	for {
+		confPath := filepath.Join(dir, dataConfName)
+		if st, statErr := os.Stat(confPath); statErr == nil && !st.IsDir() {
+			if p := readDataDir(confPath); p != "" {
+				return p
+			}
+		}
+		parent := filepath.Dir(dir)
+		if parent == dir {
+			return ""
+		}
+		dir = parent
+	}
+}
+
+func readDataDir(confPath string) string {
+	b, err := os.ReadFile(confPath)
+	if err != nil {
+		return ""
+	}
+	var c dataConf
+	if err := json.Unmarshal(b, &c); err != nil {
+		return ""
+	}
+	dir := strings.TrimSpace(c.DataDir)
+	if dir == "" {
+		return ""
+	}
+	if filepath.IsAbs(dir) {
+		return filepath.Clean(dir)
+	}
+	return filepath.Clean(filepath.Join(filepath.Dir(confPath), dir))
 }

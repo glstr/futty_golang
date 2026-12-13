@@ -1,4 +1,4 @@
-import { execSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
@@ -72,6 +72,7 @@ function parseEnv(envPath: string): WorkflowEnv {
     testFe: '',
     testBe: '',
     release: '',
+    deploy: [] as Array<{ repo: string; branch: string }>,
     deployLocal: '',
     cr: '',
     crSkip: false,
@@ -87,6 +88,10 @@ function parseEnv(envPath: string): WorkflowEnv {
     else if (line.startsWith('test=')) env.test = line.slice(5)
     else if (line.startsWith('release=')) env.release = line.slice(8)
     else if (line.startsWith('deploy_local=')) env.deployLocal = line.slice('deploy_local='.length)
+    else if (line.startsWith('deploy=')) {
+      const [repo, branch] = line.slice('deploy='.length).trim().split(/\s+/)
+      if (repo && branch) env.deploy.push({ repo, branch })
+    }
     else if (line.startsWith('cr=')) env.cr = line.slice(3)
     else if (line === 'cr_skip=1' || line === 'cr_skip=true') env.crSkip = true
     else if (line.startsWith('groups=')) {
@@ -576,6 +581,7 @@ export function causeStage(failed: StageName, reason: string): StageName {
   if (/技术文档未点名|补进技术文档/.test(text)) return '技术文档'
   if (/代码评审存在 .+阻塞/.test(text)) return '代码'
   if (/未配置 deploy_local=/.test(text)) return '自动化测试'
+  if (failed === '部署') return '部署'
   if (/本地部署失败/.test(text)) {
     return /error TS|go build|编译|build failed|cannot find|undefined:|syntax error|Build failed/i.test(text)
       ? '代码'
@@ -779,7 +785,7 @@ export function evaluate(
   const env = parseEnv(envPath)
   if (!fs.existsSync(envPath)) {
     stages[3] = { name: '代码', state: '未通过', reason: '没有 workflow.env' }
-    next = '在需求目录写 workflow.env，用 code=、test_fe=、test_be=、release= 声明路径和命令'
+    next = '在需求目录写 workflow.env，用 code=、deploy_local=、test_fe=、test_be=、deploy= 声明路径和命令'
     blocked = true
   } else if (env.code.length === 0) {
     stages[3] = { name: '代码', state: '未通过', reason: '未配置 code=' }
@@ -921,38 +927,64 @@ export function evaluate(
     }
   }
 
-  // 6 部署（就绪检查）
-  if (!env.release.trim()) {
-    stages[6] = { name: '部署', state: '未通过', reason: '未配置 release=' }
-    next = '在 workflow.env 写一条 release=就绪检查命令（非生产发布）'
+  // 6 部署：开发分支推到远端，并合入远端默认分支
+  if (!env.deploy.length) {
+    stages[6] = { name: '部署', state: '未通过', reason: '未配置 deploy=（仓库路径 开发分支）' }
+    next = '在 workflow.env 为每个改动的仓库写 deploy=<仓库路径> <开发分支>'
     return finish(stages, next)
   }
-  if (!runCommands) {
-    stages[6] = {
-      name: '部署',
-      state: '通过',
-      reason: '已配置就绪检查（列表未执行）',
+  const merged: string[] = []
+  for (const item of env.deploy) {
+    const gap = deployGap(absPath(root, item.repo), item.branch, runCommands)
+    if (gap) {
+      stages[6] = { name: '部署', state: '未通过', reason: `${item.repo}: ${gap}` }
+      next = '把开发分支推到远端，再合入默认分支并推送：git push -u origin <分支>；git checkout master && git pull && git merge <分支> && git push origin master'
+      return finish(stages, next)
     }
-    next = '七段文档门禁已就绪（可用「跑门禁」执行测试/部署就绪检查）'
-    return finish(stages, next)
-  }
-  const rel = runShell(root, env.release)
-  if (rel.ok) {
-    stages[6] = {
-      name: '部署',
-      state: '通过',
-      reason: '就绪检查通过（≠ 已生产发布）',
-    }
-    next = '七阶段都已通过（部署仅为就绪检查，生产须人工确认）'
-    return finish(stages, next)
+    merged.push(`${item.repo}@${item.branch}`)
   }
   stages[6] = {
     name: '部署',
-    state: '未通过',
-    reason: `就绪检查退出非 0: ${env.release}`,
+    state: '通过',
+    reason: `开发分支已推到远端并合入默认分支: ${merged.join(' ')}（≠ 生产发布）`,
   }
-  next = `修复部署就绪检查后重跑。输出末尾: ${rel.tail}`
+  next = '七阶段都已通过：开发分支已推到远端并合入默认分支（生产发布须人工确认）'
   return finish(stages, next)
+}
+
+function git(repo: string, args: string[]): string | null {
+  try {
+    return execFileSync('git', ['-C', repo, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+      env: localEnv(),
+    }).trim()
+  } catch {
+    return null
+  }
+}
+
+/** 开发分支须已推到 origin，且被 origin 的默认分支包含。 */
+function deployGap(repo: string, branch: string, fetch: boolean): string | null {
+  if (git(repo, ['rev-parse', '--git-dir']) === null) return `不是 git 仓库: ${repo}`
+  if (fetch) git(repo, ['fetch', '-q', 'origin'])
+  const head = git(repo, ['symbolic-ref', '-q', '--short', 'refs/remotes/origin/HEAD'])
+  const main =
+    head ||
+    ['origin/master', 'origin/main'].find((ref) => git(repo, ['rev-parse', '--verify', '-q', ref]) !== null) ||
+    ''
+  if (!main) return '找不到远端默认分支 origin/master'
+  if (`origin/${branch}` === main) return `开发分支不能是默认分支 ${branch}`
+  const remote = git(repo, ['rev-parse', '--verify', '-q', `refs/remotes/origin/${branch}`])
+  if (remote === null) return `开发分支未推送到远端: ${branch}`
+  const local = git(repo, ['rev-parse', '--verify', '-q', `refs/heads/${branch}`])
+  if (local !== null && local !== remote && git(repo, ['merge-base', '--is-ancestor', local, remote]) === null) {
+    return `本地开发分支有未推送的提交: ${branch}`
+  }
+  if (git(repo, ['merge-base', '--is-ancestor', remote, main]) === null) {
+    return `开发分支未合入 ${main}: ${branch}`
+  }
+  return null
 }
 
 function report(dir: string, stages: Stage[], next: string): GateReport {

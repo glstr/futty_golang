@@ -1,23 +1,23 @@
 ---
 name: "delivery-workflow"
-description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next；本段通过就自动做下一段，失败则从导致失败的阶段重做。Invoke when 从需求做到部署就绪、检查 RD 下一阶段、或落地本仓 AI 交付工作流。"
+description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next；本段通过就自动做下一段，失败则从导致失败的阶段重做。Invoke when 从需求做到合入主干、检查 RD 下一阶段、或落地本仓 AI 交付工作流。"
 ---
 
 # 交付工作流
 
-把一个 **RD** 从文档做到部署就绪。前一 **Delivery Gate** 没过，就不做后一阶段。自动化测试必须真正执行命令。
+把一个 **RD** 从文档做到合入主干。前一 **Delivery Gate** 没过，就不做后一阶段。自动化测试必须真正执行命令。
 
 **术语**见仓库根 [GLOSSARY.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/GLOSSARY.md)（AI Delivery）。**门禁真源**见 [ADR-0001](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/docs/adr/0001-delivery-cli-is-sole-gate-truth.md)。
 
 和 `rd-workflow` 的边界：开新需求目录、写 PRD 和 Tech Design 骨架，仍走 `rd-workflow`。本 Skill 从已有需求目录开始，检查七阶段。当前段通过后自动做下一段；失败则从导致失败的阶段重做。
 
-和 `local-deployer` 的边界：自动化测试前必须按 `local-deployer` 重编前后端并启动本地服务（`deploy_local=`）。部署段的 `release=` 是启动或查看本地服务时，也按它执行。部署段默认是**就绪检查**，不是公网生产发布。
+和 `local-deployer` 的边界：自动化测试前必须按 `local-deployer` 重编前后端并启动本地服务（`deploy_local=`）。部署段是把开发分支推到远端并合入默认分支，不是公网生产发布。
 
 ## 1. 作用与触发时机
 
 | 场景 | 是否必须 Invoke |
 |------|----------------|
-| 从需求做到部署就绪、补齐交付门禁、看某个 RD 下一阶段 | 是 |
+| 从需求做到合入主干、补齐交付门禁、看某个 RD 下一阶段 | 是 |
 | 只开一个新的需求目录 | 否，走 rd-workflow |
 | 只启动本地服务 | 否，走 local-deployer |
 | 只检索 AI Coding 资料、不改仓库 | 否，走 ai-coding-landscape |
@@ -112,9 +112,14 @@ description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next�
 4. **代码**：先确认设计已覆盖本批修改点。写任何代码前先按详细设计里的组开分支。只有一组，或全部功能点在一条依赖链上：在代码所在仓库新建并切到 `feat-<短名>`，短名取 `RD<NNN>-<短名>`，例如 `RD006-device-auth` → `feat-device-auth`。有多组且组之间没有依赖：不要塞进同一分支。每一组从同一基线开 `feat-<短名>-<组名>`，各组同时实现，只改本组改动点。已有同名分支就切过去。禁止在默认分支上改代码。需求文档若在另一个仓库，用同一套分支名。全部分支名写入 `workflow-context.md` 的「开发分支」。然后按 [knowledge-aware](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/knowledge-aware/SKILL.md) 和 [project-layout](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/project-layout/SKILL.md) 读知识库正文，禁止凭记忆落盘。目录规范与架构规范只读 `main`。代码分包、代码规范、函数流程：当前领域有对应文件就按领域，没有则分包读 `main/spec-code-packaging.md`，代码规范与函数流程读 `base`。改接口或存储时再读 `base` 的接口协议、存储协议。层序以 `main/overview-futty.md` §3.1 / §3.2 为准。然后在 `workflow.env` 用 `code=` 写下路径并实现。每条路径都要能在刚读到的规范里指出对应小节，且文件名出现在技术文档里。对不上就停，不自造目录。禁止文档未改就开始写新功能代码。代码改完不要主动改知识库，除非用户明确要求同步。
 5. **代码评审**：Invoke **project-code-review**。先把评审报告写到需求目录 `cr-report.md`。报告必须有三节，且每节有正文：`## 代码实现的功能`（这次代码实现的全部功能）、`## 对现有系统的影响`、`## 代码CR意见`（每条写严重程度：阻塞 / 重要 / 次要 / 判断）。意见里没有阻塞项时，该节写明「无阻塞性问题」，并自动写入 `cr.json`：`{"status":"approved","skill":"code-review","blocking":[]}`，然后立刻进入下一段。意见里有阻塞项时不要写 approved；导致失败的是代码，先改代码再重新评审。多组且组之间没有依赖时，每一组在自己的分支上单独评审，另写 `cr-<组名>.json`；汇总报告和汇总 `cr.json` 仍要有。新 RD 不要用 `cr_skip=1`（仅存量）。
 6. **自动化测试**：先按 [local-deployer](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/local-deployer/SKILL.md) 重新编译前后端，并启动本地服务，再通过脚本测试。在 `workflow.env` 写 `deploy_local=`，直接复用 local-deployer 的 `scripts/start_all.sh`，不要为需求另写部署脚本。命令先停掉本需求的服务，再用 `start-* --rebuild` 重编后端并启动、等健康检查通过，然后编译前端（`npm --prefix <前端目录> run build`）。例：`deploy_local=bash scripts/start_all.sh stop-ch; bash scripts/start_all.sh start-ch --rebuild && npm --prefix front_end/drama_walker run build`。CLI 跑自测时先执行 `deploy_local=`，退出码非 0 就不跑测试脚本：编译报错的原因是代码，启动或脚本问题的原因是自动化测试。CLI 执行命令时已把 `127.0.0.1`、`localhost` 加进 `NO_PROXY`。测试脚本的地址要指向这次启动的端口。多组且组之间没有依赖时，每一组单独跑本组用例，把测试报告落盘为 `tests/report-<组名>.txt`，并在 `workflow.env` 用 `groups=` 列组名。写 `test_fe=` 与 `test_be=`。`test_be=` 指向技术文档阶段已经写好的 Python HTTP 脚本，脚本里要有全部 `BE-` 用例编号。前端脚本按设计里的浏览器操作流程跑，后端脚本打 HTTP API 并断言返回参数。补或改这两份脚本时，同样先读技术文档阶段列出的三份 poteto skill。后端脚本的标准输出必须是测试报告：开头是全部用例的总结（用例总数、通过数、未通过数，以及每条用例的名称、接口和是否通过），后面是每条用例的明细，包含名称、测试接口、测试场景、测试预期、请求内容、返回结果、是否通过。然后执行 `next`，让 CLI 自己跑这两条命令。失败时脚本输出必须能看出原因，报告仍要打出来。
-7. **部署**：前面六段都通过后，才写并执行 `release=` 就绪检查。不要写公网生产发布。业务需求若要确认本地服务，把 `release=` 写成启动脚本的状态检查，并按 [local-deployer](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/local-deployer/SKILL.md) 处理。
+7. **部署**：前面六段都通过后，把本地开发分支推到远端，再合入默认分支并推送。每个改过的仓库各做一遍（如 `futty_golang` 与 `workspace`）：
+   1. 提交开发分支上的改动，`git push -u origin <开发分支>`。
+   2. `git checkout master && git pull --ff-only`，`git merge <开发分支>`，`git push origin master`。远端默认分支是 `main` 的仓库用 `main`。
+   3. 合并有冲突时停下来，导致失败的是代码，解决后重走代码评审与自动化测试。
 
-**All Passed** 表示部署就绪检查过，不等于已合默认分支，不等于生产已发布。
+   在 `workflow.env` 为每个仓库写一行 `deploy=<仓库路径> <开发分支>`（路径相对仓库根，`.` 表示需求文档所在仓库）。CLI 会 `git fetch`，然后检查三件事：远端有该开发分支，本地分支没有未推送的提交，远端默认分支已包含它。不要写公网生产发布。
+
+**All Passed** 表示开发分支已推到远端并合入默认分支，不等于生产已发布。
 
 七阶段都显示通过后：**再**按 rd-workflow 勾该需求 `progress.md` 的 F。
 
@@ -146,7 +151,7 @@ npx --yes tsx scripts/delivery_workflow/src/cli.ts self-test
 code=scripts/delivery_workflow/src/cli.ts
 test_fe=npx --yes tsx scripts/delivery_workflow/src/cli.ts self-test
 test_be=npx --yes tsx scripts/delivery_workflow/src/cli.ts self-test
-release=test -f scripts/delivery_workflow/src/cli.ts
+deploy=. feat-delivery-workflow
 ```
 
 同目录 `cr.json`：`{"status":"approved","skill":"code-review","blocking":[]}`。
@@ -178,7 +183,10 @@ npx --yes tsx scripts/delivery_workflow/src/cli.ts reset-retry <需求目录>
 | 多组无依赖功能点在同一分支 | 没有按组并行 | 每组开 `feat-<短名>-<组名>` 同时实现，并分别留下 `cr-<组名>.json` 和 `tests/report-<组名>.txt` |
 | 代码路径对不上知识库 | 没读规范，或用了过期分层 | 停。按 project-layout 重读目录规范和分包规范（领域专页优先）后再落 |
 | 代码未过但自测命令被执行了 | CLI 短路缺陷 | 先跑 `self-test` |
-| 部署命令想发布生产 | 把 release 写成上线 | 不要写。部署检查只确认就绪条件 |
+| 开发分支未推送到远端 | 部署段只在本地合并 | `git push -u origin <开发分支>` 后再合入默认分支 |
+| 开发分支未合入默认分支 | 只推了分支，没合 master | 切到 master，`git pull --ff-only`，合入开发分支并 `git push origin master` |
+| 合入默认分支有冲突 | 默认分支在开发期间前进了 | 停。导致失败的是代码：解决冲突后重走代码评审和自动化测试 |
+| 部署命令想发布生产 | 把部署写成上线 | 不要写。部署段只到合入默认分支 |
 | 把页面绿灯当 All Passed | 静态评估冒充 CLI | 必须再跑 Delivery CLI `next`/`status` |
 | 用 Scratch 票代替 RD | 混淆施工层与正式真源 | 人确认后再并回 `doc/rd/` |
 | 新会话不知道做到哪一段 | 没有 `workflow-context.md`，或文件和 CLI 不一致 | 跑 `next`，按 §3.0 重写该文件，做 `next_action`；通过后自动做下一段 |

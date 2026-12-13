@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -114,6 +115,36 @@ const CR_REPORT = `# 代码评审报告
 ## 代码CR意见
 无阻塞性问题
 `
+
+/** 建一个带裸远端的仓库：stage 决定开发分支推到哪一步。返回 deploy= 行。 */
+function gitFixture(dir: string, stage: 'local' | 'pushed' | 'merged'): string {
+  const run = (cwd: string, ...args: string[]) =>
+    execFileSync('git', args, { cwd, stdio: 'ignore', env: { ...process.env, GIT_TERMINAL_PROMPT: '0' } })
+  const remote = path.join(dir, 'remote.git')
+  const repo = path.join(dir, 'repo')
+  fs.mkdirSync(repo, { recursive: true })
+  run(dir, 'init', '-q', '--bare', '-b', 'master', remote)
+  run(repo, 'init', '-q', '-b', 'master')
+  run(repo, 'config', 'user.email', 'gate@example.com')
+  run(repo, 'config', 'user.name', 'gate')
+  write(path.join(repo, 'a.txt'), 'a\n')
+  run(repo, 'add', '.')
+  run(repo, 'commit', '-q', '-m', 'base')
+  run(repo, 'remote', 'add', 'origin', remote)
+  run(repo, 'push', '-q', '-u', 'origin', 'master')
+  run(repo, 'remote', 'set-head', 'origin', 'master')
+  run(repo, 'checkout', '-q', '-b', 'feat-demo')
+  write(path.join(repo, 'b.txt'), 'b\n')
+  run(repo, 'add', '.')
+  run(repo, 'commit', '-q', '-m', 'feature')
+  if (stage !== 'local') run(repo, 'push', '-q', '-u', 'origin', 'feat-demo')
+  if (stage === 'merged') {
+    run(repo, 'checkout', '-q', 'master')
+    run(repo, 'merge', '-q', 'feat-demo')
+    run(repo, 'push', '-q', 'origin', 'master')
+  }
+  return `deploy=${repo} feat-demo\n`
+}
 
 function passCr(dir: string) {
   write(path.join(dir, 'cr.json'), CR_OK)
@@ -407,12 +438,26 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'be.sh'), BE_OK)
     passDocs(dir)
     write(path.join(dir, 'progress.md'), PROG)
-    write(
-      path.join(dir, 'workflow.env'),
-      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=false\n`,
-    )
+    const testEnv = `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\n`
+    write(path.join(dir, 'workflow.env'), testEnv)
     passCr(dir)
-    assertState('部署就绪失败', root, dir, 2, '部署', '未通过', fail)
+    report = assertState('缺部署分支', root, dir, 2, '部署', '未通过', fail)
+    if (!report.stages[6]?.reason?.includes('deploy=')) {
+      console.error(`FAIL 缺部署分支原因不对: ${report.stages[6]?.reason}`)
+      fail.n++
+    }
+    for (const [stage, label, want] of [
+      ['local', '开发分支未推送', '未推送'],
+      ['pushed', '开发分支未合入默认分支', '未合入'],
+    ] as const) {
+      const sub = path.join(dir, stage)
+      write(path.join(dir, 'workflow.env'), testEnv + gitFixture(sub, stage))
+      report = assertState(label, root, dir, 2, '部署', '未通过', fail)
+      if (!report.stages[6]?.reason?.includes(want)) {
+        console.error(`FAIL ${label}原因不对: ${report.stages[6]?.reason}`)
+        fail.n++
+      }
+    }
 
     dir = path.join(base, 'all-pass')
     write(path.join(dir, 'ok.txt'), 'ok\n')
@@ -422,7 +467,8 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'progress.md'), '## 1. 功能 F01（1/1）\n\n- [x] A1 完成\n')
     write(
       path.join(dir, 'workflow.env'),
-      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
+      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\n` +
+        gitFixture(path.join(dir, 'git'), 'merged'),
     )
     passCr(dir)
     report = assertState('七阶段通过', root, dir, 0, '部署', '通过', fail)
@@ -439,7 +485,8 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'progress.md'), PROG)
     write(
       path.join(dir, 'workflow.env'),
-      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\ncr_skip=1\n`,
+      `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\ncr_skip=1\n` +
+        gitFixture(path.join(dir, 'git'), 'merged'),
     )
     assertState('cr_skip 可通过', root, dir, 0, '代码评审', '通过', fail)
 
