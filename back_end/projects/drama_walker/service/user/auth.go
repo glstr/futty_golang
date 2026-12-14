@@ -21,14 +21,20 @@ type Session = userrepo.Session
 type User = userrepo.User
 
 type AuthService struct {
-	repo *userrepo.Repo
+	repo   *userrepo.Repo
+	google *GoogleTokenVerifier
 }
 
-func New(repo *userrepo.Repo) *AuthService {
-	return &AuthService{repo: repo}
+func New(repo *userrepo.Repo, google *GoogleTokenVerifier) *AuthService {
+	return &AuthService{repo: repo, google: google}
 }
 
-var defaultSvc = New(userrepo.NewMemory())
+var defaultSvc = newDefault()
+
+func newDefault() *AuthService {
+	conf := LoadGoogleConf()
+	return New(userrepo.NewMemory(), NewGoogleTokenVerifier(conf, userrepo.NewGoogleKeys(conf.JWKSURL)))
+}
 
 func Default() *AuthService { return defaultSvc }
 
@@ -46,7 +52,13 @@ func (s *AuthService) GuestLogin(deviceID string) (Session, error) {
 }
 
 func (s *AuthService) BindOAuth(provider, idToken, deviceID, accessToken string) (Session, error) {
-	subject, err := testSubject(provider, idToken)
+	var subject string
+	var err error
+	if provider == "google" {
+		subject, err = s.google.Subject(idToken)
+	} else {
+		subject, err = testSubject(provider, idToken)
+	}
 	if err != nil {
 		return Session{}, err
 	}

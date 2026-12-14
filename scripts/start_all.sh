@@ -406,6 +406,7 @@ start_drama_walker_backend() {
     cd "$PROJECT_ROOT"
     export PROJECT_ROOT
     export DRAMA_WALKER_LISTEN_ADDR="${BACKEND_HOST}:${DRAMA_WALKER_BE_PORT}"
+    export DRAMA_WALKER_GOOGLE_TEST_TOKEN="${DRAMA_WALKER_GOOGLE_TEST_TOKEN:-on}"
     export SNOW_CMD=drama_walker
     export SNOW_LOG="$DRAMA_WALKER_BE_LOG"
     export SNOW_PORT="$DRAMA_WALKER_BE_PORT"

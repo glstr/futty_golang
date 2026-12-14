@@ -2,6 +2,7 @@
 package userauth
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -71,10 +72,22 @@ func oauth(c *gin.Context, provider string) {
 	}
 	sess, err := usersvc.Default().BindOAuth(provider, req.IDToken, req.DeviceID, access)
 	if err != nil {
-		fail(c, err.Error())
+		failCode(c, oauthCode(err), err.Error())
 		return
 	}
 	writeSession(c, sess)
+}
+
+func oauthCode(err error) int {
+	switch {
+	case errors.Is(err, usersvc.ErrGoogleNotConfigured):
+		return 2001
+	case errors.Is(err, usersvc.ErrGoogleToken):
+		return 2002
+	case errors.Is(err, usersvc.ErrTestTokenDisabled):
+		return 2003
+	}
+	return 1
 }
 
 func Refresh(c *gin.Context) {
@@ -148,10 +161,14 @@ func ok(c *gin.Context, data gin.H) {
 }
 
 func fail(c *gin.Context, msg string) {
+	failCode(c, 1, msg)
+}
+
+func failCode(c *gin.Context, code int, msg string) {
 	c.JSON(http.StatusOK, gin.H{
-		"code":       1,
+		"code":       code,
 		"msg":        msg,
-		"error_code": 1,
+		"error_code": code,
 		"error_msg":  msg,
 		"data":       gin.H{},
 	})

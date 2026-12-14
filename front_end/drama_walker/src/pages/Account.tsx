@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { glstrAPI, setToken } from '../config/api'
+import { GOOGLE_CLIENT_ID } from '../config/google'
+import GoogleSignIn from '../components/GoogleSignIn'
 
 export default function Account() {
   const nav = useNavigate()
@@ -128,29 +130,31 @@ export default function Account() {
         >
           游客登录
         </button>
-        <button
-          type="button"
-          disabled={busy || !deviceID}
-          onClick={() => {
-            void (async () => {
-              setBusy(true)
-              setErr('')
-              try {
-                await postAuth('/drama_walker/auth/oauth/google', {
-                  id_token: `test-google:${fingerprint || 'web'}`,
-                  device_id: deviceID,
-                })
-              } catch (ex) {
-                setErr(ex instanceof Error ? ex.message : String(ex))
-              } finally {
-                setBusy(false)
-              }
-            })()
-          }}
-        >
-          绑定 Google
-        </button>
       </div>
+      <section style={{ marginTop: 12 }}>
+        <h2 style={{ fontSize: '1rem' }}>Google 登录</h2>
+        {GOOGLE_CLIENT_ID ? (
+          <GoogleSignIn
+            clientId={GOOGLE_CLIENT_ID}
+            onCredential={(idToken) => {
+              void (async () => {
+                setBusy(true)
+                setErr('')
+                try {
+                  await postAuth('/drama_walker/auth/oauth/google', { id_token: idToken, device_id: deviceID })
+                } catch (ex) {
+                  setErr(ex instanceof Error ? ex.message : String(ex))
+                } finally {
+                  setBusy(false)
+                }
+              })()
+            }}
+            onError={setErr}
+          />
+        ) : (
+          <p style={{ color: 'var(--muted)' }}>未配置 Google 登录，暂不可用</p>
+        )}
+      </section>
       {userID && <p>当前 userID：{userID}</p>}
       <form className="form" onSubmit={(e) => void submit(e)}>
         <label>
