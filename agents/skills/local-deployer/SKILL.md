@@ -43,12 +43,13 @@ description: "在本地部署和启动项目所有服务（后端API、前端、
 
 1. **快速路径优先**：`bin/snow` 存在且无占用 → 直接启动，不重新编译
 2. **`--rebuild` 强制构建**：检测到代码改动时显式指定
-3. **PID 文件管理**：`log/snow_backend.pid` / `log/snow_frontend.pid`，支持优雅停止
-4. **端口占用检测**：启动前检查 8882 / 8764 / 5173，已占用则跳过或配合 `--restart` 覆盖
-5. **自动健康检查**：启动后最多等待 15~20 秒，自动 HTTP 探测
-6. **pprof 容忍失败**：仅 Warn，不连带判定后端启动失败
-7. **彩色输出**：INFO / OK / WARN / ERROR 分色，一眼定位
-8. **日志独立文件**：后端 `log/snow_backend.log`，前端 `log/snow_frontend.log`（与旧的 `log/rdguard_go.log` 并存）
+3. **后台脱离终端**：后端用双 fork + `setsid`（`daemonize_snow_cmd`）；前端 Vite 同样双 fork + `setsid`（`daemonize_npm_dev`）。脚本命令返回后进程仍存活，**不需要**终端一直开着，也**不要**用 `block_until_ms: 0` 把 Vite 挂在 Agent 会话里
+4. **PID 文件管理**：`log/*.pid` 记录监听端口上的进程；停止时按端口杀进程组，避免 npm/vite 父子残留
+5. **端口占用检测**：启动前检查对应端口，已占用则跳过或配合 `--restart` 覆盖
+6. **自动健康检查**：启动后最多等待 15~20 秒；`curl --noproxy '*'` 探测本机，避免 `http_proxy` 造成假 502
+7. **pprof 容忍失败**：仅 Warn，不连带判定后端启动失败
+8. **彩色输出**：INFO / OK / WARN / ERROR 分色，一眼定位
+9. **日志独立文件**：后端 `log/snow_backend.log` / `log/drama_*_backend.log`，前端 `log/snow_frontend.log` / `log/drama_walker_frontend.log` 等
 
 ---
 
@@ -77,19 +78,24 @@ description: "在本地部署和启动项目所有服务（后端API、前端、
 ### 2.1 用户说「启动服务 / 启动后端 / 运行项目」
 
 ```bash
-# 步骤 1：进入项目根
+# 步骤 1：进入项目根（workspace 仓可用 futty_golang/scripts/start_all.sh）
 cd $GOPATH/src/github.com/glstr/futty_golang
+# 或：cd <workspace> && bash futty_golang/scripts/start_all.sh …
 
-# 步骤 2：用脚本一键启动（如需强制重建，加 --rebuild）
+# 步骤 2：用脚本一键启动（后台脱离终端；如需强制重建，加 --rebuild）
 ./scripts/start_all.sh start
 
-# 步骤 3：查看状态
+# 步骤 3：查看状态（确认端口仍在 LISTEN）
 ./scripts/start_all.sh status
 ```
 
 > **无需**手动检查二进制/端口/健康状态，脚本全部内置。
 >
-> 启动成功后，`status` 输出末尾会给出 4 个快速访问链接：前端首页、素材页面、后端 API、pprof。
+> **Agent 注意**：直接跑 `start` / `start-ch` / `start-fe` 即可，等命令正常结束。前后端都是 detached，不要为了「保活」把 Vite 挂在交互终端或 Agent 后台 shell。本机有 `http_proxy` 时，用 `curl --noproxy '*'` 或脚本自带的 `status`/`health` 检查。
+>
+> 启动成功后，`status` 输出末尾会给出快速访问链接：前端首页、素材页面、drama_walker FE、后端 API、pprof。
+>
+> drama_walker 若要启用真实 Google 登录，启动前 export `DRAMA_WALKER_GOOGLE_CLIENT_ID` 与 `VITE_GOOGLE_CLIENT_ID`（同一 Client ID），再跑 `start-ch`；可选从 workspace 根 `.local/google-oauth.env` source（该目录已 gitignore）。
 
 ### 2.2 用户说「重启 / 重新构建 / 代码改了需要生效」
 
@@ -229,7 +235,7 @@ docker run --name snow-mysql -d \
   -e MYSQL_PASSWORD=301025 \
   mysql:8.0 --character-set-server=utf8mb3 --collation-server=utf8mb3_general_ci
 ```
-然后创建 `post_record` 表（DDL 见 [db-schema.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/base/db-schema.md)）。
+然后创建 `post_record` 表（DDL 见 [spec-db-schema.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/base/spec-db-schema.md)）。
 
 ### 5.2 ES + Kibana（Docker Compose）
 ```yaml
@@ -350,7 +356,7 @@ open http://localhost:5173/
 | 条目 | 文件 |
 |------|------|
 | **统一启动脚本（核心入口）** | [scripts/start_all.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/start_all.sh) |
-| **本 Skill 文档（调用方参考）** | [.trae/skills/local-deployer/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/local-deployer/SKILL.md) |
+| **本 Skill 文档（调用方参考）** | [.trae/skills/local-deployer/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/local-deployer/SKILL.md) |
 | CLI 入口 / ActionHttpServer | [main.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/main.go)、[actions/actions.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/actions/actions.go) |
 | 初始化顺序 conf→log→client→pprof（**pprof 已降级为 Warn**） | [actions/httpserver.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/actions/httpserver.go) |
 | Gin CORS + e.Run(":8882") | [application/snow_world/server.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/application/snow_world/server.go) |

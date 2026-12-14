@@ -1,11 +1,13 @@
 ---
 name: "delivery-workflow"
-description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next；本段通过就自动做下一段，失败则从导致失败的阶段重做。Invoke when 从需求做到合入主干、检查 RD 下一阶段、或落地本仓 AI 交付工作流。"
+description: "按七段 Delivery Gate 推进 RD：主 Agent 跑 Delivery CLI 的 next 并调度，每一段交给只带本段上下文的新子 Agent；本段通过就自动做下一段，失败则从导致失败的阶段重做。Invoke when 从需求做到合入主干、检查 RD 下一阶段、或落地本仓 AI 交付工作流。"
 ---
 
 # 交付工作流
 
 把一个 **RD** 从文档做到合入主干。前一 **Delivery Gate** 没过，就不做后一阶段。自动化测试必须真正执行命令。
+
+整条工作流在一个**主 Agent** 里执行。主 Agent 只调度：跑 CLI、维护 `workflow-context.md`、判断下一步。每一段的具体工作由新建的**子 Agent** 完成，子 Agent 只拿本段需要的上下文。主 Agent 根据子 Agent 的返回和 CLI 结果，决定进入下一段，还是重新执行之前有问题的阶段。见 §3.6。
 
 **术语**见仓库根 [GLOSSARY.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/GLOSSARY.md)（AI Delivery）。**门禁真源**见 [ADR-0001](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/docs/adr/0001-delivery-cli-is-sole-gate-truth.md)。
 
@@ -92,10 +94,10 @@ description: "按七段 Delivery Gate 推进 RD：先跑 Delivery CLI 的 next�
 
 1. 若用户还没有需求目录，先按 [rd-workflow](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/rd-workflow/SKILL.md) 写 `requirement.md`，功能用 F 编号，每条有验收。不要先写代码。rd-workflow 会同时落下初始 `workflow-context.md`。
 2. 先读 `workflow-context.md`（没有就先跑 CLI，再按 §3.0 创建）。然后跑 CLI 的 `next`。stdout 为 JSON；看 `next_action` 与 `stages`。这是唯一门禁真源。
-3. 做 CLI 点名的阶段（§3.2）。这一段通过后立刻做下一段，直到某段失败或七段都通过。每次阶段结果变化后跑 `next`，并按 §3.0 更新 `workflow-context.md`。
+3. 主 Agent 按 §3.6 为 CLI 点名的阶段（§3.2）新建子 Agent，等它返回后再跑 `next` 判断。这一段通过后立刻为下一段新建子 Agent，直到某段失败或七段都通过。每次阶段结果变化后，主 Agent 按 §3.0 更新 `workflow-context.md`。
 4. 迷路（不知该 grill / 拆票 / 实现）时用 **Ask Matt**（`agents/skills/ask-matt`）。
 5. 写自动化 case（后端用例表、`tests/be.py`、前端自动化脚本）之前，必须先读 §3.2 列出的 poteto-mode 测试相关 skill。其他时候，目标含实跑证据、难题或需要剧本时再用 **Poteto Mode**（`futty_golang/.agents/skills/poteto-mode`）。**Skill 不能代替 Delivery CLI。**
-6. 默认单 Agent。同仓冲突明显或用户明确要求并行时，再用 worktree / Poteto Mode 并行 / HAR。不要默认多 Agent 硬并行。
+6. 同一时刻默认只有一个子 Agent 在干活。只有代码段多组且组之间无依赖时，才为每组各建一个子 Agent 并行，各自在自己的分支上做。同仓冲突明显时用 worktree 隔开。
 
 ### 3.2 七段
 
@@ -162,6 +164,60 @@ deploy=. feat-delivery-workflow
 npx --yes tsx scripts/delivery_workflow/src/cli.ts reset-retry <需求目录>
 ```
 
+### 3.6 主 Agent 与子 Agent
+
+术语：主 Agent 即 GLOSSARY 的 **Main Agent**，子 Agent 即 **Stage Agent**。
+
+**主 Agent 做什么**：读 `workflow-context.md`，跑 `next`，按下表给 CLI 点名的阶段新建一个子 Agent（Cursor 里用 Task 工具新开，不复用旧子 Agent），等它返回，再跑 `next`，按返回和 CLI 结果决定下一步，最后更新 `workflow-context.md`。主 Agent 不自己写需求、设计、代码或测试脚本，也不把整段聊天记录转给子 Agent。
+
+**子 Agent 只拿这些**：
+
+| 阶段 | 交给子 Agent 的上下文 | 子 Agent 产出 |
+|------|----------------------|---------------|
+| 需求文档 | 用户需求原文；已有的 `requirement.md`；§3.2 第 1 条；rd-workflow | `requirement.md` |
+| 技术文档 | `requirement.md`；已有的 `tech-design.md`、`test-cases.md`、`tests/be.py`；§3.2 第 2 条及其三份 poteto skill；knowledge-aware | `tech-design.md`、`test-cases.md`、`tests/be.py` |
+| 执行方案 | `requirement.md` 的功能列表；`tech-design.md` 的分组与改动点；已有的 `progress.md`；§3.2 第 3 条 | `progress.md` |
+| 代码 | 本组的改动点与实现顺序（只给本组）；本组分支名；`progress.md`；§3.2 第 4 条；knowledge-aware、project-layout | 本组代码；`workflow.env` 的 `code=` 行 |
+| 代码评审 | 开发分支相对默认分支的 diff 范围；`requirement.md`；`tech-design.md`；§3.2 第 5 条；project-code-review | `cr-report.md`；无阻塞时 `cr.json` |
+| 自动化测试 | `workflow.env`；`test-cases.md`；`tests/` 下脚本；§3.2 第 6 条；local-deployer | `deploy_local=`、`test_fe=`、`test_be=` 行；脚本修补 |
+| 部署 | 改过的仓库路径、开发分支、默认分支；§3.2 第 7 条 | 推送与合入；`deploy=` 行 |
+
+重做某一段时，再加上：CLI 的 `reason`、`test_report` 摘录，以及上一个子 Agent 返回的「问题」。代码评审交给新子 Agent，不交给写代码的那个。
+
+**子 Agent 的约束**：只改本段产出里的文件；不跑 `next`（会累计重试次数），要自查只用 `status`；不做其他阶段；除部署段外不提交、不推送。
+
+**子 Agent 必须按这个格式返回**：
+
+```
+阶段: <阶段名>
+结果: 完成 / 受阻
+改动文件: <路径列表>
+自查: <对照本段通过条件逐条说明>
+问题: 无 / <具体问题>
+怀疑有问题的前序阶段: 无 / <阶段名 + 原因>
+```
+
+**主 Agent 怎么判断**：
+
+```mermaid
+flowchart TD
+  A[子 Agent 返回] --> B[主 Agent 跑 next]
+  B --> C{CLI 本段通过?}
+  C -- 否 --> D{needs_human?}
+  D -- 是 --> H[停下问人]
+  D -- 否 --> E[按 cause_stage 新建子 Agent 重做该段]
+  C -- 是 --> F{返回里有怀疑的前序阶段?}
+  F -- 否 --> G[新建子 Agent 做下一段]
+  F -- 是 --> I{该问题是否已重做过一次?}
+  I -- 否 --> J[新建子 Agent 重做该前序阶段，带上问题]
+  I -- 是 --> H
+```
+
+1. 是否通过只看 CLI。子 Agent 说「完成」但 CLI 没过，按 `cause_stage` 重做；子 Agent 说「受阻」，主 Agent 也先跑 `next` 再判断。
+2. CLI 通过，但子 Agent 指出前序阶段有问题（例如设计漏了改动点、用例和需求对不上），主 Agent 先核对该问题，属实就从那一段新建子 Agent 重做，然后按顺序重走后续各段。
+3. 同一个前序问题重做过一次仍被指出，或 CLI 给出 `needs_human=true`：停下来问人。
+4. 子 Agent 返回格式不全：主 Agent 不猜，给同一段新建子 Agent 重做，并在任务里写明缺了哪一项。
+
 ## 4. 常见失败 → 处理映射
 
 | 现象 | 可能原因 | 处理 |
@@ -189,6 +245,9 @@ npx --yes tsx scripts/delivery_workflow/src/cli.ts reset-retry <需求目录>
 | 部署命令想发布生产 | 把部署写成上线 | 不要写。部署段只到合入默认分支 |
 | 把页面绿灯当 All Passed | 静态评估冒充 CLI | 必须再跑 Delivery CLI `next`/`status` |
 | 用 Scratch 票代替 RD | 混淆施工层与正式真源 | 人确认后再并回 `doc/rd/` |
+| 主 Agent 自己写了代码或文档 | 没把阶段交给子 Agent | 停。按 §3.6 新建子 Agent 做该段，主 Agent 只调度 |
+| 子 Agent 改了别的阶段的文件，或跑了 `next` | 交给它的约束不全 | 主 Agent 跑 `next` 以 CLI 为准；重建子 Agent 时写明 §3.6 的约束 |
+| 子 Agent 说完成但 CLI 没过 | 子 Agent 自述不算门禁 | 按 `cause_stage` 新建子 Agent 重做，带上 CLI 原因 |
 | 新会话不知道做到哪一段 | 没有 `workflow-context.md`，或文件和 CLI 不一致 | 跑 `next`，按 §3.0 重写该文件，做 `next_action`；通过后自动做下一段 |
 
 ## 5. 对应代码 / 文档位置

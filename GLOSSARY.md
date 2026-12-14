@@ -36,6 +36,14 @@ _Avoid_: Delivery CLI, Ask Matt
 The **Delivery CLI** report that every **Delivery Gate** succeeded. The last gate means the development branch was pushed to the remote and merged into the default branch. It does not mean production was released.
 _Avoid_: Shipped, released
 
+**Main Agent**:
+The single agent that drives one **RD** through the **Delivery Gates**. It runs the **Delivery CLI**, keeps `workflow-context.md`, and decides whether to go on or redo an earlier stage. It does not write the stage work itself.
+_Avoid_: Orchestrator, coordinator
+
+**Stage Agent**:
+A fresh agent the **Main Agent** creates for one stage, given only that stage's files and rules. It returns a fixed-format result and never runs `next`.
+_Avoid_: Subtask, worker
+
 ## WeChat minigame
 
 **WeChat Minigame**:

@@ -68,14 +68,40 @@ kill_pid() {
     local name=$2
     if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
         log_info "停止 $name (PID=$pid)..."
-        kill "$pid" 2>/dev/null || true
+        # 后台 setsid 启动的进程：优先杀整个进程组，避免 npm/vite 父子残留
+        local pgid
+        pgid=$(ps -o pgid= -p "$pid" 2>/dev/null | tr -d ' ')
+        if [ -n "$pgid" ] && [ "$pgid" != "0" ] && [ "$pgid" != "1" ]; then
+            kill -- "-$pgid" 2>/dev/null || kill "$pid" 2>/dev/null || true
+        else
+            kill "$pid" 2>/dev/null || true
+        fi
         sleep 1
         if kill -0 "$pid" 2>/dev/null; then
             log_warn "$name 未正常退出，强制终止..."
-            kill -9 "$pid" 2>/dev/null || true
+            if [ -n "$pgid" ] && [ "$pgid" != "0" ] && [ "$pgid" != "1" ]; then
+                kill -9 -- "-$pgid" 2>/dev/null || kill -9 "$pid" 2>/dev/null || true
+            else
+                kill -9 "$pid" 2>/dev/null || true
+            fi
         fi
         log_success "$name 已停止"
     fi
+}
+
+# 停掉占用某端口的全部进程（Vite 可能留下多个 node）
+kill_port() {
+    local port=$1
+    local name=$2
+    local pids
+    pids=$(lsof -ti :"$port" 2>/dev/null || true)
+    if [ -z "$pids" ]; then
+        return 0
+    fi
+    local pid
+    for pid in $pids; do
+        kill_pid "$pid" "$name"
+    done
 }
 
 save_pid() {
@@ -128,13 +154,18 @@ ensure_backend_binary() {
     fi
 }
 
+# 健康检查一律绕过本机代理，避免 http_proxy 导致假 502
+curl_local() {
+    curl --noproxy '*' "$@"
+}
+
 health_check_backend() {
     local max_attempts=15
     local attempt=1
     log_info "等待后端 API 就绪 (端口 $BACKEND_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$BACKEND_PORT/snow/get_material_list" 2>/dev/null || echo "000")
+        code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$BACKEND_PORT/snow/get_material_list" 2>/dev/null || echo "000")
         if [ "$code" = "200" ] || [ "$code" = "500" ]; then
             log_success "后端 API 就绪 (HTTP=$code)"
             return 0
@@ -150,7 +181,7 @@ health_check_backend() {
 
 health_check_pprof() {
     local code
-    code=$(curl -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$PPROF_PORT/debug/pprof/" 2>/dev/null || echo "000")
+    code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$PPROF_PORT/debug/pprof/" 2>/dev/null || echo "000")
     if [ "$code" = "200" ]; then
         log_success "pprof 就绪 (端口 $PPROF_PORT)"
     else
@@ -164,7 +195,7 @@ health_check_frontend() {
     log_info "等待前端 Vite 就绪 (端口 $FRONTEND_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$FRONTEND_PORT/" 2>/dev/null || echo "000")
+        code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$FRONTEND_PORT/" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
             log_success "前端就绪 (http://${FRONTEND_HOST}:$FRONTEND_PORT)"
             return 0
@@ -219,13 +250,72 @@ print(pid)
 PY
 }
 
+# 双 fork + setsid 启动 Vite；环境变量：FE_DIR FE_LOG FE_PORT FE_HOST
+# 与终端会话完全脱离，脚本退出后进程仍存活。继承当前 shell 里已 export 的 VITE_* 等变量。
+daemonize_npm_dev() {
+    python3 - <<'PY'
+import os, sys, time, subprocess, shutil
+from pathlib import Path
+
+fe_dir = Path(os.environ["FE_DIR"])
+log_path = Path(os.environ["FE_LOG"])
+port = os.environ["FE_PORT"]
+host = os.environ.get("FE_HOST", "0.0.0.0")
+npm = shutil.which("npm")
+if not npm:
+    sys.stderr.write("npm not found in PATH\n")
+    sys.exit(1)
+
+env = os.environ.copy()
+# 本地健康检查与浏览器访问不应被本机代理劫持
+for k in ("http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "all_proxy"):
+    env.pop(k, None)
+env["NO_PROXY"] = env.get("NO_PROXY", "127.0.0.1,localhost,0.0.0.0")
+env["no_proxy"] = env.get("no_proxy", env["NO_PROXY"])
+
+argv = [npm, "run", "dev", "--", "--host", host, "--port", port, "--strictPort"]
+
+if os.fork() == 0:
+    os.setsid()
+    if os.fork() == 0:
+        os.chdir(fe_dir)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+        # 截断旧日志，便于核对本次启动
+        with open(log_path, "w", encoding="utf-8") as log:
+            os.dup2(log.fileno(), 1)
+            os.dup2(log.fileno(), 2)
+        os.execve(npm, argv, env)
+    os._exit(0)
+
+pid = ""
+for _ in range(80):
+    time.sleep(0.1)
+    try:
+        out = subprocess.check_output(["lsof", "-ti", f":{port}"], text=True).strip()
+        if out:
+            pid = out.splitlines()[0]
+            break
+    except Exception:
+        pass
+if not pid:
+    # 附带日志尾部，方便排障
+    try:
+        tail = log_path.read_text(encoding="utf-8", errors="replace")[-800:]
+    except Exception:
+        tail = ""
+    sys.stderr.write(f"failed to resolve vite pid on :{port}\n{tail}\n")
+    sys.exit(1)
+print(pid)
+PY
+}
+
 health_check_drama_walker_be() {
     local max_attempts=15
     local attempt=1
     log_info "等待 drama_walker API 就绪 (端口 $DRAMA_WALKER_BE_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_WALKER_BE_PORT/drama_walker/health" 2>/dev/null || echo "000")
+        code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_WALKER_BE_PORT/drama_walker/health" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
             log_success "drama_walker API 就绪 (HTTP=$code)"
             return 0
@@ -245,7 +335,7 @@ health_check_drama_walker_fe() {
     log_info "等待 drama_walker 前端就绪 (端口 $DRAMA_WALKER_FE_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_WALKER_FE_PORT/" 2>/dev/null || echo "000")
+        code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_WALKER_FE_PORT/" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
             log_success "drama_walker 前端就绪 (http://${FRONTEND_HOST}:$DRAMA_WALKER_FE_PORT)"
             return 0
@@ -266,7 +356,7 @@ health_check_drama_operations_be() {
     log_info "等待 drama_operations API 就绪 (端口 $DRAMA_OPS_BE_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_OPS_BE_PORT/health" 2>/dev/null || echo "000")
+        code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_OPS_BE_PORT/health" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
             log_success "drama_operations API 就绪 (HTTP=$code)"
             return 0
@@ -286,7 +376,7 @@ health_check_drama_operations_fe() {
     log_info "等待 drama_operations 前端就绪 (端口 $DRAMA_OPS_FE_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_OPS_FE_PORT/" 2>/dev/null || echo "000")
+        code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_OPS_FE_PORT/" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
             log_success "drama_operations 前端就绪 (http://${FRONTEND_HOST}:$DRAMA_OPS_FE_PORT)"
             return 0
@@ -372,12 +462,15 @@ start_frontend() {
         npm install
     fi
 
-    log_info "启动前端 Vite，监听 ${FRONTEND_HOST}:${FRONTEND_PORT}..."
-    cd "$FRONTEND_DIR"
-    nohup npm run dev -- --host "$FRONTEND_HOST" --port "$FRONTEND_PORT" --strictPort >"$FRONTEND_LOG" 2>&1 &
-    local frontend_pid=$!
+    log_info "启动前端 Vite（后台脱离终端），监听 ${FRONTEND_HOST}:${FRONTEND_PORT}..."
+    export FE_DIR="$FRONTEND_DIR"
+    export FE_LOG="$FRONTEND_LOG"
+    export FE_PORT="$FRONTEND_PORT"
+    export FE_HOST="$FRONTEND_HOST"
+    local frontend_pid
+    frontend_pid=$(daemonize_npm_dev)
     save_pid "$FRONTEND_PID_FILE" "$frontend_pid"
-    log_info "前端进程已启动 (PID=$frontend_pid)"
+    log_info "前端已启动 (PID=$frontend_pid, detached)"
     log_info "前端日志: $FRONTEND_LOG"
 
     health_check_frontend
@@ -425,7 +518,7 @@ health_check_drama_maker_be() {
     log_info "等待 drama_maker API 就绪 (端口 $DRAMA_MAKER_BE_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_MAKER_BE_PORT/health" 2>/dev/null || echo "000")
+        code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_MAKER_BE_PORT/health" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
             log_success "drama_maker API 就绪 (HTTP=$code)"
             return 0
@@ -445,7 +538,7 @@ health_check_drama_seller_be() {
     log_info "等待 drama_seller API 就绪 (端口 $DRAMA_SELLER_BE_PORT)..."
     while [ $attempt -le $max_attempts ]; do
         local code
-        code=$(curl --noproxy '*' -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_SELLER_BE_PORT/health" 2>/dev/null || echo "000")
+        code=$(curl_local -s -o /dev/null -w '%{http_code}' "http://$HEALTH_HOST:$DRAMA_SELLER_BE_PORT/health" 2>/dev/null || echo "000")
         if [ "$code" = "200" ]; then
             log_success "drama_seller API 就绪 (HTTP=$code)"
             return 0
@@ -551,12 +644,15 @@ start_drama_walker_frontend() {
         npm install
     fi
 
-    log_info "启动 drama_walker Vite，监听 ${FRONTEND_HOST}:${DRAMA_WALKER_FE_PORT}..."
-    cd "$DRAMA_WALKER_FE_DIR"
-    nohup npm run dev -- --host "$FRONTEND_HOST" --port "$DRAMA_WALKER_FE_PORT" --strictPort >"$DRAMA_WALKER_FE_LOG" 2>&1 &
-    local fe_pid=$!
+    log_info "启动 drama_walker Vite（后台脱离终端），监听 ${FRONTEND_HOST}:${DRAMA_WALKER_FE_PORT}..."
+    export FE_DIR="$DRAMA_WALKER_FE_DIR"
+    export FE_LOG="$DRAMA_WALKER_FE_LOG"
+    export FE_PORT="$DRAMA_WALKER_FE_PORT"
+    export FE_HOST="$FRONTEND_HOST"
+    local fe_pid
+    fe_pid=$(daemonize_npm_dev)
     save_pid "$DRAMA_WALKER_FE_PID_FILE" "$fe_pid"
-    log_info "drama_walker 前端已启动 (PID=$fe_pid)"
+    log_info "drama_walker 前端已启动 (PID=$fe_pid, detached)"
     log_info "drama_walker 前端日志: $DRAMA_WALKER_FE_LOG"
 
     health_check_drama_walker_fe
@@ -581,12 +677,7 @@ stop_backend() {
 
 stop_frontend() {
     log_info "停止前端 Vite..."
-    local pid
-    pid=$(read_pid "$FRONTEND_PID_FILE")
-    if [ -z "$pid" ]; then
-        pid=$(get_pid_by_port $FRONTEND_PORT)
-    fi
-    kill_pid "$pid" "前端 Vite"
+    kill_port "$FRONTEND_PORT" "前端 Vite"
     rm -f "$FRONTEND_PID_FILE"
 }
 
@@ -625,12 +716,7 @@ stop_drama_seller_backend() {
 
 stop_drama_walker_frontend() {
     log_info "停止 drama_walker 前端..."
-    local pid
-    pid=$(read_pid "$DRAMA_WALKER_FE_PID_FILE")
-    if [ -z "$pid" ]; then
-        pid=$(get_pid_by_port $DRAMA_WALKER_FE_PORT)
-    fi
-    kill_pid "$pid" "drama_walker 前端"
+    kill_port "$DRAMA_WALKER_FE_PORT" "drama_walker 前端"
     rm -f "$DRAMA_WALKER_FE_PID_FILE"
 }
 
@@ -689,12 +775,15 @@ start_drama_operations_frontend() {
         cd "$DRAMA_OPS_FE_DIR"
         npm install
     fi
-    log_info "启动 drama_operations Vite，监听 ${FRONTEND_HOST}:${DRAMA_OPS_FE_PORT}..."
-    cd "$DRAMA_OPS_FE_DIR"
-    nohup npm run dev -- --host "$FRONTEND_HOST" --port "$DRAMA_OPS_FE_PORT" --strictPort >"$DRAMA_OPS_FE_LOG" 2>&1 &
-    local fe_pid=$!
+    log_info "启动 drama_operations Vite（后台脱离终端），监听 ${FRONTEND_HOST}:${DRAMA_OPS_FE_PORT}..."
+    export FE_DIR="$DRAMA_OPS_FE_DIR"
+    export FE_LOG="$DRAMA_OPS_FE_LOG"
+    export FE_PORT="$DRAMA_OPS_FE_PORT"
+    export FE_HOST="$FRONTEND_HOST"
+    local fe_pid
+    fe_pid=$(daemonize_npm_dev)
     save_pid "$DRAMA_OPS_FE_PID_FILE" "$fe_pid"
-    log_info "drama_operations 前端已启动 (PID=$fe_pid)"
+    log_info "drama_operations 前端已启动 (PID=$fe_pid, detached)"
     health_check_drama_operations_fe
 }
 
@@ -712,12 +801,7 @@ stop_drama_operations_backend() {
 
 stop_drama_operations_frontend() {
     log_info "停止 drama_operations 前端..."
-    local pid
-    pid=$(read_pid "$DRAMA_OPS_FE_PID_FILE")
-    if [ -z "$pid" ]; then
-        pid=$(get_pid_by_port $DRAMA_OPS_FE_PORT)
-    fi
-    kill_pid "$pid" "drama_operations 前端"
+    kill_port "$DRAMA_OPS_FE_PORT" "drama_operations 前端"
     rm -f "$DRAMA_OPS_FE_PID_FILE"
 }
 

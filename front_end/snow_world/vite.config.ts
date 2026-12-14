@@ -6,7 +6,30 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
-const dataPetDir = path.resolve(__dirname, '../../data/pet')
+
+function resolveDataDir(): string {
+  let dir = __dirname
+  for (let i = 0; i < 8; i++) {
+    const confPath = path.join(dir, 'data.conf')
+    if (fs.existsSync(confPath)) {
+      try {
+        const raw = JSON.parse(fs.readFileSync(confPath, 'utf8')) as { data_dir?: string }
+        const dataDir = (raw.data_dir ?? '').trim()
+        if (dataDir) {
+          return path.isAbsolute(dataDir) ? dataDir : path.resolve(dir, dataDir)
+        }
+      } catch {
+        // keep walking; a broken file must not hide a parent config
+      }
+    }
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return path.resolve(__dirname, '../../data')
+}
+
+const dataPetDir = path.join(resolveDataDir(), 'pet')
 
 function lanIPv4(): string {
   const nets = os.networkInterfaces()
@@ -37,7 +60,7 @@ function snowLanHostPlugin(apiHost: string): Plugin {
   }
 }
 
-/** 开发 / 构建时提供仓库根目录 data/pet 下的 .riv */
+/** 开发 / 构建时提供 data.conf 指向的 data/pet 下的 .riv */
 function dataPetStaticPlugin(): Plugin {
   const mount = '/data/pet/'
   return {

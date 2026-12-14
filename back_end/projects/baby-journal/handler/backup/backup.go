@@ -93,8 +93,9 @@ func BackupImport(c *gin.Context) {
 		err = views.ErrParamInvalid
 		return
 	}
-	_ = os.MkdirAll("data/backup", 0o755)
-	dst := path.Join("data", "backup", "import_"+strconv.FormatUint(babyID, 10)+".zip")
+	dir := path.Join(utils.ResolveDataDir(), "backup")
+	_ = os.MkdirAll(dir, 0o755)
+	dst := path.Join(dir, "import_"+strconv.FormatUint(babyID, 10)+".zip")
 	if serr := c.SaveUploadedFile(file, dst); serr != nil {
 		err = serr
 		return

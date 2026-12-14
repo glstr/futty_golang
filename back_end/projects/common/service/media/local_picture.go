@@ -19,8 +19,8 @@ import (
 
 	"github.com/glstr/futty_golang/back_end/infra/global"
 	"github.com/glstr/futty_golang/back_end/infra/logger"
-	data "github.com/glstr/futty_golang/back_end/projects/common/repo/media"
 	"github.com/glstr/futty_golang/back_end/infra/utils"
+	data "github.com/glstr/futty_golang/back_end/projects/common/repo/media"
 )
 
 // 备注：如需扩展支持 bmp/tiff/webp 解析分辨率，需额外 go get golang.org/x/image，并启用以下 import：
@@ -184,7 +184,6 @@ func buildAccessURLMappings() []accessURLMapping {
 		{AbsDir: "/Users/sweetie/Pictures/pic", URLPrefix: "/static/user_picture/"},
 		{AbsDir: "/Users/sweetie/Pictures/pic/", URLPrefix: "/static/user_picture/"},
 		{AbsDir: defaultLocal, URLPrefix: "/static/picture/"},
-		{AbsDir: filepath.Clean("data/picture"), URLPrefix: "/static/picture/"},
 	}
 }
 
