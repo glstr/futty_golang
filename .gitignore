@@ -41,3 +41,6 @@ bin/
 node_modules/
 dist/
 .vite/
+
+# TypeScript 增量构建产物
+*.tsbuildinfo

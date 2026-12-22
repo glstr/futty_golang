@@ -159,6 +159,21 @@ curl_local() {
     curl --noproxy '*' "$@"
 }
 
+# 加载 workspace/.local/google-oauth.env。自动化测试若设置了本机 JWKS（如 18884）则不覆盖假 Client ID。
+load_google_oauth_env() {
+    case "${DRAMA_WALKER_GOOGLE_JWKS_URL:-}" in
+        *127.0.0.1*|*localhost*) return 0 ;;
+    esac
+    local google_env="$PROJECT_ROOT/../.local/google-oauth.env"
+    if [ -f "$google_env" ]; then
+        set -a
+        # shellcheck disable=SC1090
+        . "$google_env"
+        set +a
+        log_info "已加载 Google OAuth: $google_env"
+    fi
+}
+
 health_check_backend() {
     local max_attempts=15
     local attempt=1
@@ -499,6 +514,7 @@ start_drama_walker_backend() {
     cd "$PROJECT_ROOT"
     export PROJECT_ROOT
     export DRAMA_WALKER_LISTEN_ADDR="${BACKEND_HOST}:${DRAMA_WALKER_BE_PORT}"
+    load_google_oauth_env
     export DRAMA_WALKER_GOOGLE_TEST_TOKEN="${DRAMA_WALKER_GOOGLE_TEST_TOKEN:-on}"
     export SNOW_CMD=drama_walker
     export SNOW_LOG="$DRAMA_WALKER_BE_LOG"
@@ -645,6 +661,7 @@ start_drama_walker_frontend() {
     fi
 
     log_info "启动 drama_walker Vite（后台脱离终端），监听 ${FRONTEND_HOST}:${DRAMA_WALKER_FE_PORT}..."
+    load_google_oauth_env
     export FE_DIR="$DRAMA_WALKER_FE_DIR"
     export FE_LOG="$DRAMA_WALKER_FE_LOG"
     export FE_PORT="$DRAMA_WALKER_FE_PORT"
