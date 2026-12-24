@@ -6,6 +6,8 @@ import History from './pages/History'
 import Home from './pages/Home'
 import Me from './pages/Me'
 import Paywall from './pages/Paywall'
+import ProfileEdit from './pages/ProfileEdit'
+import Settings from './pages/Settings'
 import PlayComic from './pages/PlayComic'
 import PlayNovel from './pages/PlayNovel'
 import PlayVideo from './pages/PlayVideo'
@@ -25,6 +27,8 @@ export default function App() {
       <Route path="/play/comic/:id" element={<PlayComic />} />
       <Route path="/account" element={<Account />} />
       <Route path="/me" element={<Me />} />
+      <Route path="/me/edit" element={<ProfileEdit />} />
+      <Route path="/settings" element={<Settings />} />
       <Route path="/history" element={<History />} />
       <Route path="/favorites" element={<Favorites />} />
       <Route path="/paywall" element={<Paywall />} />

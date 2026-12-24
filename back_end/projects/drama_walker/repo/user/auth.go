@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 )
@@ -45,16 +46,17 @@ type Session struct {
 }
 
 type Repo struct {
-	mu            sync.Mutex
-	devices       map[string]*Device
-	byFP          map[string]string
-	users         map[string]*User
-	guestByDevice map[string]string
-	oauth         map[string]string // provider|subject -> userID
-	byAccess      map[string]*storedSession
-	byRefresh     map[string]*storedSession
-	nextDevice    int
-	nextUser      uint64
+	mu             sync.Mutex
+	devices        map[string]*Device
+	byFP           map[string]string
+	users          map[string]*User
+	guestByDevice  map[string]string
+	oauth          map[string]string // provider|subject -> userID
+	byAccess       map[string]*storedSession
+	byRefresh      map[string]*storedSession
+	nextDevice     int
+	nextUser       uint64
+	userIDOccupied func(uint64) bool
 }
 
 type storedSession struct {
@@ -104,6 +106,13 @@ func (r *Repo) RegisterDevice(fingerprint, country, osName, appVer string) (Devi
 	return *d, nil
 }
 
+// SetUserIDOccupied 让游客发号跳过账号表里已经占用的 userID，避免和账密账号撞号。
+func (r *Repo) SetUserIDOccupied(fn func(uint64) bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.userIDOccupied = fn
+}
+
 func (r *Repo) GuestLogin(deviceID string) (Session, error) {
 	deviceID = trim(deviceID)
 	r.mu.Lock()
@@ -115,11 +124,22 @@ func (r *Repo) GuestLogin(deviceID string) (Session, error) {
 	uid := r.guestByDevice[deviceID]
 	u := r.users[uid]
 	if u == nil {
-		uid = strconv.FormatUint(r.nextUser, 10)
-		r.nextUser++
-		u = &User{UserID: uid, AccountType: "guest", DeviceID: deviceID}
-		r.users[uid] = u
-		r.guestByDevice[deviceID] = uid
+		for {
+			cand := r.nextUser
+			r.nextUser++
+			sid := strconv.FormatUint(cand, 10)
+			if r.users[sid] != nil {
+				continue
+			}
+			if r.userIDOccupied != nil && r.userIDOccupied(cand) {
+				continue
+			}
+			uid = sid
+			u = &User{UserID: uid, AccountType: "guest", DeviceID: deviceID}
+			r.users[uid] = u
+			r.guestByDevice[deviceID] = uid
+			break
+		}
 	}
 	return r.issueLocked(u, deviceID, ""), nil
 }
@@ -170,6 +190,32 @@ func (r *Repo) Refresh(refreshToken string) (Session, error) {
 	out := r.issueLocked(u, sess.deviceID, "")
 	out.PrevToken = prev
 	return out, nil
+}
+
+func (r *Repo) MethodsByUserID(userID string) []string {
+	userID = trim(userID)
+	if userID == "" {
+		return nil
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	seen := map[string]struct{}{}
+	out := make([]string, 0)
+	for key, uid := range r.oauth {
+		if uid != userID {
+			continue
+		}
+		provider, _, _ := strings.Cut(key, "|")
+		if provider != "google" && provider != "meta" {
+			continue
+		}
+		if _, ok := seen[provider]; ok {
+			continue
+		}
+		seen[provider] = struct{}{}
+		out = append(out, provider)
+	}
+	return out
 }
 
 func (r *Repo) UserByAccess(token string) (User, error) {

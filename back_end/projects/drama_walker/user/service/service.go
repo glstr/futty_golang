@@ -67,6 +67,26 @@ func (s *UserService) Me(userID uint64, deviceID string) (*MeResp, error) {
 	return account.GetService().Me(userID, deviceID)
 }
 
+func (s *UserService) UpdateNickname(userID uint64, nickname string) (*User, error) {
+	return account.GetService().UpdateNickname(userID, nickname)
+}
+
+func (s *UserService) SetAvatarURL(userID uint64, avatarURL string) error {
+	return account.GetService().SetAvatarURL(userID, avatarURL)
+}
+
+func (s *UserService) Bindings(userID uint64) ([]account.Binding, error) {
+	return account.GetService().Bindings(userID)
+}
+
+func (s *UserService) NotifyEnabled(userID uint64) (bool, error) {
+	return account.GetService().NotifyEnabled(userID)
+}
+
+func (s *UserService) SetNotify(userID uint64, enabled bool) (bool, int, int, error) {
+	return account.GetService().SetNotify(userID, enabled)
+}
+
 func (s *UserService) HistoryList(userID uint64, deviceID string) ([]History, error) {
 	return account.GetService().HistoryList(userID, deviceID)
 }

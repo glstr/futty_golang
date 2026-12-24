@@ -139,6 +139,11 @@ export const catalogAPI = {
   },
 }
 
+export type MeBinding = {
+  method: string
+  username?: string
+}
+
 export type MeInfo = {
   user_id: number
   username: string
@@ -148,6 +153,9 @@ export type MeInfo = {
   vip: boolean
   vip_expire_at: number
   device_id: string
+  avatar_url?: string
+  bindings?: MeBinding[]
+  notify_enabled?: boolean
 }
 
 export const glstrAPI = {
@@ -212,6 +220,28 @@ export const glstrAPI = {
     ),
   logout: () => postJSON<Record<string, never>>('/drama_walker/auth/logout', {}),
   me: () => getJSON<MeInfo>('/drama_walker/me'),
+  updateProfile: (nickname: string) =>
+    postJSON<{ nickname: string; avatar_url: string }>('/drama_walker/profile/update', { nickname }),
+  uploadAvatar: async (file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    const headers: Record<string, string> = {}
+    const device = getDeviceId()
+    if (device) headers['X-Device-Id'] = device
+    const token = getToken()
+    if (token) headers.Authorization = `Bearer ${token}`
+    const r = await fetch(`${API_HOST}/drama_walker/profile/avatar`, {
+      method: 'POST',
+      headers,
+      body,
+    })
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
+    return r.json() as Promise<ApiResp<{ nickname: string; avatar_url: string }>>
+  },
+  setNotify: (enabled: boolean) =>
+    postJSON<{ notify_enabled: boolean; reward: number; coins: number }>('/drama_walker/settings/notify', {
+      enabled,
+    }),
   search: (q: string) =>
     getJSON<{ items: SearchHit[] }>(`/drama_walker/search?q=${encodeURIComponent(q)}`),
   configHome: () => getJSON<{ modules: HomeModule[] }>('/drama_walker/config/home'),

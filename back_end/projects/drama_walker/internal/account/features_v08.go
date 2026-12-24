@@ -119,7 +119,10 @@ func (s *DefaultService) OAuthMock(provider, mockIDToken, guestToken, deviceID, 
 	if guestUID > 0 {
 		u = st.users[guestUID]
 		u.AccountType = accountType
-		u.Nickname = providerNick(provider, subject)
+		// 资料挂在 userID 上，游客升级后保留已改过的昵称
+		if strings.TrimSpace(u.Nickname) == "" {
+			u.Nickname = providerNick(provider, subject)
+		}
 		u.Channel = firstNonEmpty(channel, u.Channel)
 		u.Platform = firstNonEmpty(platform, u.Platform)
 		u.LastActiveAt = nowMs()

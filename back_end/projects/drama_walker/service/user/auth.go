@@ -26,7 +26,22 @@ type AuthService struct {
 }
 
 func New(repo *userrepo.Repo, google *GoogleTokenVerifier) *AuthService {
-	return &AuthService{repo: repo, google: google}
+	s := &AuthService{repo: repo, google: google}
+	s.bindOccupiedIDs()
+	return s
+}
+
+func (s *AuthService) bindOccupiedIDs() {
+	if s == nil || s.repo == nil {
+		return
+	}
+	s.repo.SetUserIDOccupied(func(id uint64) bool {
+		raw, ok := account.GetService().(*account.DefaultService)
+		if !ok {
+			return false
+		}
+		return raw.UserIDOccupied(id)
+	})
 }
 
 var defaultSvc = newDefault()
@@ -43,6 +58,7 @@ func (s *AuthService) RegisterDevice(fingerprint, country, osName, appVer string
 }
 
 func (s *AuthService) GuestLogin(deviceID string) (Session, error) {
+	s.bindOccupiedIDs()
 	sess, err := s.repo.GuestLogin(deviceID)
 	if err != nil {
 		return Session{}, err
@@ -81,6 +97,31 @@ func (s *AuthService) Refresh(refreshToken string) (Session, error) {
 
 func (s *AuthService) CurrentUser(accessToken string) (User, error) {
 	return s.repo.UserByAccess(accessToken)
+}
+
+// ResolveUserID 先认 RD006 会话，失败再认账号表会话。返回数字 userID 与设备 ID。
+func (s *AuthService) ResolveUserID(token string) (uint64, string, error) {
+	token = strings.TrimSpace(token)
+	if token == "" {
+		return 0, "", ErrUnauthorized
+	}
+	if u, err := s.repo.UserByAccess(token); err == nil {
+		uid, perr := strconv.ParseUint(u.UserID, 10, 64)
+		if perr != nil || uid == 0 {
+			return 0, "", ErrUnauthorized
+		}
+		return uid, u.DeviceID, nil
+	}
+	au, err := account.GetService().UserByToken(token)
+	if err != nil || au == nil {
+		return 0, "", ErrUnauthorized
+	}
+	return au.ID, "", nil
+}
+
+// OAuthMethods 返回 RD006 oauth 表里该 userID 已绑定的 google/meta。
+func (s *AuthService) OAuthMethods(userID uint64) []string {
+	return s.repo.MethodsByUserID(strconv.FormatUint(userID, 10))
 }
 
 func testSubject(provider, idToken string) (string, error) {

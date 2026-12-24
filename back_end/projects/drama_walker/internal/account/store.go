@@ -33,6 +33,8 @@ type memStore struct {
 	adCoin       map[uint64]*dailyCount
 	shareDay     map[string]struct{}
 	pushClaimed  map[uint64]bool
+	notifySet    map[uint64]bool // userID -> 是否写过通知开关
+	notifyOn     map[uint64]bool // userID -> 开关值
 	tasks        map[string]*TaskProgress
 	skus         []Sku
 	campaigns    []CampaignConfig
@@ -77,6 +79,8 @@ func newMemStore() *memStore {
 		adCoin:       map[uint64]*dailyCount{},
 		shareDay:     map[string]struct{}{},
 		pushClaimed:  map[uint64]bool{},
+		notifySet:    map[uint64]bool{},
+		notifyOn:     map[uint64]bool{},
 		tasks:        map[string]*TaskProgress{},
 		nextUserID:   1,
 	}

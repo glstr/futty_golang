@@ -13,6 +13,7 @@ type User struct {
 	Username     string `json:"username"`
 	UsernameKey  string `json:"-"`
 	Nickname     string `json:"nickname"`
+	AvatarURL    string `json:"avatar_url"`
 	PasswordHash string `json:"-"`
 	AccountType  string `json:"account_type"` // guest|password|oauth_google|oauth_meta|oauth_tiktok
 	Channel      string `json:"channel,omitempty"`

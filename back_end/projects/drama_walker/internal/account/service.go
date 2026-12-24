@@ -32,6 +32,11 @@ type Service interface {
 	Logout(token string) error
 	UserByToken(token string) (*User, error)
 	Me(userID uint64, deviceID string) (*MeResp, error)
+	UpdateNickname(userID uint64, nickname string) (*User, error)
+	SetAvatarURL(userID uint64, avatarURL string) error
+	Bindings(userID uint64) ([]Binding, error)
+	NotifyEnabled(userID uint64) (bool, error)
+	SetNotify(userID uint64, enabled bool) (notify bool, reward int, coins int, err error)
 
 	HistoryList(userID uint64, deviceID string) ([]History, error)
 	HistoryUpsert(userID uint64, deviceID string, h History) error
@@ -76,15 +81,23 @@ type Service interface {
 	PushReward(userID uint64) (balance, reward int, err error)
 }
 
+type Binding struct {
+	Method   string `json:"method"`
+	Username string `json:"username,omitempty"`
+}
+
 type MeResp struct {
-	UserID      uint64 `json:"user_id"`
-	Username    string `json:"username"`
-	Nickname    string `json:"nickname"`
-	AccountType string `json:"account_type"`
-	Coins       int    `json:"coins"`
-	VIP         bool   `json:"vip"`
-	VIPExpireAt int64  `json:"vip_expire_at"`
-	DeviceID    string `json:"device_id"`
+	UserID        uint64    `json:"user_id"`
+	Username      string    `json:"username"`
+	Nickname      string    `json:"nickname"`
+	AccountType   string    `json:"account_type"`
+	Coins         int       `json:"coins"`
+	VIP           bool      `json:"vip"`
+	VIPExpireAt   int64     `json:"vip_expire_at"`
+	DeviceID      string    `json:"device_id"`
+	AvatarURL     string    `json:"avatar_url"`
+	Bindings      []Binding `json:"bindings"`
+	NotifyEnabled bool      `json:"notify_enabled"`
 }
 
 type DetailView struct {
@@ -189,6 +202,18 @@ func GetService() Service {
 	return svcInst
 }
 
+// UserIDOccupied 判断账号表是否已有该 userID，供 RD006 游客发号避开正式账号。
+func (s *DefaultService) UserIDOccupied(userID uint64) bool {
+	if s == nil || s.store == nil || userID == 0 {
+		return false
+	}
+	st := s.store
+	st.mu.RLock()
+	defer st.mu.RUnlock()
+	_, ok := st.users[userID]
+	return ok
+}
+
 // MirrorRDSession 把 RD006 签发的会话写入既有内存账号表，使历史、钱包等仍认这枚 bearer。
 // dropToken 非空时删掉上一枚 access token。
 func (s *DefaultService) MirrorRDSession(userID uint64, deviceID, fingerprint, os, appVer, accountType, token string, expireUnix int64, dropToken string) {
@@ -218,6 +243,12 @@ func (s *DefaultService) MirrorRDSession(userID uint64, deviceID, fingerprint, o
 			st.wallets[userID] = &Wallet{UserID: userID, Balance: 0, UpdatedAt: now}
 		}
 	} else if accountType != "" {
+		incomingGuest := accountType == "guest"
+		existingFormal := u.AccountType != "" && u.AccountType != "guest"
+		if incomingGuest && existingFormal {
+			// 游客镜像不得把正式账号改成 guest，也不得把该 token 绑到原账号资料上。
+			return
+		}
 		u.AccountType = accountType
 		u.LastActiveAt = now
 	}
@@ -380,7 +411,156 @@ func (s *DefaultService) Me(userID uint64, deviceID string) (*MeResp, error) {
 	return &MeResp{
 		UserID: u.ID, Username: u.Username, Nickname: u.Nickname, AccountType: u.AccountType,
 		Coins: bal, VIP: vip, VIPExpireAt: exp, DeviceID: deviceID,
+		AvatarURL: u.AvatarURL, Bindings: bindingsLocked(st, u), NotifyEnabled: notifyEnabledLocked(st, userID),
 	}, nil
+}
+
+func (s *DefaultService) UpdateNickname(userID uint64, nickname string) (*User, error) {
+	nickname = strings.TrimSpace(nickname)
+	n := utf8.RuneCountInString(nickname)
+	if n < 1 || n > 20 {
+		return nil, ErrParamInvalid
+	}
+	st := s.store
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	u := st.users[userID]
+	if u == nil {
+		return nil, ErrNotFound
+	}
+	u.Nickname = nickname
+	u.LastActiveAt = nowMs()
+	cp := *u
+	return &cp, nil
+}
+
+func (s *DefaultService) SetAvatarURL(userID uint64, avatarURL string) error {
+	st := s.store
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	u := st.users[userID]
+	if u == nil {
+		return ErrNotFound
+	}
+	u.AvatarURL = avatarURL
+	u.LastActiveAt = nowMs()
+	return nil
+}
+
+func (s *DefaultService) Bindings(userID uint64) ([]Binding, error) {
+	st := s.store
+	st.mu.RLock()
+	defer st.mu.RUnlock()
+	u := st.users[userID]
+	if u == nil {
+		return nil, ErrNotFound
+	}
+	return bindingsLocked(st, u), nil
+}
+
+func (s *DefaultService) NotifyEnabled(userID uint64) (bool, error) {
+	st := s.store
+	st.mu.RLock()
+	defer st.mu.RUnlock()
+	if st.users[userID] == nil {
+		return false, ErrNotFound
+	}
+	return notifyEnabledLocked(st, userID), nil
+}
+
+func (s *DefaultService) SetNotify(userID uint64, enabled bool) (bool, int, int, error) {
+	if userID == 0 {
+		return false, 0, 0, ErrNeedLogin
+	}
+	st := s.store
+	st.mu.Lock()
+	u := st.users[userID]
+	if u == nil {
+		st.mu.Unlock()
+		return false, 0, 0, ErrNotFound
+	}
+	if u.AccountType == "guest" {
+		st.mu.Unlock()
+		return false, 0, 0, ErrForbidden
+	}
+	hadSet := st.notifySet[userID]
+	prevOn := st.notifyOn[userID]
+	st.notifySet[userID] = true
+	st.notifyOn[userID] = enabled
+	needReward := enabled && !st.pushClaimed[userID]
+	st.mu.Unlock()
+
+	reward := 0
+	if needReward {
+		_, got, err := s.PushReward(userID)
+		if err != nil && err != ErrAlreadyDone {
+			st.mu.Lock()
+			if hadSet {
+				st.notifySet[userID] = true
+				st.notifyOn[userID] = prevOn
+			} else {
+				delete(st.notifySet, userID)
+				delete(st.notifyOn, userID)
+			}
+			st.mu.Unlock()
+			return false, 0, 0, err
+		}
+		reward = got
+	}
+	st.mu.RLock()
+	defer st.mu.RUnlock()
+	bal := 0
+	if w := st.wallets[userID]; w != nil {
+		bal = w.Balance
+	}
+	return enabled, reward, bal, nil
+}
+
+func notifyEnabledLocked(st *memStore, userID uint64) bool {
+	if st.notifySet[userID] {
+		return st.notifyOn[userID]
+	}
+	return st.pushClaimed[userID]
+}
+
+func bindingsLocked(st *memStore, u *User) []Binding {
+	out := make([]Binding, 0)
+	if u == nil || u.AccountType == "guest" || u.AccountType == "" {
+		return out
+	}
+	if u.AccountType == "password" {
+		out = append(out, Binding{Method: "password", Username: u.Username})
+	}
+	seen := map[string]struct{}{}
+	add := func(method string) {
+		if method == "" {
+			return
+		}
+		if _, ok := seen[method]; ok {
+			return
+		}
+		seen[method] = struct{}{}
+		out = append(out, Binding{Method: method})
+	}
+	switch u.AccountType {
+	case "google", "oauth_google":
+		add("google")
+	case "meta", "oauth_meta":
+		add("meta")
+	case "tiktok", "oauth_tiktok":
+		add("tiktok")
+	}
+	for key, uid := range st.oauthBind {
+		if uid != u.ID {
+			continue
+		}
+		provider, _, _ := strings.Cut(key, ":")
+		switch provider {
+		case "google", "meta", "tiktok":
+			add(provider)
+		}
+	}
+	return out
 }
 
 func (s *DefaultService) HistoryList(userID uint64, deviceID string) ([]History, error) {

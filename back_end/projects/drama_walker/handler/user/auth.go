@@ -107,15 +107,23 @@ func Refresh(c *gin.Context) {
 }
 
 func Me(c *gin.Context) {
-	u, err := usersvc.Default().CurrentUser(accessToken(c))
+	me, err := usersvc.LoadProfile(accessToken(c), c.GetHeader("X-Device-Id"))
 	if err != nil {
 		fail(c, "token 已过期")
 		return
 	}
 	ok(c, gin.H{
-		"user_id":      u.UserID,
-		"account_type": u.AccountType,
-		"device_id":    u.DeviceID,
+		"user_id":        me.UserID,
+		"username":       me.Username,
+		"nickname":       me.Nickname,
+		"account_type":   me.AccountType,
+		"coins":          me.Coins,
+		"vip":            me.VIP,
+		"vip_expire_at":  me.VIPExpireAt,
+		"device_id":      me.DeviceID,
+		"avatar_url":     me.AvatarURL,
+		"bindings":       me.Bindings,
+		"notify_enabled": me.NotifyEnabled,
 	})
 }
 
@@ -136,14 +144,22 @@ func writeSession(c *gin.Context, sess usersvc.Session) {
 }
 
 func accessToken(c *gin.Context) string {
-	if v, err := c.Cookie("dw_token"); err == nil && v != "" {
-		return v
+	cookie := ""
+	if v, err := c.Cookie("dw_token"); err == nil {
+		cookie = v
 	}
+	bearer := ""
 	h := c.GetHeader("Authorization")
 	if len(h) > 7 && strings.EqualFold(h[:7], "bearer ") {
-		return strings.TrimSpace(h[7:])
+		bearer = strings.TrimSpace(h[7:])
 	}
-	return ""
+	if bearer != "" && cookie != "" && bearer != cookie {
+		return bearer
+	}
+	if cookie != "" {
+		return cookie
+	}
+	return bearer
 }
 
 func ok(c *gin.Context, data gin.H) {

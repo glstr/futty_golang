@@ -618,3 +618,242 @@ button {
 .gate p {
   margin: 0 0 14px;
 }
+
+.me-title {
+  font-size: 1.8rem;
+  margin-bottom: 16px;
+}
+
+.me-page {
+  display: grid;
+  gap: 14px;
+}
+
+.me-card {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: rgba(255, 255, 255, 0.03);
+  padding: 16px;
+}
+
+.user-card {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.user-avatar {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--bg1);
+  border: 1px solid var(--line);
+}
+
+.user-avatar.lg {
+  width: 88px;
+  height: 88px;
+}
+
+.user-meta {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.account-tag {
+  display: inline-block;
+  width: fit-content;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 0.8rem;
+}
+
+.user-id {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.edit-entry,
+.account-login,
+.settings-row {
+  color: var(--accent);
+}
+
+.asset-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.asset-card {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+  padding: 14px;
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--bg1);
+  color: var(--text);
+}
+
+.asset-label,
+.asset-hint,
+.hint,
+.block-title {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.entry-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.entry-grid a {
+  text-align: center;
+  padding: 12px 4px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  font-size: 0.82rem;
+}
+
+.bind-list {
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.bind-list li,
+.settings-line,
+.settings-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: center;
+}
+
+.settings-row {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.account-block .danger {
+  width: 100%;
+  border-color: rgba(255, 142, 142, 0.45);
+  color: #ff8e8e;
+  background: var(--bg1);
+  border-radius: 999px;
+  padding: 12px 18px;
+}
+
+.me-fail button,
+.save-btn,
+.lang-switch button,
+.notify-switch,
+.pick-btn {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg1);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 16px;
+}
+
+.save-btn {
+  width: 100%;
+  margin-top: 16px;
+}
+
+.save-btn:disabled,
+.notify-switch:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.page-head {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.page-head h1 {
+  margin: 0;
+  text-align: center;
+  font-size: 1.3rem;
+}
+
+.avatar-edit {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.pick-btn {
+  position: relative;
+  overflow: hidden;
+}
+
+.pick-btn input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.nick-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+}
+
+.nick-row input {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg1);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.nick-count {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.lang-switch {
+  display: flex;
+  gap: 8px;
+}
+
+.lang-switch button.on,
+.notify-switch.on {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 430px) {
+  .user-card {
+    grid-template-columns: 56px 1fr;
+  }
+
+  .edit-entry {
+    grid-column: 1 / -1;
+  }
+
+  .entry-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
