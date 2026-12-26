@@ -10,7 +10,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 >
 > 和全局 builtin Skill / 本项目其他 Skill 的**边界是什么**？
 > - 与 `knowledge-aware`：先 Invoke `knowledge-aware` 读 doc 知识库（含 RD 索引），**然后** Invoke 本 Skill 执行创建动作。`knowledge-aware` 只负责 "读+改后同步清单"，具体 RD 创建流程由本 Skill 主导。
-> - 与 `knowledge-builder`：`knowledge-builder` 负责知识库三目录（main/domain/base）骨架与 `index-xxx` 文件名；RD 四件套内容与编号规则由本 Skill 负责。
+> - 与 `knowledge-builder`：`knowledge-builder` 负责知识库正文目录（main/base/domain）和根目录 `spec-knowledge.md`，以及 `index-xxx`、`manifest-xxx` 文件名；RD 四件套内容与编号规则由本 Skill 负责。
 > - 与 `skill-factory`：`skill-factory` 只用来创建 Skill 本身，不参与 RD 流程。
 >
 > 输出产物是什么？
@@ -29,7 +29,7 @@ description: "按 RD005 写 PRD/Tech/progress/test-cases 四件套；新增功�
 2. **PRD 先于 Tech Design，不得倒序**：Tech Design §2 需求映射表的每一行，必须能在 PRD §4.2 Feature List 的 F 编号中找到对应；绝不允许 Tech Design 先写了一堆接口，再回头倒逼 PRD 补 F 编号。
 3. **RD 编号按分类独立递增**：只在目标 `doc/rd/<分类>/` 内扫描 `RD*`，取该分类最大 NNN + 1；**跨分类允许同号**。禁止在同一分类内跳号、复用已删编号、或同号不同名。
 4. **目录命名强制 `RD<NNN>-<kebab-case中文名转拼音或短名>`**：如 `drama_walker/RD001-product-paywall`，禁止空格、中文、下划线、大写字母（NNN 是 3 位零填充数字）。
-4a. **必须落在分类目录下**：`doc/rd/<分类-slug>/RD<NNN>-<kebab>/`。分类 slug 白名单：`baby-journal`、`drama_walker`、`drama_operations`、`drama_maker`、`drama_seller`、`ai-workbench`、`data-display`、`frontier-intel`、`wechat-minigame`。开新需求时向用户确认分类；未指定则必须先问清分类，禁止臆造。每分类有 `<slug>-index.md`。后端代码落点对齐 `back_end/projects/<同一分类-slug>/`。
+4a. **必须落在分类目录下**：`doc/rd/<分类-slug>/RD<NNN>-<kebab>/`。分类 slug 白名单：`baby-journal`、`drama_walker`、`drama_operations`、`drama_maker`、`drama_seller`、`ai-workbench`、`data-display`、`frontier-intel`、`wechat-minigame`。开新需求时向用户确认分类；未指定则必须先问清分类，禁止臆造。每分类有 `<slug>-index.md`。后端代码落点对齐 `futty_golang/back_end/projects/<同一分类-slug>/`。从 `futty_golang/` 内部写路径时仍用 `back_end/projects/<同一分类-slug>/`。
 5. **知识库同步清单必须等待用户明确确认后才写入 `doc/rd/rd-index.md` 与对应 `<分类>-index.md`**：禁止在用户未确认前修改索引；未登记 rd-index 的 RD 视为「草稿，不算正式立项」。
 6. **四件套内容硬约束**（章节样板：PRD/Tech/progress 对照 `baby-journal/RD002-baby-growth-journal`；test-cases 对照 `doc/template/test-cases-template.md`）：
    - **需求文档**必须写清：**需求背景、业务场景、业务功能、交互流程**；并有 §4.2 功能列表 + §7 验收标准（每个进入本版的 F 至少一条 AC）。功能列表涉及前端时，为这些功能补原型图和交互图。原型图按实际页面画示意图，标出各前端模块及其功能，禁止用流程图。复杂规则写在 §5。

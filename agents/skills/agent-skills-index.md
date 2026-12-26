@@ -12,10 +12,10 @@ agents/skills/
 ├── agent-skills-index.md          # 本索引文件
 ├── feishu-cli/                    # 飞书 CLI 集成技能
 │   └── SKILL.md                   # 安装 lark-cli、配置、云文档/消息/表格/日历/邮件用法
-├── knowledge-aware/               # 知识库联动（先读 main/domain/base；用户要求才同步）
-│   └── SKILL.md                   # 三目录读取顺序/同步映射/index-xxx 规范
+├── knowledge-aware/               # 知识库联动（先读 spec-knowledge / main / base / domain；用户要求才同步）
+│   └── SKILL.md                   # 读取顺序/同步映射/index-xxx 与 manifest-xxx 规范
 ├── knowledge-builder/             # 知识库目录与文档骨架构建
-│   └── SKILL.md                   # 仅 main/domain/base；每目录唯一index-xxx
+│   └── SKILL.md                   # 正文目录 main/base/domain；自身规范在 spec-knowledge；每目录唯一 index-xxx
 ├── local-deployer/                # 本地部署与启动全栈服务
 │   └── SKILL.md                   # scripts/start_all.sh 统一启动：start/stop/restart/status/logs/health
 ├── mysql-schema-applier/          # MySQL 容器内建表/扩表/schema 同步助手
@@ -57,8 +57,8 @@ agents/skills/
 | # | Skill 名 | 触发场景（何时 Invoke） | 入口链接 |
 |---|---------|----------------------|---------|
 | 1 | **feishu-cli** | 用户要求安装/使用 Feishu/Lark CLI、创建云文档/表格、发飞书消息/日历/邮件/审批等 | [feishu-cli/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/feishu-cli/SKILL.md) |
-| 2 | **knowledge-aware** | 改代码前先读三目录：**main** 概念/总体设计/模块架构，**base** 规范/接口/协议/schema，**domain** 领域概念/详细设计/服务架构/分层；改完**不**主动同步，仅用户明确要求时写入；索引一律「index-xxx」 | [knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-aware/SKILL.md) |
-| 3 | **knowledge-builder** | 用户要求创建/更新项目知识库或 `doc/knowledge` 目录结构时：知识库**只保留 main/domain/base**；**main**=整体概念/总体设计/模块架构；**base**=设计规范/接口规范/数据规范/协议/DB schema；**domain**=领域概念/详细设计/服务架构/服务分层（按 snow_world/drama/minigame）；**每目录仅一个index-xxx** | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-builder/SKILL.md) |
+| 2 | **knowledge-aware** | 改代码前先读知识库：**spec-knowledge** 目录与文件规则，**main** 项目整体规范，**base** 技术规范与架构设计，**domain** 子域技术规范与清单；改完**不**主动同步，仅用户明确要求时写入；索引一律「index-xxx」 | [knowledge-aware/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-aware/SKILL.md) |
+| 3 | **knowledge-builder** | 用户要求创建/更新项目知识库或 `doc/knowledge` 目录结构时：正文目录是 **main/base/domain**，自身规范在 **spec-knowledge**；**main**=项目整体规范与清单；**base**=代码/接口/错误码/数据/架构设计；**domain**=各子域技术规范与清单；**每目录仅一个 index-xxx** | [knowledge-builder/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/knowledge-builder/SKILL.md) |
 | 4 | **local-deployer** | 用户要求启动/部署/重启/停止服务、排查服务启动问题（后端 8882 + 前端 5173 + MySQL/ES/Kibana）| [local-deployer/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/local-deployer/SKILL.md) |
 | 5 | **rd-workflow** | 用户要求**开新需求/立项/写 PRD/开 Tech Design/写测试 Case/给已有 RD 加功能/更新进度**。每个 RD **四件套**：requirement（背景/场景/功能/交互）+ tech-design（架构/方案/拆解/接口）+ progress（任务勾选）+ test-cases（场景/步骤/预期/完成情况）。已有 RD 新增功能：先改文档 → 再写代码 → **完成后**勾 progress 与测试 Case。 | [rd-workflow/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/rd-workflow/SKILL.md) |
 | 6 | **skill-factory** | 用户要求**创建/新增/构建 Skill**、设置 Skill 模板、为本项目定制 Skill（注意：与全局 builtin skill-creator 共存，本项目优先走 factory 强制写入本目录机制） | [skill-factory/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/agents/skills/skill-factory/SKILL.md) |

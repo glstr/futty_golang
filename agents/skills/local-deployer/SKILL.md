@@ -7,7 +7,9 @@ description: "在本地部署和启动项目所有服务（后端API、前端、
 
 本地部署与启动服务技能。用于在本地一键/分步启动本项目的所有依赖与自建服务，并做必要的环境检查、端口占用排查、日志查看和常见问题处理。
 
-> **核心原则（2026-08-28 更新）：优先通过 `scripts/start_all.sh` 统一脚本管理所有服务的启动/停止/状态检查。**
+> **核心原则（2026-08-28 更新）：优先通过 `futty_golang/scripts/start_all.sh` 统一脚本管理所有服务的启动/停止/状态检查。**
+
+> workspace 根执行启动命令时使用 `futty_golang/scripts/start_all.sh`。进入 `futty_golang/` 之后，脚本仍按该仓内的 `scripts/start_all.sh` 运行。
 > 脚本内置：快速路径（复用现有二进制）→ 健康检查 → 降级自动重建。无需手动拼接命令。
 
 > 本项目：Futty Golang (snow) + Snow World 前端
@@ -16,28 +18,28 @@ description: "在本地部署和启动项目所有服务（后端API、前端、
 
 ## 0. 统一启动脚本（首选入口）
 
-**所有启动/停止/状态操作优先走 `scripts/start_all.sh`，不要手动执行零散命令。**
+**所有启动/停止/状态操作优先走 `futty_golang/scripts/start_all.sh`，不要手动执行零散命令。**
 
-脚本位置：[scripts/start_all.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/start_all.sh)
+脚本位置：[futty_golang/scripts/start_all.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/start_all.sh)
 
 ### 0.1 命令速查
 
 | 命令 | 作用 |
 |------|------|
-| `./scripts/start_all.sh start` | **一键启动**：snow + drama_walker/maker/seller/operations + walker/ops 前端 |
-| `./scripts/start_all.sh start --rebuild` | 启动前**强制重新构建**后端（代码改动后用） |
-| `./scripts/start_all.sh start --restart` | 若服务已运行则先停止再启动（覆盖式重启） |
-| `./scripts/start_all.sh start-be` | 仅启动 snow 后端 |
-| `./scripts/start_all.sh start-fe` | 仅启动 snow 前端 |
-| `./scripts/start_all.sh start-ch` | 仅启动 drama_walker API :8883 + 用户端 :5174 |
-| `./scripts/start_all.sh stop` | 停止所有服务（含 drama_* 与 walker/ops FE） |
-| `./scripts/start_all.sh stop-be` / `stop-fe` / `stop-ch` | 单独停止 snow 后端 / 前端 / walker FE |
-| `./scripts/start_all.sh restart` | 停止 → 启动 全量重启 |
-| `./scripts/start_all.sh status` | 查看所有服务运行状态 + 端口 + PID + 快速链接 |
-| `./scripts/start_all.sh health` | 健康检查（snow + drama_* API + Vite 前端） |
-| `./scripts/start_all.sh rebuild` | 强制重建后端二进制并重启所有服务 |
-| `./scripts/start_all.sh logs be` / `fe` / `ch-be` / `ch-fe` | 实时查看对应日志 |
-| `./scripts/start_all.sh -h` | 显示完整帮助 |
+| `futty_golang/scripts/start_all.sh start` | **一键启动**：snow + drama_walker/maker/seller/operations + walker/ops 前端 |
+| `futty_golang/scripts/start_all.sh start --rebuild` | 启动前**强制重新构建**后端（代码改动后用） |
+| `futty_golang/scripts/start_all.sh start --restart` | 若服务已运行则先停止再启动（覆盖式重启） |
+| `futty_golang/scripts/start_all.sh start-be` | 仅启动 snow 后端 |
+| `futty_golang/scripts/start_all.sh start-fe` | 仅启动 snow 前端 |
+| `futty_golang/scripts/start_all.sh start-ch` | 仅启动 drama_walker API :8883 + 用户端 :5174 |
+| `futty_golang/scripts/start_all.sh stop` | 停止所有服务（含 drama_* 与 walker/ops FE） |
+| `futty_golang/scripts/start_all.sh stop-be` / `stop-fe` / `stop-ch` | 单独停止 snow 后端 / 前端 / walker FE |
+| `futty_golang/scripts/start_all.sh restart` | 停止 → 启动 全量重启 |
+| `futty_golang/scripts/start_all.sh status` | 查看所有服务运行状态 + 端口 + PID + 快速链接 |
+| `futty_golang/scripts/start_all.sh health` | 健康检查（snow + drama_* API + Vite 前端） |
+| `futty_golang/scripts/start_all.sh rebuild` | 强制重建后端二进制并重启所有服务 |
+| `futty_golang/scripts/start_all.sh logs be` / `fe` / `ch-be` / `ch-fe` | 实时查看对应日志 |
+| `futty_golang/scripts/start_all.sh -h` | 显示完整帮助 |
 
 ### 0.2 脚本设计要点
 
@@ -57,15 +59,15 @@ description: "在本地部署和启动项目所有服务（后端API、前端、
 
 | 服务 | 启动方式（脚本封装） | 默认端口 | 外部/自建 | 说明 |
 |------|---------------------|---------|----------|------|
-| **Golang HTTP API (snow)** | `scripts/start_all.sh start-be` | **8882** | 自建 | 所有 `/snow/...` 接口，CORS 全开 |
+| **Golang HTTP API (snow)** | `futty_golang/scripts/start_all.sh start-be` | **8882** | 自建 | 所有 `/snow/...` 接口，CORS 全开 |
 | **pprof** | 随 snow 自动 goroutine 启动 | **8764** | 自建 | Go 性能分析（`/debug/pprof`）；`tool/httpserver.go` 已改为失败仅 Warn，不 panic 连带退出 HTTP |
-| **前端 Snow World (Vite Dev)** | `scripts/start_all.sh start-fe` | **5173** | 自建 | 开发模式热更新；首次自动 `npm install` |
-| **drama_walker API** | `scripts/start_all.sh start-ch`（或随 `start`） | **8883** | 自建 | `/drama_walker/...` 用户端；`bin/snow drama_walker` |
+| **前端 Snow World (Vite Dev)** | `futty_golang/scripts/start_all.sh start-fe` | **5173** | 自建 | 开发模式热更新；首次自动 `npm install` |
+| **drama_walker API** | `futty_golang/scripts/start_all.sh start-ch`（或随 `start`） | **8883** | 自建 | `/drama_walker/...` 用户端；`bin/snow drama_walker` |
 | **drama_operations API** | 随 `start` | **8886** | 自建 | `/ops/...` 配置；`bin/snow drama_operations` |
 | **drama_maker API** | 随 `start` | **8884** | 自建 | drama/novel/imap/story_jokes；`bin/snow drama_maker` |
 | **drama_seller API** | 随 `start` | **8885** | 自建 | 健康检查空壳；`bin/snow drama_seller` |
-| **drama_walker 前端** | 同上 | **5174** | 自建 | `front_end/drama_walker` Vite（代理到 :8883） |
-| **drama_operations 前端** | 随 `start` | **5175** | 自建 | `front_end/drama_operations` Vite（代理到 :8886） |
+| **drama_walker 前端** | 同上 | **5174** | 自建 | `futty_golang/front_end/drama_walker` Vite（代理到 :8883） |
+| **drama_operations 前端** | 随 `start` | **5175** | 自建 | `futty_golang/front_end/drama_operations` Vite（代理到 :8886） |
 | **MySQL** | 本机 Docker/ brew / 自带 | **3306** | 外部 | db=`snow`, user=`snow`, pwd=`301025` |
 | **Elasticsearch** | Docker / 自带 | **9200** | 外部 | repo/db/es 写入/读取/搜索 |
 | **Kibana** | Docker / 自带 | **5601** | 外部 | 前端 ESStorage 页 iframe 嵌入 |
@@ -78,15 +80,14 @@ description: "在本地部署和启动项目所有服务（后端API、前端、
 ### 2.1 用户说「启动服务 / 启动后端 / 运行项目」
 
 ```bash
-# 步骤 1：进入项目根（workspace 仓可用 futty_golang/scripts/start_all.sh）
-cd $GOPATH/src/github.com/glstr/futty_golang
-# 或：cd <workspace> && bash futty_golang/scripts/start_all.sh …
+# 步骤 1：进入 workspace 根
+cd <workspace>
 
 # 步骤 2：用脚本一键启动（后台脱离终端；如需强制重建，加 --rebuild）
-./scripts/start_all.sh start
+bash futty_golang/scripts/start_all.sh start
 
 # 步骤 3：查看状态（确认端口仍在 LISTEN）
-./scripts/start_all.sh status
+bash futty_golang/scripts/start_all.sh status
 ```
 
 > **无需**手动检查二进制/端口/健康状态，脚本全部内置。
@@ -101,32 +102,32 @@ cd $GOPATH/src/github.com/glstr/futty_golang
 
 ```bash
 # 方案 A：仅重启进程（不重新编译）
-./scripts/start_all.sh restart
+futty_golang/scripts/start_all.sh restart
 
 # 方案 B：强制重新构建后端 + 重启（代码有改动时用）
-./scripts/start_all.sh rebuild
+futty_golang/scripts/start_all.sh rebuild
 # 或
-./scripts/start_all.sh start --rebuild
+futty_golang/scripts/start_all.sh start --rebuild
 ```
 
 ### 2.3 用户说「停止服务 / 关掉前后端」
 
 ```bash
-./scripts/start_all.sh stop
+futty_golang/scripts/start_all.sh stop
 # 或只停一个
-./scripts/start_all.sh stop-be
-./scripts/start_all.sh stop-fe
+futty_golang/scripts/start_all.sh stop-be
+futty_golang/scripts/start_all.sh stop-fe
 ```
 
 ### 2.4 用户说「看日志 / 排查问题」
 
 ```bash
 # 后端日志（logrus + Gin + stdout）
-./scripts/start_all.sh logs be
+futty_golang/scripts/start_all.sh logs be
 # 等价于 tail -f log/snow_backend.log
 
 # 前端日志（Vite 编译日志 + HMR）
-./scripts/start_all.sh logs fe
+futty_golang/scripts/start_all.sh logs fe
 # 等价于 tail -f log/snow_frontend.log
 ```
 
@@ -149,11 +150,11 @@ node -v; npm -v
 lsof -i :8882 -i :8764 -i :5173 -i :3306 -i :9200 -i :5601
 
 # 配置文件
-ls -la back_end/conf/snow.conf front_end/snow_world/package.json back_end/go.mod
-cat back_end/conf/snow.conf
+ls -la futty_golang/back_end/conf/snow.conf futty_golang/front_end/snow_world/package.json futty_golang/back_end/go.mod
+cat futty_golang/back_end/conf/snow.conf
 
 # 脚本本身权限
-ls -lh scripts/start_all.sh && bash -n scripts/start_all.sh && echo "SYNTAX_OK"
+ls -lh futty_golang/scripts/start_all.sh && bash -n futty_golang/scripts/start_all.sh && echo "SYNTAX_OK"
 ```
 
 ### 3.2 端口被占用 → 手动清理（脚本正常情况无需手动）
@@ -212,7 +213,7 @@ curl -s http://localhost:8764/debug/pprof/ | head -c 200
 ## 4. 前端完整启动 / 构建（已被 start-fe 封装，通常无需）
 
 ```bash
-cd front_end/snow_world
+cd futty_golang/front_end/snow_world
 npm install     # 首次 / 改动 package.json 后
 npm run dev     # 开发模式
 # 或
@@ -272,7 +273,7 @@ export VITE_KIBANA_BASE_URL="http://localhost:5601"
 
 ```bash
 # 优先：
-./scripts/start_all.sh stop
+futty_golang/scripts/start_all.sh stop
 
 # 手动兜底（脚本失败时）：
 # 后端 snow
@@ -297,8 +298,8 @@ lsof -ti :5173 | xargs -r kill -9
 
 ```bash
 # 推荐：通过脚本查看
-./scripts/start_all.sh logs be
-./scripts/start_all.sh logs fe
+futty_golang/scripts/start_all.sh logs be
+futty_golang/scripts/start_all.sh logs fe
 
 # 手动（等价）：
 tail -f log/snow_backend.log
@@ -312,18 +313,18 @@ tail -f log/rdguard_go.log
 
 | 现象 | 可能原因 | 处理（路径） |
 |------|---------|-------------|
-| `./scripts/start_all.sh: Permission denied` | 脚本未加执行权限 | `chmod +x scripts/start_all.sh` |
+| `futty_golang/scripts/start_all.sh: Permission denied` | 脚本未加执行权限 | `chmod +x futty_golang/scripts/start_all.sh` |
 | 8882 LISTEN 中 `curl` 返回 200 | — | 服务正常，`status` 显示绿色 |
-| 启动 `panic: listen tcp :8764: bind` 连带 HTTP 死 | 旧代码 `initPprof` 用了 `panic(err)` | ① `./scripts/start_all.sh restart`（脚本会清理端口） ② 或确保 [actions/httpserver.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/actions/httpserver.go) 已改为 `logger.Warn(...)`（无 f 后缀）后 `rebuild` |
+| 启动 `panic: listen tcp :8764: bind` 连带 HTTP 死 | 旧代码 `initPprof` 用了 `panic(err)` | ① `futty_golang/scripts/start_all.sh restart`（脚本会清理端口） ② 或确保 [actions/httpserver.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/actions/httpserver.go) 已改为 `logger.Warn(...)`（无 f 后缀）后 `rebuild` |
 | `go build` 报 `undefined: logger.Warnf` | 本项目 logger 只有 `Warn(format, v...)` | 把 `Warnf` → `Warn` 后 `rebuild` |
 | `./bin/snow: No such file or directory` | 沙箱 cwd 与项目根不一致 | `cd $GOPATH/.../futty_golang` 再运行；脚本内部已自动切 PROJECT_ROOT |
 | MySQL 1045 / 1049 | 用户/库不存在 | §5.1 Docker 启动；或 `CREATE DATABASE snow + CREATE USER snow` |
 | `/snow/chat` 500 | GEMINI_API_KEY 无效/无网 | §6 export 正确 key 后 `restart` |
 | Kibana iframe 白屏 Refused | CSP / X-Frame-Options | Kibana `server.customResponseHeaders` 去 `X-Frame-Options` |
 | `/snow/router/trace` 错误 | ICMP raw socket 权限 | macOS/Linux 需 `sudo`；可单独 `sudo ./bin/snow httpserver` |
-| Vite 5173 已在跑但页面 HMR 不更新 | 旧缓存进程残留 | `./scripts/start_all.sh restart`（脚本会 kill 旧 PID 再启动） |
+| Vite 5173 已在跑但页面 HMR 不更新 | 旧缓存进程残留 | `futty_golang/scripts/start_all.sh restart`（脚本会 kill 旧 PID 再启动） |
 | 前端 node_modules 缺失 / npm install 失败 | 首次运行或 package.json 改动 | 脚本 start-fe 会自动检测并 `npm install`；手动失败时检查 Node 版本 ≥ 18 |
-| 脚本启动后端后 status 仍显示红色已停止 | 进程立刻 panic 退出 | `./scripts/start_all.sh logs be` 查看 panic 堆栈 → 定位修复 → `rebuild` |
+| 脚本启动后端后 status 仍显示红色已停止 | 进程立刻 panic 退出 | `futty_golang/scripts/start_all.sh logs be` 查看 panic 堆栈 → 定位修复 → `rebuild` |
 
 ---
 
@@ -331,8 +332,8 @@ tail -f log/rdguard_go.log
 
 ```bash
 # 优先脚本：
-./scripts/start_all.sh health
-./scripts/start_all.sh status
+futty_golang/scripts/start_all.sh health
+futty_golang/scripts/start_all.sh status
 
 # 手动深度检查（脚本 OK 时通常不需要）：
 # 后端
@@ -355,16 +356,17 @@ open http://localhost:5173/
 
 | 条目 | 文件 |
 |------|------|
-| **统一启动脚本（核心入口）** | [scripts/start_all.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/start_all.sh) |
+| **统一启动脚本（核心入口）** | [futty_golang/scripts/start_all.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/start_all.sh) |
 | **本 Skill 文档（调用方参考）** | [.trae/skills/local-deployer/SKILL.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/agents/skills/local-deployer/SKILL.md) |
 | CLI 入口 / ActionHttpServer | [main.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/main.go)、[actions/actions.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/actions/actions.go) |
 | 初始化顺序 conf→log→client→pprof（**pprof 已降级为 Warn**） | [actions/httpserver.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/actions/httpserver.go) |
 | Gin CORS + e.Run(":8882") | [application/snow_world/server.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/application/snow_world/server.go) |
 | 路由清单 | [application/snow_world/router.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/application/snow_world/router.go) |
-| 配置项 snow.conf | [back_end/conf/snow.conf](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/conf/snow.conf)、[infra/global/config.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/infra/global/config.go) |
+| 配置项 snow.conf | [futty_golang/back_end/conf/snow.conf](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/conf/snow.conf)、[infra/global/config.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/infra/global/config.go) |
 | logger API（Warn 没有 f 后缀） | [infra/logger/logger.go](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/infra/logger/logger.go) |
-| 前端 vite 配置 | [front_end/snow_world/vite.config.ts](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/front_end/snow_world/vite.config.ts) |
-| 前端 API / Kibana URL | [front_end/snow_world/src/config/api.ts](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/front_end/snow_world/src/config/api.ts) |
+| 前端 vite 配置 | [futty_golang/front_end/snow_world/vite.config.ts](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/front_end/snow_world/vite.config.ts) |
+| 前端 API / Kibana URL | [futty_golang/front_end/snow_world/src/config/api.ts](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/front_end/snow_world/src/config/api.ts) |
 | 构建 / 启动脚本 | [build_backend.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/build_backend.sh)、[start_all.sh](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/start_all.sh) |
 | Nginx 代理配置（可选） | [nginx.conf](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/back_end/conf/nginx_conf/nginx.conf) |
-| 更详细的架构文档 | [doc/knowledge/main/spec-architecture.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/main/spec-architecture.md) |
+| 更详细的架构文档 | [doc/knowledge/base/spec-architecture.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/doc/knowledge/base/spec-architecture.md) |
+
