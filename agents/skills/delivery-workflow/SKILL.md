@@ -49,7 +49,7 @@ description: "按七段 Delivery Gate 推进 RD：主 Agent 跑 Delivery CLI 的
 
 - 需求目录：`doc/rd/<分类>/RD<NNN>-<名>/`
 - 更新时间：YYYY-MM-DD HH:mm
-- 最近命令：`npx --yes tsx scripts/delivery_workflow/src/cli.ts next <需求目录>`
+- 最近命令：`npx --yes tsx workflow/src/cli.ts next <需求目录>`
 - 下一步：<next_action 原文>
 - 开发分支：`<一组写 feat-短名；多组且组之间无依赖时，每组一个 feat-短名-组名。代码阶段之前写「无」>`
 - 需要人工：是/否
@@ -137,22 +137,22 @@ description: "按七段 Delivery Gate 推进 RD：主 Agent 跑 Delivery CLI 的
 
 ### 3.5 改本工作流本身
 
-改 `scripts/delivery_workflow` 时，`test=` 必须跑 CLI `self-test` 且通过。样例需求：[RD002-ai-coding-workbench](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/ai-workbench/RD002-ai-coding-workbench/requirement.md)。
+改 `workflow` 时，`test=` 必须跑 CLI `self-test` 且通过。样例需求：[RD002-ai-coding-workbench](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/doc/rd/ai-workbench/RD002-ai-coding-workbench/requirement.md)。
 
 命令：
 
 ```bash
-npx --yes tsx scripts/delivery_workflow/src/cli.ts status doc/rd/ai-workbench/RD002-ai-coding-workbench
-npx --yes tsx scripts/delivery_workflow/src/cli.ts next doc/rd/ai-workbench/RD002-ai-coding-workbench
-npx --yes tsx scripts/delivery_workflow/src/cli.ts self-test
+npx --yes tsx workflow/src/cli.ts status doc/rd/ai-workbench/RD002-ai-coding-workbench
+npx --yes tsx workflow/src/cli.ts next doc/rd/ai-workbench/RD002-ai-coding-workbench
+npx --yes tsx workflow/src/cli.ts self-test
 ```
 
 `workflow.env` 示例：
 
 ```
-code=scripts/delivery_workflow/src/cli.ts
-test_fe=npx --yes tsx scripts/delivery_workflow/src/cli.ts self-test
-test_be=npx --yes tsx scripts/delivery_workflow/src/cli.ts self-test
+code=workflow/src/cli.ts
+test_fe=npx --yes tsx workflow/src/cli.ts self-test
+test_be=npx --yes tsx workflow/src/cli.ts self-test
 deploy=. feat-delivery-workflow
 ```
 
@@ -161,7 +161,7 @@ deploy=. feat-delivery-workflow
 人工决定重开阶段后：
 
 ```bash
-npx --yes tsx scripts/delivery_workflow/src/cli.ts reset-retry <需求目录>
+npx --yes tsx workflow/src/cli.ts reset-retry <需求目录>
 ```
 
 ### 3.6 主 Agent 与子 Agent
@@ -252,7 +252,7 @@ flowchart TD
 
 ## 5. 对应代码 / 文档位置
 
-- Delivery CLI：[cli.ts](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/scripts/delivery_workflow/src/cli.ts)
+- Delivery CLI：[cli.ts](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/workspace/workflow/src/cli.ts)
 - 术语：[GLOSSARY.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/GLOSSARY.md)
 - ADR：[0001-delivery-cli-is-sole-gate-truth.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/docs/adr/0001-delivery-cli-is-sole-gate-truth.md)
 - Issue tracker 约定：[issue-tracker.md](file:///Users/sweetie/pengbaojiang/code/gosrc/gopath/src/github.com/glstr/futty_golang/docs/agents/issue-tracker.md)

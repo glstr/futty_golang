@@ -9,7 +9,7 @@ A machine-checkable stage in the seven-stage delivery sequence whose pass/fail c
 _Avoid_: Soft checkpoint, vibe check, UI green light
 
 **Delivery CLI**:
-The TypeScript evaluator under `scripts/delivery_workflow` that prints stage results, `next_action`, and `all_passed`.
+The TypeScript evaluator under `workflow` that prints stage results, `next_action`, and `all_passed`.
 _Avoid_: Gate UI, static preview, Go summarize-without-run
 
 **RD**:

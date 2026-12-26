@@ -54,14 +54,14 @@ type RDSummary struct {
 
 type RDDetail struct {
 	*RDSummary
-	Stages               []*Stage  `json:"stages"`
-	Documents            Documents `json:"documents"`
-	FeatureIDs           []string  `json:"feature_ids"`
-	ProgressSummary      string    `json:"progress_summary"`
-	ProgressMarkdown     string    `json:"progress_markdown"`
-	RequirementMarkdown  string    `json:"requirement_markdown"`
-	GateRaw              string    `json:"gate_raw,omitempty"`
-	DeployNote           string    `json:"deploy_note,omitempty"`
+	Stages              []*Stage  `json:"stages"`
+	Documents           Documents `json:"documents"`
+	FeatureIDs          []string  `json:"feature_ids"`
+	ProgressSummary     string    `json:"progress_summary"`
+	ProgressMarkdown    string    `json:"progress_markdown"`
+	RequirementMarkdown string    `json:"requirement_markdown"`
+	GateRaw             string    `json:"gate_raw,omitempty"`
+	DeployNote          string    `json:"deploy_note,omitempty"`
 }
 
 type ListResp struct {
@@ -648,12 +648,9 @@ func hasCheckbox(body string) bool {
 }
 
 func (s *Service) runGate(root, rel string) (string, error) {
-	cli := filepath.Join(root, "futty_golang", "scripts", "delivery_workflow", "src", "cli.ts")
+	cli := filepath.Join(root, "workflow", "src", "cli.ts")
 	if !fileExists(cli) {
-		cli = filepath.Join(root, "scripts", "delivery_workflow", "src", "cli.ts")
-	}
-	if !fileExists(cli) {
-		return "", fmt.Errorf("找不到 futty_golang/scripts/delivery_workflow/src/cli.ts")
+		return "", fmt.Errorf("找不到 workflow/src/cli.ts")
 	}
 	rdPath := filepath.ToSlash(filepath.Join("doc", "rd", filepath.FromSlash(rel)))
 	cmd := exec.Command("npx", "--yes", "tsx", cli, "status", rdPath)
