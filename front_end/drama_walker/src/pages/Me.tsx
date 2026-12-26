@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import TabBar from '../components/TabBar'
-import { glstrAPI, setToken, type MeInfo } from '../config/api'
+import { glstrAPI, type MeInfo } from '../config/api'
 
 const DEFAULT_AVATAR = '/images/default-avatar.svg'
 
@@ -61,31 +61,6 @@ export default function Me() {
     void load()
   }, [load])
 
-  const oauth = async (provider: 'google' | 'meta' | 'tiktok') => {
-    setErr('')
-    try {
-      await glstrAPI.ensureGuest()
-      const r = await glstrAPI.oauthMock(provider, `web-${Date.now()}`)
-      if (r.error_code !== 0 || !r.token) throw new Error(r.error_msg || '升级失败')
-      setToken(r.token)
-      await load()
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
-    }
-  }
-
-  const logout = async () => {
-    if (!window.confirm('确认退出登录？')) return
-    try {
-      await glstrAPI.logout()
-    } catch {
-      /* 退出失败仍清除本地登录态 */
-    }
-    setToken('')
-    setMe(null)
-    await load()
-  }
-
   const guest = isGuest(me)
   const bindings = me?.bindings || []
 
@@ -105,9 +80,12 @@ export default function Me() {
         <div className="me-page">
           <section className="me-card user-card">
             <img
-              className="user-avatar"
+              className={guest ? 'user-avatar clickable' : 'user-avatar'}
               src={me.avatar_url || DEFAULT_AVATAR}
               alt="头像"
+              onClick={() => {
+                if (guest) nav('/login')
+              }}
             />
             <div className="user-meta">
               <strong>{me.nickname || me.username || '游客'}</strong>
@@ -154,20 +132,7 @@ export default function Me() {
             {guest ? (
               <>
                 <p className="block-title">未绑定任何账号</p>
-                <div className="row-actions">
-                  <button type="button" onClick={() => void oauth('google')}>
-                    Google 升级
-                  </button>
-                  <button type="button" onClick={() => void oauth('meta')}>
-                    Meta 升级
-                  </button>
-                  <button type="button" onClick={() => void oauth('tiktok')}>
-                    TikTok 升级
-                  </button>
-                </div>
-                <Link className="account-login" to="/account">
-                  账密登录 &gt;
-                </Link>
+                <p className="hint">点击头像登录</p>
               </>
             ) : (
               <>
@@ -180,9 +145,6 @@ export default function Me() {
                     </li>
                   ))}
                 </ul>
-                <button type="button" className="danger" onClick={() => void logout()}>
-                  退出登录
-                </button>
               </>
             )}
           </section>

@@ -42,6 +42,17 @@ func (s *AuthService) bindOccupiedIDs() {
 		}
 		return raw.UserIDOccupied(id)
 	})
+	s.repo.SetGuestReusable(func(userID string) bool {
+		raw, ok := account.GetService().(*account.DefaultService)
+		if !ok {
+			return true
+		}
+		uid, err := strconv.ParseUint(userID, 10, 64)
+		if err != nil || uid == 0 {
+			return false
+		}
+		return raw.AccountStillGuest(uid)
+	})
 }
 
 var defaultSvc = newDefault()
@@ -69,21 +80,84 @@ func (s *AuthService) GuestLogin(deviceID string) (Session, error) {
 
 func (s *AuthService) BindOAuth(provider, idToken, deviceID, accessToken string) (Session, error) {
 	var subject string
+	var ident GoogleIdentity
 	var err error
 	if provider == "google" {
-		subject, err = s.google.Subject(idToken)
+		ident, err = s.google.Identity(idToken)
+		subject = ident.Subject
 	} else {
 		subject, err = testSubject(provider, idToken)
 	}
 	if err != nil {
 		return Session{}, err
 	}
+
+	var restoreUID uint64
+	var prevNick, prevAvatar string
+	profileApplied := false
+	if provider == "google" {
+		uid, terr := s.googleProfileTarget(subject, accessToken)
+		if terr != nil {
+			return Session{}, terr
+		}
+		if me, merr := account.GetService().Me(uid, ""); merr == nil {
+			restoreUID, prevNick, prevAvatar = uid, me.Nickname, me.AvatarURL
+		} else {
+			restoreUID = uid
+		}
+		if err := applyGoogleProfile(uid, ident); err != nil {
+			return Session{}, err
+		}
+		profileApplied = true
+	}
+
 	sess, err := s.repo.BindOAuth(provider, subject, deviceID, accessToken)
 	if err != nil {
+		if profileApplied {
+			_ = account.GetService().SetThirdPartyProfile(restoreUID, prevNick, prevAvatar)
+		}
 		return Session{}, err
 	}
 	s.mirror(sess, sess.PrevToken)
 	return sess, nil
+}
+
+func (s *AuthService) googleProfileTarget(subject, accessToken string) (uint64, error) {
+	if bound, ok := s.repo.BoundUserID("google", subject); ok {
+		uid, err := strconv.ParseUint(bound, 10, 64)
+		if err != nil || uid == 0 {
+			return 0, ErrUnauthorized
+		}
+		return uid, nil
+	}
+	u, err := s.repo.UserByAccess(accessToken)
+	if err != nil {
+		return 0, err
+	}
+	uid, perr := strconv.ParseUint(u.UserID, 10, 64)
+	if perr != nil || uid == 0 {
+		return 0, ErrUnauthorized
+	}
+	return uid, nil
+}
+
+func applyGoogleProfile(uid uint64, ident GoogleIdentity) error {
+	if uid == 0 {
+		return ErrUnauthorized
+	}
+	nick := ident.Name
+	if nick == "" {
+		nick = account.FallbackProviderNick("google", ident.Subject)
+	}
+	avatarURL := ident.Picture
+	if !strings.HasPrefix(avatarURL, "https://") {
+		url, aerr := account.SaveProviderAvatar(uid, "google")
+		if aerr != nil {
+			return aerr
+		}
+		avatarURL = url
+	}
+	return account.GetService().SetThirdPartyProfile(uid, nick, avatarURL)
 }
 
 func (s *AuthService) Refresh(refreshToken string) (Session, error) {

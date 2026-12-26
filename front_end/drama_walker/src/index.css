@@ -699,6 +699,54 @@ button {
   border: 1px solid var(--line);
 }
 
+.user-avatar.clickable {
+  cursor: pointer;
+}
+
+.login-page {
+  display: grid;
+  gap: 12px;
+}
+
+.login-page .login-actions {
+  display: grid;
+  gap: 10px;
+}
+
+.login-page .login-actions button {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: var(--bg1);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 12px 18px;
+}
+
+.login-page .google-login-slot {
+  position: relative;
+}
+
+.login-page .google-gis-overlay {
+  position: absolute;
+  inset: 0;
+  opacity: 0.01;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.login-page .google-login-slot.is-busy .google-gis-overlay,
+.login-page .google-gis-overlay.is-pending {
+  pointer-events: none;
+}
+
+.login-page .google-gis-overlay > div,
+.login-page .google-gis-overlay iframe {
+  width: 100% !important;
+  height: 100% !important;
+  min-height: 44px;
+}
+
 .user-avatar.lg {
   width: 88px;
   height: 88px;

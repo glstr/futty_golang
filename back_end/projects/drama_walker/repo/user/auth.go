@@ -57,6 +57,7 @@ type Repo struct {
 	nextDevice     int
 	nextUser       uint64
 	userIDOccupied func(uint64) bool
+	guestReusable  func(userID string) bool
 }
 
 type storedSession struct {
@@ -113,6 +114,13 @@ func (r *Repo) SetUserIDOccupied(fn func(uint64) bool) {
 	r.userIDOccupied = fn
 }
 
+// SetGuestReusable 让游客签发同时认账号表类型。mock 升级只改账号表，RD006 用户仍可能是 guest。
+func (r *Repo) SetGuestReusable(fn func(userID string) bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.guestReusable = fn
+}
+
 func (r *Repo) GuestLogin(deviceID string) (Session, error) {
 	deviceID = trim(deviceID)
 	r.mu.Lock()
@@ -121,27 +129,58 @@ func (r *Repo) GuestLogin(deviceID string) (Session, error) {
 	if d == nil {
 		return Session{}, ErrNotFound
 	}
-	uid := r.guestByDevice[deviceID]
-	u := r.users[uid]
-	if u == nil {
-		for {
-			cand := r.nextUser
-			r.nextUser++
-			sid := strconv.FormatUint(cand, 10)
-			if r.users[sid] != nil {
-				continue
-			}
-			if r.userIDOccupied != nil && r.userIDOccupied(cand) {
-				continue
-			}
-			uid = sid
-			u = &User{UserID: uid, AccountType: "guest", DeviceID: deviceID}
-			r.users[uid] = u
-			r.guestByDevice[deviceID] = uid
-			break
-		}
+	u := r.users[r.guestByDevice[deviceID]]
+	if !r.reusableGuestLocked(u) {
+		u = r.allocGuestLocked(deviceID)
 	}
 	return r.issueLocked(u, deviceID, ""), nil
+}
+
+func (r *Repo) reusableGuestLocked(u *User) bool {
+	if u == nil {
+		return false
+	}
+	if u.AccountType != "" && u.AccountType != "guest" {
+		return false
+	}
+	if r.guestReusable != nil && !r.guestReusable(u.UserID) {
+		return false
+	}
+	return true
+}
+
+func (r *Repo) allocGuestLocked(deviceID string) *User {
+	for {
+		cand := r.nextUser
+		r.nextUser++
+		sid := strconv.FormatUint(cand, 10)
+		if r.users[sid] != nil {
+			continue
+		}
+		if r.userIDOccupied != nil && r.userIDOccupied(cand) {
+			continue
+		}
+		u := &User{UserID: sid, AccountType: "guest", DeviceID: deviceID}
+		r.users[sid] = u
+		r.guestByDevice[deviceID] = sid
+		return u
+	}
+}
+
+// BoundUserID 返回该三方 subject 已绑定的 userID。
+func (r *Repo) BoundUserID(provider, subject string) (string, bool) {
+	provider = trim(provider)
+	subject = trim(subject)
+	if provider == "" || subject == "" {
+		return "", false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	uid, ok := r.oauth[provider+"|"+subject]
+	if !ok || uid == "" {
+		return "", false
+	}
+	return uid, true
 }
 
 func (r *Repo) BindOAuth(provider, subject, deviceID, accessToken string) (Session, error) {

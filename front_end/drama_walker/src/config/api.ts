@@ -229,10 +229,22 @@ export const glstrAPI = {
       { username, password },
     ),
   oauthMock: (provider: 'google' | 'meta' | 'tiktok', subject: string) =>
-    postJSON<{ token: string; user_id: number; nickname: string; account_type: string }>(
+    postJSON<{ token: string; user_id: number; nickname: string; account_type: string; avatar_url?: string }>(
       '/drama_walker/auth/oauth/mock',
       { provider, mock_id_token: `mock:${provider}:${subject}`, platform: 'web', channel: 'organic' },
     ),
+  oauthGoogle: (idToken: string, deviceID?: string) =>
+    postJSON<{
+      token: string
+      user_id: string
+      device_id: string
+      account_type: string
+      refresh_token: string
+      expire_at: number
+    }>('/drama_walker/auth/oauth/google', {
+      id_token: idToken,
+      device_id: deviceID || getDeviceId(),
+    }),
   logout: () => postJSON<Record<string, never>>('/drama_walker/auth/logout', {}),
   me: () => getJSON<MeInfo>('/drama_walker/me'),
   updateProfile: (nickname: string) =>

@@ -34,6 +34,7 @@ type Service interface {
 	Me(userID uint64, deviceID string) (*MeResp, error)
 	UpdateNickname(userID uint64, nickname string) (*User, error)
 	SetAvatarURL(userID uint64, avatarURL string) error
+	SetThirdPartyProfile(userID uint64, nickname, avatarURL string) error
 	Bindings(userID uint64) ([]Binding, error)
 	NotifyEnabled(userID uint64) (bool, error)
 	SetNotify(userID uint64, enabled bool) (notify bool, reward int, coins int, err error)
@@ -212,6 +213,22 @@ func (s *DefaultService) UserIDOccupied(userID uint64) bool {
 	defer st.mu.RUnlock()
 	_, ok := st.users[userID]
 	return ok
+}
+
+// AccountStillGuest 账号表没有该用户，或账号类型仍是游客时返回 true。
+// 游客签发用它判断设备映射用户是否还能回到原游客。
+func (s *DefaultService) AccountStillGuest(userID uint64) bool {
+	if s == nil || s.store == nil || userID == 0 {
+		return true
+	}
+	st := s.store
+	st.mu.RLock()
+	defer st.mu.RUnlock()
+	u := st.users[userID]
+	if u == nil {
+		return true
+	}
+	return u.AccountType == "" || u.AccountType == "guest"
 }
 
 // MirrorRDSession 把 RD006 签发的会话写入既有内存账号表，使历史、钱包等仍认这枚 bearer。
@@ -441,6 +458,22 @@ func (s *DefaultService) SetAvatarURL(userID uint64, avatarURL string) error {
 	u := st.users[userID]
 	if u == nil {
 		return ErrNotFound
+	}
+	u.AvatarURL = avatarURL
+	u.LastActiveAt = nowMs()
+	return nil
+}
+
+func (s *DefaultService) SetThirdPartyProfile(userID uint64, nickname, avatarURL string) error {
+	st := s.store
+	st.mu.Lock()
+	defer st.mu.Unlock()
+	u := st.users[userID]
+	if u == nil {
+		return ErrNotFound
+	}
+	if strings.TrimSpace(nickname) != "" {
+		u.Nickname = nickname
 	}
 	u.AvatarURL = avatarURL
 	u.LastActiveAt = nowMs()

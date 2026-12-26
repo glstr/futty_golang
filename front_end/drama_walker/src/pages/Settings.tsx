@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { glstrAPI, type MeInfo } from '../config/api'
+import { Link, useNavigate } from 'react-router-dom'
+import { glstrAPI, setToken, type MeInfo } from '../config/api'
 import { getLang, setLang, type Lang } from '../i18n'
 
 export default function Settings() {
+  const nav = useNavigate()
   const [lang, setLangState] = useState<Lang>(getLang())
   const [me, setMe] = useState<MeInfo | null>(null)
   const [notifyOn, setNotifyOn] = useState(false)
@@ -58,6 +59,17 @@ export default function Settings() {
     }
   }
 
+  const logout = async () => {
+    if (!window.confirm('确认退出登录？')) return
+    try {
+      await glstrAPI.logout()
+    } catch {
+      /* 退出失败仍清除本地登录态 */
+    }
+    setToken('')
+    nav('/me')
+  }
+
   return (
     <div className="app-shell narrow">
       <div className="page-head">
@@ -93,6 +105,13 @@ export default function Settings() {
             </button>
           </div>
           <p className="hint">首次开启可领取金币奖励</p>
+        </section>
+      )}
+      {me && !guest && (
+        <section className="me-card settings-block">
+          <button type="button" className="danger" onClick={() => void logout()}>
+            退出登录
+          </button>
         </section>
       )}
       {note && <p className="state ok">{note}</p>}

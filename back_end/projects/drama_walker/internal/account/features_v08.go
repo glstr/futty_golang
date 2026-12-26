@@ -1,6 +1,7 @@
 package account
 
 import (
+	"encoding/base64"
 	"fmt"
 	"html"
 	"sort"
@@ -8,6 +9,7 @@ import (
 	"time"
 
 	catalogrepo "github.com/glstr/futty_golang/back_end/projects/drama_walker/content/repo"
+	userrepo "github.com/glstr/futty_golang/back_end/projects/drama_walker/repo/user"
 )
 
 func (s *DefaultService) IssueGuest(deviceID, platform, channel string) (string, *User, int64, error) {
@@ -85,7 +87,6 @@ func (s *DefaultService) OAuthMock(provider, mockIDToken, guestToken, deviceID, 
 
 	st := s.store
 	st.mu.Lock()
-	defer st.mu.Unlock()
 
 	var guestUID uint64
 	if guestToken != "" {
@@ -96,33 +97,92 @@ func (s *DefaultService) OAuthMock(provider, mockIDToken, guestToken, deviceID, 
 		}
 	}
 
+	targetUID := uint64(0)
+	if uid, ok := st.oauthBind[bindKey]; ok {
+		if st.users[uid] == nil {
+			st.mu.Unlock()
+			return "", nil, 0, ErrNotFound
+		}
+		targetUID = uid
+	} else if guestUID > 0 {
+		targetUID = guestUID
+	} else {
+		targetUID = st.nextUserID
+		st.nextUserID++
+	}
+	st.mu.Unlock()
+
+	avatarURL, aerr := saveProviderAvatar(targetUID, provider)
+	if aerr != nil {
+		return "", nil, 0, aerr
+	}
+
+	st.mu.Lock()
 	if uid, ok := st.oauthBind[bindKey]; ok {
 		u := st.users[uid]
 		if u == nil {
+			st.mu.Unlock()
 			return "", nil, 0, ErrNotFound
+		}
+		if uid != targetUID {
+			st.mu.Unlock()
+			avatarURL, aerr = saveProviderAvatar(uid, provider)
+			if aerr != nil {
+				return "", nil, 0, aerr
+			}
+			st.mu.Lock()
+			u = st.users[uid]
+			if u == nil {
+				st.mu.Unlock()
+				return "", nil, 0, ErrNotFound
+			}
 		}
 		if guestUID > 0 && guestUID != uid {
 			st.mu.Unlock()
 			_ = s.mergeGuest(guestUID, uid)
 			st.mu.Lock()
+			u = st.users[uid]
+			if u == nil {
+				st.mu.Unlock()
+				return "", nil, 0, ErrNotFound
+			}
 		}
 		u.LastActiveAt = nowMs()
 		if platform != "" {
 			u.Platform = platform
 		}
+		u.Nickname = providerNick(provider, subject)
+		u.AvatarURL = avatarURL
 		token, exp := issueSessionLocked(st, uid)
 		cp := *u
+		st.mu.Unlock()
 		return token, &cp, exp, nil
 	}
 
 	var u *User
 	if guestUID > 0 {
 		u = st.users[guestUID]
-		u.AccountType = accountType
-		// 资料挂在 userID 上，游客升级后保留已改过的昵称
-		if strings.TrimSpace(u.Nickname) == "" {
-			u.Nickname = providerNick(provider, subject)
+		if u == nil || u.AccountType != "guest" {
+			u = nil
 		}
+	}
+	if u != nil {
+		if u.ID != targetUID {
+			st.mu.Unlock()
+			avatarURL, aerr = saveProviderAvatar(u.ID, provider)
+			if aerr != nil {
+				return "", nil, 0, aerr
+			}
+			st.mu.Lock()
+			u = st.users[guestUID]
+			if u == nil || u.AccountType != "guest" {
+				st.mu.Unlock()
+				return "", nil, 0, ErrNotFound
+			}
+		}
+		u.AccountType = accountType
+		u.Nickname = providerNick(provider, subject)
+		u.AvatarURL = avatarURL
 		u.Channel = firstNonEmpty(channel, u.Channel)
 		u.Platform = firstNonEmpty(platform, u.Platform)
 		u.LastActiveAt = nowMs()
@@ -130,11 +190,21 @@ func (s *DefaultService) OAuthMock(provider, mockIDToken, guestToken, deviceID, 
 		grantSignupBonusLocked(st, u.ID)
 		markTaskClaimable(st, u.ID, "profile")
 	} else {
-		id := st.nextUserID
-		st.nextUserID++
+		id := targetUID
+		if st.users[id] != nil {
+			id = st.nextUserID
+			st.nextUserID++
+			st.mu.Unlock()
+			avatarURL, aerr = saveProviderAvatar(id, provider)
+			if aerr != nil {
+				return "", nil, 0, aerr
+			}
+			st.mu.Lock()
+		}
 		u = &User{
 			ID: id, Nickname: providerNick(provider, subject), AccountType: accountType,
-			Channel: channel, Platform: platform, LastActiveAt: nowMs(), CreatedAt: nowMs(),
+			AvatarURL: avatarURL,
+			Channel:   channel, Platform: platform, LastActiveAt: nowMs(), CreatedAt: nowMs(),
 		}
 		st.users[id] = u
 		grantSignupBonusLocked(st, id)
@@ -146,6 +216,7 @@ func (s *DefaultService) OAuthMock(provider, mockIDToken, guestToken, deviceID, 
 	}
 	token, exp := issueSessionLocked(st, u.ID)
 	cp := *u
+	st.mu.Unlock()
 	return token, &cp, exp, nil
 }
 
@@ -164,6 +235,36 @@ func parseMockIDToken(provider, token string) (string, error) {
 
 func providerNick(provider, subject string) string {
 	return provider + "用户" + subject
+}
+
+func SaveProviderAvatar(userID uint64, provider string) (string, error) {
+	return saveProviderAvatar(userID, provider)
+}
+
+func FallbackProviderNick(provider, subject string) string {
+	return providerNick(provider, subject)
+}
+
+func saveProviderAvatar(userID uint64, provider string) (string, error) {
+	_, url, err := userrepo.SaveAvatar(userID, providerAvatarPNG(provider))
+	return url, err
+}
+
+func providerAvatarPNG(provider string) []byte {
+	var raw string
+	switch provider {
+	case "meta":
+		raw = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mOQKP8EAAIsAYLXiInwAAAAAElFTkSuQmCC"
+	case "tiktok":
+		raw = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mNgYGAAAAAEAAHI6uv5AAAAAElFTkSuQmCC"
+	default:
+		raw = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mNwav0CAALIAbyoSlpoAAAAAElFTkSuQmCC"
+	}
+	data, err := base64.StdEncoding.DecodeString(raw)
+	if err != nil {
+		return nil
+	}
+	return data
 }
 
 func firstNonEmpty(a, b string) string {

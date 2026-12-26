@@ -381,6 +381,7 @@ func AuthOAuthMock(c *gin.Context) {
 		Nickname    string `json:"nickname"`
 		AccountType string `json:"account_type"`
 		ExpireAt    int64  `json:"expire_at"`
+		AvatarURL   string `json:"avatar_url"`
 	}
 	res.RequestId = ctx.Logid
 	ctx.LogBuffer.WriteLog("method[GlstrAuthOAuthMock] ")
@@ -403,6 +404,7 @@ func AuthOAuthMock(c *gin.Context) {
 	res.Nickname = u.Nickname
 	res.AccountType = u.AccountType
 	res.ExpireAt = exp
+	res.AvatarURL = u.AvatarURL
 }
 
 func mapErr(err error) (int32, string) {
