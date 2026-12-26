@@ -212,9 +212,9 @@ function SkillAdmin() {
     } catch (e) {
       const tip = e instanceof Error ? e.message : String(e)
       if (tip.includes('404')) {
-        setMsg('应用建议接口 404：后端仍是旧二进制，请执行 ./scripts/start_all.sh start-be --rebuild --restart')
+        setMsg('应用建议接口 404：后端仍是旧二进制，请执行 futty_golang/scripts/start_all.sh start-be --rebuild --restart')
       } else if (/Failed to fetch|NetworkError|ECONNREFUSED|load failed/i.test(tip)) {
-        setMsg('后端连不上（8882）。请执行 ./scripts/start_all.sh start-be --rebuild --restart 后重试')
+        setMsg('后端连不上（8882）。请执行 futty_golang/scripts/start_all.sh start-be --rebuild --restart 后重试')
       } else {
         setMsg(`应用建议失败：${tip}`)
       }

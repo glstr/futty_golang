@@ -1,10 +1,10 @@
 /**
  * 批量补齐历史 RD 七段门禁缺口（文档/workflow.env），不伪造成品业务代码。
- * 用法：npx tsx scripts/delivery_workflow/src/repair_legacy_rds.ts
+ * 用法：npx tsx futty_golang/scripts/delivery_workflow/src/repair_legacy_rds.ts
  */
 import fs from 'node:fs'
 import path from 'node:path'
-import { evaluate, findRepoRoot, resolveRdDir } from './evaluate.js'
+import { evaluate, findRepoRoot, resolveRdDir, resolveRepoPath } from './evaluate.js'
 
 const F_RE = /F\d{2,}/g
 const root = findRepoRoot()
@@ -34,8 +34,18 @@ function uniqueF(body: string): string[] {
   return out.sort()
 }
 
+const CODE_PREFIXES = ['front_end/', 'ios_app/', 'back_end/', 'scripts/', 'sql/', 'minigame/']
+
+function workspaceCodePath(rel: string): string {
+  if (rel.startsWith('futty_golang/')) return rel
+  if (CODE_PREFIXES.some((pre) => rel === pre.slice(0, -1) || rel.startsWith(pre))) {
+    return `futty_golang/${rel}`
+  }
+  return rel
+}
+
 function exists(rel: string) {
-  return fs.existsSync(path.join(root, rel))
+  return fs.existsSync(resolveRepoPath(root, rel))
 }
 
 /** 把旧分层路径映射到 projects/ 分包 */
@@ -226,10 +236,10 @@ function guessCodePaths(id: string): string[] {
     'tech-info-radar': ['back_end/projects/frontier-intel'],
   }
   for (const g of pageMap[name] || []) {
-    if (exists(g)) guesses.push(g)
+    if (exists(g)) guesses.push(workspaceCodePath(g))
     else {
       // if directory, pick first go/tsx file
-      const abs = path.join(root, g)
+      const abs = resolveRepoPath(root, g)
       if (fs.existsSync(abs) && fs.statSync(abs).isDirectory()) {
         const walk = (d: string, n = 0): string | null => {
           if (n > 3) return null
@@ -247,7 +257,7 @@ function guessCodePaths(id: string): string[] {
           return null
         }
         const hit = walk(abs)
-        if (hit) guesses.push(hit)
+        if (hit) guesses.push(workspaceCodePath(hit))
       }
     }
   }
@@ -284,7 +294,7 @@ function ensureWorkflowEnv(dir: string, id: string) {
     if (t.startsWith('code=')) {
       const old = t.slice(5)
       const mapped = remapCodePath(old) || (exists(old) ? old : null)
-      if (mapped) codes.push(mapped)
+      if (mapped) codes.push(workspaceCodePath(mapped))
     } else if (t.startsWith('test=')) test = t.slice(5)
     else if (t.startsWith('release=')) release = t.slice(8)
     else if (t.startsWith('cr=')) cr = t.slice(3)
@@ -294,7 +304,7 @@ function ensureWorkflowEnv(dir: string, id: string) {
     codes.push(...guessCodePaths(id))
   }
   // dedupe existing
-  const uniq = [...new Set(codes.filter((c) => exists(c)))]
+  const uniq = [...new Set(codes.map(workspaceCodePath).filter((c) => exists(c)))]
   if (uniq.length === 0) {
     const cats = [
       'baby-journal',
@@ -322,12 +332,16 @@ function ensureWorkflowEnv(dir: string, id: string) {
   const leafGoTest = (): string | null => {
     const goFile =
       uniq.find((c) => c.endsWith('_test.go')) ||
-      uniq.find((c) => c.endsWith('.go') && c.startsWith('back_end/'))
+      uniq.find((c) => c.endsWith('.go') && (c.startsWith('back_end/') || c.startsWith('futty_golang/back_end/')))
     if (!goFile) return null
     const dirPkg = path.posix.dirname(goFile.replace(/\\/g, '/'))
+    const pkgAbs = resolveRepoPath(root, dirPkg)
     // 必须指向含 .go 的叶子包，禁止 ./projects/novel/ 这种无 go 文件的父目录
-    if (!fs.readdirSync(path.join(root, dirPkg)).some((e) => e.endsWith('.go'))) return null
-    return `cd back_end && go test ./${path.posix.relative('back_end', dirPkg)}/ -count=1`
+    if (!fs.readdirSync(pkgAbs).some((e) => e.endsWith('.go'))) return null
+    const relPkg = dirPkg.startsWith('futty_golang/back_end/')
+      ? dirPkg.slice('futty_golang/back_end/'.length)
+      : path.posix.relative('back_end', dirPkg)
+    return `cd futty_golang/back_end && go test ./${relPkg}/ -count=1`
   }
 
   // 旧 test 若指向父包 / 错误路径，直接重建

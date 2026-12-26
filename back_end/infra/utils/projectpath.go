@@ -7,8 +7,9 @@ import (
 	"strings"
 )
 
-// FindProjectRoot walks up from cwd to locate the repo root.
-// Markers: doc/.agent/skills, front_end/snow_world, or parent of back_end/go.mod.
+// FindProjectRoot walks up from cwd to locate the code repo root.
+// futty_golang is recognized by front_end/snow_world or back_end/go.mod.
+// A workspace root (doc/rd + futty_golang/back_end/go.mod) resolves to futty_golang.
 func FindProjectRoot() (string, error) {
 	cwd, err := os.Getwd()
 	if err != nil {
@@ -18,6 +19,9 @@ func FindProjectRoot() (string, error) {
 	for {
 		if isProjectRoot(dir) {
 			return dir, nil
+		}
+		if isWorkspaceRoot(dir) {
+			return filepath.Join(dir, "futty_golang"), nil
 		}
 		// go.mod lives under back_end/ after the layout split
 		if _, err := os.Stat(filepath.Join(dir, "go.mod")); err == nil && filepath.Base(dir) == "back_end" {
@@ -31,6 +35,23 @@ func FindProjectRoot() (string, error) {
 	}
 }
 
+// FindDocsRoot returns the directory that holds doc/rd.
+// Code lives in futty_golang; requirements stay in the parent workspace.
+func FindDocsRoot() (string, error) {
+	root, err := FindProjectRoot()
+	if err != nil {
+		return "", err
+	}
+	if isDir(filepath.Join(root, "doc", "rd")) {
+		return root, nil
+	}
+	parent := filepath.Dir(root)
+	if isDir(filepath.Join(parent, "doc", "rd")) {
+		return parent, nil
+	}
+	return root, nil
+}
+
 func isProjectRoot(dir string) bool {
 	if st, err := os.Stat(filepath.Join(dir, "doc", ".agent", "skills")); err == nil && st.IsDir() {
 		return true
@@ -42,6 +63,19 @@ func isProjectRoot(dir string) bool {
 		return true
 	}
 	return false
+}
+
+func isWorkspaceRoot(dir string) bool {
+	if !isDir(filepath.Join(dir, "doc", "rd")) {
+		return false
+	}
+	st, err := os.Stat(filepath.Join(dir, "futty_golang", "back_end", "go.mod"))
+	return err == nil && !st.IsDir()
+}
+
+func isDir(p string) bool {
+	st, err := os.Stat(p)
+	return err == nil && st.IsDir()
 }
 
 // ResolveConfPath returns the first existing snow.conf among known locations.

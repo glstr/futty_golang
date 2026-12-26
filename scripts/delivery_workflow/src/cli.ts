@@ -12,11 +12,11 @@ import { selfTest } from './self_test.js'
 import { WORKFLOW } from './types.js'
 
 function usage(): never {
-  console.error(`用法: npx tsx scripts/delivery_workflow/src/cli.ts status <需求目录>
-      npx tsx scripts/delivery_workflow/src/cli.ts next <需求目录>
-      npx tsx scripts/delivery_workflow/src/cli.ts self-test
-      npx tsx scripts/delivery_workflow/src/cli.ts reset-retry <需求目录>
-      npx tsx scripts/delivery_workflow/src/cli.ts print-stages`)
+  console.error(`用法: npx tsx futty_golang/scripts/delivery_workflow/src/cli.ts status <需求目录>
+      npx tsx futty_golang/scripts/delivery_workflow/src/cli.ts next <需求目录>
+      npx tsx futty_golang/scripts/delivery_workflow/src/cli.ts self-test
+      npx tsx futty_golang/scripts/delivery_workflow/src/cli.ts reset-retry <需求目录>
+      npx tsx futty_golang/scripts/delivery_workflow/src/cli.ts print-stages`)
   process.exit(1)
 }
 

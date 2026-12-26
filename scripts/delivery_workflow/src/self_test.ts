@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
@@ -9,6 +10,30 @@ function write(p: string, body: string) {
   fs.mkdirSync(path.dirname(p), { recursive: true })
   fs.writeFileSync(p, body, 'utf8')
 }
+
+const CLARIFY = `# 需求澄清
+
+## 提出人
+张三
+
+## 修改背景
+现有流程缺这一步
+
+## 修改的项目
+drama_walker
+
+## 具体内容
+增加示例功能
+
+## 边界
+不做支付
+`
+
+const CLARIFY_TECH_ON = `${CLARIFY}
+## 技术评审
+
+开启
+`
 
 const REQ = `### F01 甲
 验收：能看见
@@ -151,6 +176,24 @@ function passCr(dir: string) {
   write(path.join(dir, 'cr-report.md'), CR_REPORT)
 }
 
+function passClarify(dir: string) {
+  write(path.join(dir, 'clarification.md'), CLARIFY)
+}
+
+function approveReview(dir: string, file: string, doc: string) {
+  const sha = createHash('sha256').update(fs.readFileSync(path.join(dir, doc))).digest('hex')
+  write(
+    path.join(dir, file),
+    JSON.stringify({ status: 'approved', reviewer: '评审人', comments: [], sha256: sha }) + '\n',
+  )
+}
+
+function passReq(dir: string, req = REQ) {
+  passClarify(dir)
+  write(path.join(dir, 'requirement.md'), req)
+  approveReview(dir, 'requirement-review.json', 'requirement.md')
+}
+
 function assertState(
   label: string,
   root: string,
@@ -177,8 +220,9 @@ function assertState(
 }
 
 function passDocs(dir: string, techExtra = '') {
-  write(path.join(dir, 'requirement.md'), REQ)
+  passReq(dir)
   write(path.join(dir, 'tech-design.md'), TECH + techExtra)
+  approveReview(dir, 'tech-review.json', 'tech-design.md')
   write(path.join(dir, 'tests/be.py'), BE_PY)
   write(path.join(dir, 'test-cases.md'), '现有流程：无\n现有功能：无\n')
 }
@@ -189,80 +233,132 @@ export function selfTest(root: string): number {
   try {
     let dir = path.join(base, 'empty')
     fs.mkdirSync(dir)
-    let report = assertState('缺需求文档', root, dir, 2, '需求文档', '未通过', fail)
+    let report = assertState('缺需求澄清', root, dir, 2, '需求澄清', '未通过', fail)
     if (report.stages[1]?.state !== '未开始') {
+      console.error('FAIL 缺需求澄清时后续阶段应未开始')
+      fail.n++
+    }
+
+    dir = path.join(base, 'clarify-no-owner')
+    write(path.join(dir, 'clarification.md'), CLARIFY.replace('## 提出人\n张三\n', '## 提出人\n\n'))
+    report = assertState('澄清缺提出人', root, dir, 2, '需求澄清', '未通过', fail)
+    if (!report.stages[0]?.reason?.includes('提出人')) {
+      console.error(`FAIL 澄清缺提出人原因不对: ${report.stages[0]?.reason}`)
+      fail.n++
+    }
+
+    dir = path.join(base, 'no-req')
+    passClarify(dir)
+    report = assertState('缺需求文档', root, dir, 2, '需求文档', '未通过', fail)
+    if (report.stages[2]?.state !== '未开始') {
       console.error('FAIL 缺需求文档时后续阶段应未开始')
       fail.n++
     }
 
     dir = path.join(base, 'no-accept')
+    passClarify(dir)
     write(path.join(dir, 'requirement.md'), '### F01 示例\n')
     assertState('缺验收', root, dir, 2, '需求文档', '未通过', fail)
 
     dir = path.join(base, 'no-id')
+    passClarify(dir)
     write(path.join(dir, 'requirement.md'), '验收：有说明但没有编号\n')
     assertState('缺功能编号', root, dir, 2, '需求文档', '未通过', fail)
 
     dir = path.join(base, 'no-journey')
+    passClarify(dir)
     write(path.join(dir, 'requirement.md'), '### F01 甲\n验收：要有动线\n')
     assertState('缺用户动线', root, dir, 2, '需求文档', '未通过', fail)
 
     dir = path.join(base, 'fe-no-proto')
+    passClarify(dir)
     write(path.join(dir, 'requirement.md'), REQ + '\n## 功能列表\n前端登录页\n')
     report = assertState('功能列表缺原型图', root, dir, 2, '需求文档', '未通过', fail)
-    if (!report.stages[0]?.reason?.includes('原型图')) {
-      console.error(`FAIL 功能列表缺原型图原因不对: ${report.stages[0]?.reason}`)
+    if (!report.stages[1]?.reason?.includes('原型图')) {
+      console.error(`FAIL 功能列表缺原型图原因不对: ${report.stages[1]?.reason}`)
       fail.n++
     }
 
     dir = path.join(base, 'fe-proto-flow')
+    passClarify(dir)
     write(
       path.join(dir, 'requirement.md'),
       REQ + '\n## 功能列表\n前端登录页\n## 原型图\n```mermaid\nflowchart TB\n  A[模块：页头] --> B[功能：显示标题]\n```\n## 交互图\n```mermaid\nflowchart TB\n  A-->B\n```\n',
     )
     report = assertState('原型图不能是流程图', root, dir, 2, '需求文档', '未通过', fail)
-    if (!report.stages[0]?.reason?.includes('流程图')) {
-      console.error(`FAIL 原型图不能是流程图原因不对: ${report.stages[0]?.reason}`)
+    if (!report.stages[1]?.reason?.includes('流程图')) {
+      console.error(`FAIL 原型图不能是流程图原因不对: ${report.stages[1]?.reason}`)
       fail.n++
     }
 
     dir = path.join(base, 'fe-proto-no-module')
+    passClarify(dir)
     write(
       path.join(dir, 'requirement.md'),
       REQ + '\n## 功能列表\n前端登录页\n## 原型图\n登录页一块空白\n## 交互图\n```mermaid\nflowchart TB\n  A-->B\n```\n',
     )
     report = assertState('原型图未标模块', root, dir, 2, '需求文档', '未通过', fail)
-    if (!report.stages[0]?.reason?.includes('模块')) {
-      console.error(`FAIL 原型图未标模块原因不对: ${report.stages[0]?.reason}`)
+    if (!report.stages[1]?.reason?.includes('模块')) {
+      console.error(`FAIL 原型图未标模块原因不对: ${report.stages[1]?.reason}`)
       fail.n++
     }
 
-    dir = path.join(base, 'no-tech')
+    dir = path.join(base, 'no-req-review')
+    passClarify(dir)
     write(path.join(dir, 'requirement.md'), REQ)
+    report = assertState('需求文档未人工评审', root, dir, 2, '需求评审', '未通过', fail)
+    if (!report.stages[2]?.reason?.includes('尚未人工确认')) {
+      console.error(`FAIL 需求文档未人工评审原因不对: ${report.stages[2]?.reason}`)
+      fail.n++
+    }
+    if (report.stages[3]?.state !== '未开始') {
+      console.error('FAIL 需求评审未过时技术文档应未开始')
+      fail.n++
+    }
+
+    dir = path.join(base, 'req-review-comment')
+    passClarify(dir)
+    write(path.join(dir, 'requirement.md'), REQ)
+    write(
+      path.join(dir, 'requirement-review.json'),
+      '{"status":"changes_requested","reviewer":"评审人","comments":["验收要写清"],"sha256":"x"}\n',
+    )
+    report = assertState('需求评审有意见', root, dir, 2, '需求评审', '未通过', fail)
+    const reqComment = evaluate(root, dir, { runCommands: true, recordRetry: true })
+    if (reqComment.cause_stage !== '需求文档') {
+      console.error(`FAIL 需求评审意见应回到需求文档: ${reqComment.cause_stage}`)
+      fail.n++
+    } else {
+      console.log('PASS 需求评审意见回到需求文档')
+    }
+    void report
+
+    dir = path.join(base, 'no-tech')
+    passReq(dir)
     report = assertState('缺技术文档', root, dir, 2, '技术文档', '未通过', fail)
-    if (report.stages[2]?.state !== '未开始') {
-      console.error('FAIL 缺技术文档时执行方案应未开始')
+    if (report.stages[4]?.state !== '未开始') {
+      console.error('FAIL 缺技术文档时技术评审应未开始')
       fail.n++
     }
 
     dir = path.join(base, 'miss-f')
-    write(path.join(dir, 'requirement.md'), REQ.replace('### F01 甲', '### F01 甲\n### F02 乙'))
+    passReq(dir, REQ.replace('### F01 甲', '### F01 甲\n### F02 乙'))
     write(path.join(dir, 'tech-design.md'), TECH)
     assertState('技术文档漏编号', root, dir, 2, '技术文档', '未通过', fail)
 
     dir = path.join(base, 'no-arch')
-    write(path.join(dir, 'requirement.md'), REQ)
+    passReq(dir)
     write(path.join(dir, 'tech-design.md'), 'F01 已写，没有架构图\n')
     assertState('缺架构图', root, dir, 2, '技术文档', '未通过', fail)
 
     dir = path.join(base, 'no-impact')
-    write(path.join(dir, 'requirement.md'), REQ)
+    passReq(dir)
     write(path.join(dir, 'tech-design.md'), TECH.replace('影响面：新增文件\n', ''))
     write(path.join(dir, 'tests/be.py'), BE_PY)
     write(path.join(dir, 'test-cases.md'), '现有流程：无\n现有功能：无\n')
     report = assertState('详细设计缺影响面', root, dir, 2, '技术文档', '未通过', fail)
-    if (!report.stages[1]?.reason?.includes('影响面')) {
-      console.error(`FAIL 详细设计缺影响面原因不对: ${report.stages[1]?.reason}`)
+    if (!report.stages[3]?.reason?.includes('影响面')) {
+      console.error(`FAIL 详细设计缺影响面原因不对: ${report.stages[3]?.reason}`)
       fail.n++
     }
 
@@ -270,8 +366,8 @@ export function selfTest(root: string): number {
     passDocs(dir)
     fs.rmSync(path.join(dir, 'tests/be.py'))
     report = assertState('缺 HTTP 测试脚本', root, dir, 2, '技术文档', '未通过', fail)
-    if (!report.stages[1]?.reason?.includes('未落盘')) {
-      console.error(`FAIL 缺 HTTP 测试脚本原因不对: ${report.stages[1]?.reason}`)
+    if (!report.stages[3]?.reason?.includes('未落盘')) {
+      console.error(`FAIL 缺 HTTP 测试脚本原因不对: ${report.stages[3]?.reason}`)
       fail.n++
     }
 
@@ -282,8 +378,8 @@ export function selfTest(root: string): number {
       '"""使用说明\\npython3 tests/be.py\\n"""\n# BE-01\nimport urllib.request\nprint("断言 code")\n',
     )
     report = assertState('脚本未包含用例', root, dir, 2, '技术文档', '未通过', fail)
-    if (!report.stages[1]?.reason?.includes('未包含用例')) {
-      console.error(`FAIL 脚本未包含用例原因不对: ${report.stages[1]?.reason}`)
+    if (!report.stages[3]?.reason?.includes('未包含用例')) {
+      console.error(`FAIL 脚本未包含用例原因不对: ${report.stages[3]?.reason}`)
       fail.n++
     }
 
@@ -294,23 +390,23 @@ export function selfTest(root: string): number {
       '# BE-01\n# BE-02\nimport urllib.request\nprint("断言 code")\n',
     )
     report = assertState('脚本缺少使用说明', root, dir, 2, '技术文档', '未通过', fail)
-    if (!report.stages[1]?.reason?.includes('使用说明')) {
-      console.error(`FAIL 脚本缺少使用说明原因不对: ${report.stages[1]?.reason}`)
+    if (!report.stages[3]?.reason?.includes('使用说明')) {
+      console.error(`FAIL 脚本缺少使用说明原因不对: ${report.stages[3]?.reason}`)
       fail.n++
     }
 
     dir = path.join(base, 'shell-script')
-    write(path.join(dir, 'requirement.md'), REQ)
+    passReq(dir)
     write(path.join(dir, 'tech-design.md'), TECH.replace('tests/be.py', 'tests/be.sh'))
     write(path.join(dir, 'tests/be.sh'), '#!/bin/sh\ncurl -sS http://127.0.0.1/demo/item\n')
     report = assertState('HTTP 脚本不是 Python', root, dir, 2, '技术文档', '未通过', fail)
-    if (!report.stages[1]?.reason?.includes('Python')) {
-      console.error(`FAIL HTTP 脚本不是 Python 原因不对: ${report.stages[1]?.reason}`)
+    if (!report.stages[3]?.reason?.includes('Python')) {
+      console.error(`FAIL HTTP 脚本不是 Python 原因不对: ${report.stages[3]?.reason}`)
       fail.n++
     }
 
     dir = path.join(base, 'miss-negative')
-    write(path.join(dir, 'requirement.md'), REQ)
+    passReq(dir)
     write(
       path.join(dir, 'tech-design.md'),
       TECH.replace(
@@ -320,20 +416,68 @@ export function selfTest(root: string): number {
     )
     write(path.join(dir, 'tests/be.py'), BE_PY)
     report = assertState('新增接口缺少反向', root, dir, 2, '技术文档', '未通过', fail)
-    if (!report.stages[1]?.reason?.includes('缺少反向')) {
-      console.error(`FAIL 新增接口缺少反向原因不对: ${report.stages[1]?.reason}`)
+    if (!report.stages[3]?.reason?.includes('缺少反向')) {
+      console.error(`FAIL 新增接口缺少反向原因不对: ${report.stages[3]?.reason}`)
       fail.n++
     }
 
     dir = path.join(base, 'mod-miss')
-    write(path.join(dir, 'requirement.md'), REQ)
+    passReq(dir)
     write(path.join(dir, 'tech-design.md'), TECH.replace('变更：新增', '变更：修改'))
     write(path.join(dir, 'tests/be.py'), BE_PY)
     report = assertState('修改接口未按变更列用例', root, dir, 2, '技术文档', '未通过', fail)
-    if (!report.stages[1]?.reason?.includes('修改接口')) {
-      console.error(`FAIL 修改接口未按变更列用例原因不对: ${report.stages[1]?.reason}`)
+    if (!report.stages[3]?.reason?.includes('修改接口')) {
+      console.error(`FAIL 修改接口未按变更列用例原因不对: ${report.stages[3]?.reason}`)
       fail.n++
     }
+
+    dir = path.join(base, 'tech-review-off')
+    passReq(dir)
+    write(path.join(dir, 'tech-design.md'), TECH)
+    write(path.join(dir, 'tests/be.py'), BE_PY)
+    write(path.join(dir, 'test-cases.md'), '现有流程：无\n现有功能：无\n')
+    report = assertState('技术评审默认关闭', root, dir, 2, '技术评审', '通过', fail)
+    if (!report.stages[4]?.reason?.includes('未开启技术评审')) {
+      console.error(`FAIL 技术评审默认关闭原因不对: ${report.stages[4]?.reason}`)
+      fail.n++
+    }
+    if (report.stages[5]?.state !== '未通过') {
+      console.error('FAIL 技术评审默认关闭后应进入执行方案')
+      fail.n++
+    }
+
+    dir = path.join(base, 'no-tech-review')
+    passReq(dir)
+    write(path.join(dir, 'clarification.md'), CLARIFY_TECH_ON)
+    write(path.join(dir, 'tech-design.md'), TECH)
+    write(path.join(dir, 'tests/be.py'), BE_PY)
+    write(path.join(dir, 'test-cases.md'), '现有流程：无\n现有功能：无\n')
+    report = assertState('技术文档未人工评审', root, dir, 2, '技术评审', '未通过', fail)
+    if (!report.stages[4]?.reason?.includes('尚未人工确认')) {
+      console.error(`FAIL 技术文档未人工评审原因不对: ${report.stages[4]?.reason}`)
+      fail.n++
+    }
+    if (report.stages[5]?.state !== '未开始') {
+      console.error('FAIL 技术评审未过时执行方案应未开始')
+      fail.n++
+    }
+
+    dir = path.join(base, 'tech-review-comment')
+    passDocs(dir)
+    write(path.join(dir, 'clarification.md'), CLARIFY_TECH_ON)
+    write(
+      path.join(dir, 'tech-review.json'),
+      '{"status":"changes_requested","reviewer":"评审人","comments":["影响面要写清"],"sha256":"x"}\n',
+    )
+    report = assertState('技术评审有意见', root, dir, 2, '技术评审', '未通过', fail)
+    const techComment = evaluate(root, dir, { runCommands: true, recordRetry: true })
+    if (techComment.cause_stage !== '技术文档') {
+      console.error(`FAIL 技术评审意见应回到技术文档: ${techComment.cause_stage}`)
+      fail.n++
+    } else {
+      console.log('PASS 技术评审意见回到技术文档')
+    }
+    void report
 
     dir = path.join(base, 'no-progress')
     passDocs(dir)
@@ -374,7 +518,7 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'workflow.env'), `code=${dir}/ok.txt\nrelease=true\n`)
     write(path.join(dir, 'cr.json'), '{"status":"pending"}\n')
     report = assertState('CR 未批准', root, dir, 2, '代码评审', '未通过', fail)
-    if (report.stages[5]?.state !== '未开始') {
+    if (report.stages[8]?.state !== '未开始') {
       console.error('FAIL CR 未过时测试应未开始')
       fail.n++
     }
@@ -389,8 +533,8 @@ export function selfTest(root: string): number {
     )
     passCr(dir)
     report = assertState('分组缺少评审', root, dir, 2, '代码评审', '未通过', fail)
-    if (!report.stages[4]?.reason?.includes('组 a')) {
-      console.error(`FAIL 分组缺少评审原因不对: ${report.stages[4]?.reason}`)
+    if (!report.stages[7]?.reason?.includes('组 a')) {
+      console.error(`FAIL 分组缺少评审原因不对: ${report.stages[7]?.reason}`)
       fail.n++
     }
 
@@ -406,11 +550,11 @@ export function selfTest(root: string): number {
     )
     passCr(dir)
     report = assertState('自测失败', root, dir, 2, '自动化测试', '未通过', fail)
-    if (!report.stages[5]?.reason?.includes('原因')) {
+    if (!report.stages[8]?.reason?.includes('原因')) {
       console.error('FAIL 自测失败未给出原因')
       fail.n++
     }
-    if (report.stages[6]?.state !== '未开始') {
+    if (report.stages[9]?.state !== '未开始') {
       console.error('FAIL 自测失败时部署应未开始')
       fail.n++
     }
@@ -427,8 +571,8 @@ export function selfTest(root: string): number {
     )
     passCr(dir)
     report = assertState('测试报告缺少总结', root, dir, 2, '自动化测试', '未通过', fail)
-    if (!report.stages[5]?.reason?.includes('总结')) {
-      console.error(`FAIL 测试报告缺少总结原因不对: ${report.stages[5]?.reason}`)
+    if (!report.stages[8]?.reason?.includes('总结')) {
+      console.error(`FAIL 测试报告缺少总结原因不对: ${report.stages[8]?.reason}`)
       fail.n++
     }
 
@@ -442,8 +586,8 @@ export function selfTest(root: string): number {
     write(path.join(dir, 'workflow.env'), testEnv)
     passCr(dir)
     report = assertState('缺部署分支', root, dir, 2, '部署', '未通过', fail)
-    if (!report.stages[6]?.reason?.includes('deploy=')) {
-      console.error(`FAIL 缺部署分支原因不对: ${report.stages[6]?.reason}`)
+    if (!report.stages[9]?.reason?.includes('deploy=')) {
+      console.error(`FAIL 缺部署分支原因不对: ${report.stages[9]?.reason}`)
       fail.n++
     }
     for (const [stage, label, want] of [
@@ -453,8 +597,8 @@ export function selfTest(root: string): number {
       const sub = path.join(dir, stage)
       write(path.join(dir, 'workflow.env'), testEnv + gitFixture(sub, stage))
       report = assertState(label, root, dir, 2, '部署', '未通过', fail)
-      if (!report.stages[6]?.reason?.includes(want)) {
-        console.error(`FAIL ${label}原因不对: ${report.stages[6]?.reason}`)
+      if (!report.stages[9]?.reason?.includes(want)) {
+        console.error(`FAIL ${label}原因不对: ${report.stages[9]?.reason}`)
         fail.n++
       }
     }
@@ -471,9 +615,9 @@ export function selfTest(root: string): number {
         gitFixture(path.join(dir, 'git'), 'merged'),
     )
     passCr(dir)
-    report = assertState('七阶段通过', root, dir, 0, '部署', '通过', fail)
+    report = assertState('十段通过', root, dir, 0, '部署', '通过', fail)
     if (!report.test_report?.includes('## 总结') || !report.test_report.includes('## 用例')) {
-      console.error('FAIL 七阶段通过时没有带回测试报告')
+      console.error('FAIL 十段通过时没有带回测试报告')
       fail.n++
     }
 
@@ -496,8 +640,8 @@ export function selfTest(root: string): number {
     const second = evaluate(root, dir, { runCommands: true, recordRetry: true })
     if (
       first.retry_count !== 1 ||
-      first.cause_stage !== '需求文档' ||
-      first.rewind_to !== '需求文档' ||
+      first.cause_stage !== '需求澄清' ||
+      first.rewind_to !== '需求澄清' ||
       second.needs_human !== true
     ) {
       console.error(
@@ -517,7 +661,7 @@ export function selfTest(root: string): number {
       `code=${dir}/ok.txt\ndeploy_local=true\ntest_fe=bash ${dir}/fe.sh\ntest_be=bash ${dir}/be.sh\nrelease=true\n`,
     )
     const missingCr = evaluate(root, dir, { runCommands: false, recordRetry: true })
-    if (missingCr.stages[4]?.state !== '未通过' || missingCr.cause_stage !== '代码评审') {
+    if (missingCr.stages[7]?.state !== '未通过' || missingCr.cause_stage !== '代码评审') {
       console.error(`FAIL 缺 cr.json 应停在代码评审: ${missingCr.cause_stage} ${missingCr.next_action}`)
       fail.n++
     } else {
@@ -525,9 +669,9 @@ export function selfTest(root: string): number {
     }
     write(path.join(dir, 'cr.json'), '{"status":"approved","skill":"code-review","blocking":[{"id":"b1"}]}\n')
     const blocking = evaluate(root, dir, { runCommands: false, recordRetry: true })
-    if (!/阻塞/.test(blocking.stages[4]?.reason || '') || blocking.cause_stage !== '代码' || blocking.needs_human) {
+    if (!/阻塞/.test(blocking.stages[7]?.reason || '') || blocking.cause_stage !== '代码' || blocking.needs_human) {
       console.error(
-        `FAIL 阻塞项应回到代码: cause=${blocking.cause_stage} human=${blocking.needs_human} ${blocking.stages[4]?.reason}`,
+        `FAIL 阻塞项应回到代码: cause=${blocking.cause_stage} human=${blocking.needs_human} ${blocking.stages[7]?.reason}`,
       )
       fail.n++
     } else {
@@ -546,8 +690,8 @@ export function selfTest(root: string): number {
     )
     passCr(dir)
     report = assertState('缺本地部署', root, dir, 2, '自动化测试', '未通过', fail)
-    if (!report.stages[5]?.reason?.includes('deploy_local')) {
-      console.error(`FAIL 缺本地部署原因不对: ${report.stages[5]?.reason}`)
+    if (!report.stages[8]?.reason?.includes('deploy_local')) {
+      console.error(`FAIL 缺本地部署原因不对: ${report.stages[8]?.reason}`)
       fail.n++
     }
 
@@ -565,13 +709,13 @@ export function selfTest(root: string): number {
     passCr(dir)
     const badDeploy = evaluate(root, dir, { runCommands: true, recordRetry: true })
     if (
-      badDeploy.stages[5]?.state !== '未通过' ||
-      !/本地部署失败/.test(badDeploy.stages[5]?.reason || '') ||
+      badDeploy.stages[8]?.state !== '未通过' ||
+      !/本地部署失败/.test(badDeploy.stages[8]?.reason || '') ||
       badDeploy.cause_stage !== '代码' ||
       fs.existsSync(testMarker)
     ) {
       console.error(
-        `FAIL 本地部署失败应不跑测试并回到代码: cause=${badDeploy.cause_stage} tested=${fs.existsSync(testMarker)} ${badDeploy.stages[5]?.reason}`,
+        `FAIL 本地部署失败应不跑测试并回到代码: cause=${badDeploy.cause_stage} tested=${fs.existsSync(testMarker)} ${badDeploy.stages[8]?.reason}`,
       )
       fail.n++
     } else {
@@ -589,8 +733,8 @@ export function selfTest(root: string): number {
       CR_REPORT.replace('无阻塞性问题', '- **阻塞** 示例问题必须先改\n'),
     )
     const reportBlock = evaluate(root, dir, { runCommands: false, recordRetry: true })
-    if (reportBlock.cause_stage !== '代码' || !/阻塞性意见/.test(reportBlock.stages[4]?.reason || '')) {
-      console.error(`FAIL 报告中的阻塞意见应回到代码: ${reportBlock.cause_stage} ${reportBlock.stages[4]?.reason}`)
+    if (reportBlock.cause_stage !== '代码' || !/阻塞性意见/.test(reportBlock.stages[7]?.reason || '')) {
+      console.error(`FAIL 报告中的阻塞意见应回到代码: ${reportBlock.cause_stage} ${reportBlock.stages[7]?.reason}`)
       fail.n++
     } else {
       console.log('PASS 报告中的阻塞意见回到代码')

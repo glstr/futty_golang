@@ -1,4 +1,5 @@
 import { execFileSync, execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import {
@@ -11,10 +12,20 @@ import {
 
 const F_RE = /F\d{2,}/g
 
+const CODE_DIR_PREFIXES = ['front_end/', 'ios_app/', 'back_end/', 'scripts/', 'sql/', 'minigame/']
+
+function hasDeliveryScripts(dir: string): boolean {
+  return (
+    fs.existsSync(path.join(dir, 'scripts', 'delivery_workflow')) ||
+    fs.existsSync(path.join(dir, 'futty_golang', 'scripts', 'delivery_workflow'))
+  )
+}
+
+/** workspace 根：有 doc/rd，脚本在 futty_golang/scripts。futty_golang 自己的根仍可用 scripts/。 */
 export function findRepoRoot(start = process.cwd()): string {
   let dir = path.resolve(start)
   for (;;) {
-    if (fs.existsSync(path.join(dir, 'doc', 'rd')) && fs.existsSync(path.join(dir, 'scripts'))) {
+    if (fs.existsSync(path.join(dir, 'doc', 'rd')) && hasDeliveryScripts(dir)) {
       return dir
     }
     const parent = path.dirname(dir)
@@ -24,6 +35,21 @@ export function findRepoRoot(start = process.cwd()): string {
   return path.resolve(start)
 }
 
+/** 把相对仓库根的路径解析成真实文件。代码目录在 workspace 下位于 futty_golang/。 */
+export function resolveRepoPath(root: string, p: string): string {
+  if (path.isAbsolute(p)) return p
+  const direct = path.join(root, p)
+  if (fs.existsSync(direct)) return direct
+  if (p.startsWith('futty_golang/')) {
+    const stripped = path.join(root, p.slice('futty_golang/'.length))
+    if (fs.existsSync(stripped)) return stripped
+  } else if (CODE_DIR_PREFIXES.some((pre) => p === pre.slice(0, -1) || p.startsWith(pre))) {
+    const nested = path.join(root, 'futty_golang', p)
+    if (fs.existsSync(nested)) return nested
+  }
+  return direct
+}
+
 export function resolveRdDir(root: string, arg: string): string {
   const candidates = [
     arg,
@@ -31,7 +57,7 @@ export function resolveRdDir(root: string, arg: string): string {
     path.join(root, 'doc', 'rd', arg),
   ]
   for (const c of candidates) {
-    if (fs.existsSync(path.join(c, 'requirement.md'))) {
+    if (fs.existsSync(path.join(c, 'clarification.md')) || fs.existsSync(path.join(c, 'requirement.md'))) {
       return path.resolve(c)
     }
   }
@@ -106,7 +132,7 @@ function parseEnv(envPath: string): WorkflowEnv {
 }
 
 function absPath(root: string, p: string): string {
-  return path.isAbsolute(p) ? p : path.join(root, p)
+  return resolveRepoPath(root, p)
 }
 
 /** progress：每个 F 须出现在某 ## 标题中，且该节内至少一条勾选任务 */
@@ -209,6 +235,91 @@ const LAYOUT_PREFIXES = [
 
 function hasMermaid(body: string, kind: RegExp): boolean {
   return kind.test(body)
+}
+
+const CLARIFY_FIELDS = [
+  ['提出人', '需求澄清没有提出人'],
+  ['修改背景', '需求澄清没有修改背景'],
+  ['修改的项目', '需求澄清没有修改的项目'],
+  ['具体内容', '需求澄清没有具体内容'],
+  ['边界', '需求澄清没有边界'],
+] as const
+
+/** 技术评审默认关闭。只有澄清里写明开启才要人工确认。 */
+function techReviewEnabled(clarifyBody: string): boolean {
+  const chunk = sliceHeading(clarifyBody, '技术评审')
+  const section = (chunk || '')
+    .split('\n')
+    .filter((line) => !/^#+\s*/.test(line.trim()))
+    .join('\n')
+    .trim()
+  const inline = clarifyBody.match(/技术(?:文档)?(?:人工)?评审\s*[:：]\s*([^\n]+)/)
+  const value = (section || inline?.[1] || '').replace(/\s+/g, '')
+  if (!value) return false
+  if (/不开启|关闭|否|不要|无需/.test(value)) return false
+  return /开启|打开|^是$|需要人工/.test(value)
+}
+
+/** 需求澄清：提出人、背景、项目、具体内容、边界都要写明。 */
+function clarifyGap(body: string): string | null {
+  if (!body.trim()) return '没有 clarification.md'
+  for (const [key, reason] of CLARIFY_FIELDS) {
+    const chunk = sliceHeading(body, key)
+    const text = (chunk || '')
+      .split('\n')
+      .filter((line) => !/^#+\s*/.test(line.trim()))
+      .join('\n')
+      .trim()
+    if (!text || /^(待定|待补充)$/.test(text)) return reason
+  }
+  return null
+}
+
+interface HumanReview {
+  status?: string
+  reviewer?: string
+  comments?: unknown
+  sha256?: string
+}
+
+function docSha256(file: string): string {
+  return createHash('sha256').update(fs.readFileSync(file)).digest('hex')
+}
+
+/** 人工评审：未确认则停；有意见则回到对应文档。文档改过必须重新确认。 */
+function humanReviewGap(
+  dir: string,
+  file: string,
+  docName: string,
+  label: string,
+): { ok: boolean; reason: string; rewindDoc: boolean } {
+  const docPath = path.join(dir, docName)
+  const reviewPath = path.join(dir, file)
+  if (!fs.existsSync(reviewPath)) {
+    return { ok: false, reason: `${label}尚未人工确认`, rewindDoc: false }
+  }
+  let j: HumanReview
+  try {
+    j = JSON.parse(readText(reviewPath)) as HumanReview
+  } catch {
+    return { ok: false, reason: `${file} 无法解析`, rewindDoc: false }
+  }
+  const comments = Array.isArray(j.comments) ? j.comments : null
+  if (comments === null) return { ok: false, reason: `${file} 缺少 comments 列表`, rewindDoc: false }
+  if (comments.length > 0) {
+    return { ok: false, reason: `${label}有 ${comments.length} 条未关闭意见`, rewindDoc: true }
+  }
+  if (j.status !== 'approved') {
+    return { ok: false, reason: `${label}未获人工明确通过`, rewindDoc: false }
+  }
+  const reviewer = (j.reviewer || '').trim()
+  if (!reviewer || reviewer === '待定') {
+    return { ok: false, reason: `${label}没有评审人`, rewindDoc: false }
+  }
+  if (!fs.existsSync(docPath) || j.sha256 !== docSha256(docPath)) {
+    return { ok: false, reason: `${label}之后文档已改，须重新人工确认`, rewindDoc: false }
+  }
+  return { ok: true, reason: `${label}已由 ${reviewer} 确认`, rewindDoc: false }
 }
 
 /** 需求文档在编号与验收之外的门禁 */
@@ -432,7 +543,8 @@ function layoutIssue(root: string, codePath: string): string | null {
   const abs = absPath(root, codePath)
   const rel = path.relative(root, abs)
   if (rel.startsWith('..') || path.isAbsolute(rel)) return null
-  const norm = rel.split(path.sep).join('/')
+  let norm = rel.split(path.sep).join('/')
+  if (norm.startsWith('futty_golang/')) norm = norm.slice('futty_golang/'.length)
   const allowed = LAYOUT_PREFIXES.some((pre) => norm === pre.slice(0, -1) || norm.startsWith(pre))
   if (!allowed) return `${norm} 不在知识库允许的落盘目录`
   if (norm.startsWith('back_end/') && norm.endsWith('.go')) {
@@ -577,6 +689,11 @@ const ATTEMPTS = '.gate-attempts.json'
 /** 失败原因指向的阶段。对不上时，失败段自己就是原因。 */
 export function causeStage(failed: StageName, reason: string): StageName {
   const text = reason || ''
+  if (/没有 clarification|需求澄清没有/.test(text)) return '需求澄清'
+  if (/需求评审有 .+未关闭意见/.test(text)) return '需求文档'
+  if (/技术评审有 .+未关闭意见/.test(text)) return '技术文档'
+  if (/需求评审|requirement-review/.test(text)) return '需求评审'
+  if (/技术评审|tech-review/.test(text)) return '技术评审'
   if (/没有 requirement|没有「验收」|没有功能编号|用户动线|动线图|原型图|交互图/.test(text)) return '需求文档'
   if (/技术文档未点名|补进技术文档/.test(text)) return '技术文档'
   if (/代码评审存在 .+阻塞/.test(text)) return '代码'
@@ -688,6 +805,7 @@ export function evaluate(
     }
   }
 
+  const clarifyPath = path.join(dir, 'clarification.md')
   const reqPath = path.join(dir, 'requirement.md')
   const techPath = path.join(dir, 'tech-design.md')
   const progPath = path.join(dir, 'progress.md')
@@ -696,27 +814,15 @@ export function evaluate(
   const reqBody = readText(reqPath)
   const featureIDs = uniqueF(reqBody)
 
-  // 0 需求文档
-  if (!fs.existsSync(reqPath)) {
-    stages[0] = { name: '需求文档', state: '未通过', reason: '没有 requirement.md' }
-    next = '先写 requirement.md，写上功能编号和验收'
-    blocked = true
-  } else if (!reqBody.includes('验收')) {
-    stages[0] = { name: '需求文档', state: '未通过', reason: '需求文档没有「验收」' }
-    next = '在 requirement.md 为功能补上验收'
-    blocked = true
-  } else if (featureIDs.length === 0) {
-    stages[0] = { name: '需求文档', state: '未通过', reason: '需求文档没有功能编号' }
-    next = '在 requirement.md 写上 F01 这类功能编号'
-    blocked = true
-  } else {
-    const extra = requirementExtra(reqBody)
-    if (extra) {
-      stages[0] = { name: '需求文档', state: '未通过', reason: extra }
-      next = extra
+  // 0 需求澄清
+  {
+    const gap = clarifyGap(readText(clarifyPath))
+    if (gap) {
+      stages[0] = { name: '需求澄清', state: '未通过', reason: gap }
+      next = '先写 clarification.md，写明提出人、修改背景、修改的项目、具体内容和边界'
       blocked = true
     } else {
-      stages[0] = { name: '需求文档', state: '通过' }
+      stages[0] = { name: '需求澄清', state: '通过' }
     }
   }
   if (blocked) {
@@ -724,16 +830,62 @@ export function evaluate(
     return finish(stages, next)
   }
 
-  // 1 技术文档
+  // 1 需求文档（基于已通过的需求澄清）
+  if (!fs.existsSync(reqPath)) {
+    stages[1] = { name: '需求文档', state: '未通过', reason: '没有 requirement.md' }
+    next = '按 clarification.md 写 requirement.md，写上功能编号和验收'
+    blocked = true
+  } else if (!reqBody.includes('验收')) {
+    stages[1] = { name: '需求文档', state: '未通过', reason: '需求文档没有「验收」' }
+    next = '在 requirement.md 为功能补上验收'
+    blocked = true
+  } else if (featureIDs.length === 0) {
+    stages[1] = { name: '需求文档', state: '未通过', reason: '需求文档没有功能编号' }
+    next = '在 requirement.md 写上 F01 这类功能编号'
+    blocked = true
+  } else {
+    const extra = requirementExtra(reqBody)
+    if (extra) {
+      stages[1] = { name: '需求文档', state: '未通过', reason: extra }
+      next = extra
+      blocked = true
+    } else {
+      stages[1] = { name: '需求文档', state: '通过' }
+    }
+  }
+  if (blocked) {
+    markRest(2)
+    return finish(stages, next)
+  }
+
+  // 2 需求评审：人工明确通过之前不进入技术文档
+  {
+    const review = humanReviewGap(dir, 'requirement-review.json', 'requirement.md', '需求评审')
+    if (review.ok) {
+      stages[2] = { name: '需求评审', state: '通过', reason: review.reason }
+    } else {
+      stages[2] = { name: '需求评审', state: '未通过', reason: review.reason }
+      next = review.rewindDoc
+        ? '按人工意见修改 requirement.md，改完后重新提交需求评审'
+        : '把 requirement.md 交给人工评审。有意见就改文档；人工明确通过后，按当前文档的 sha256 写入 requirement-review.json'
+      blocked = true
+    }
+  }
+  if (blocked) {
+    markRest(3)
+    return finish(stages, next)
+  }
+
+  // 3 技术文档
   const techBody = readText(techPath)
   if (!fs.existsSync(techPath)) {
-    stages[1] = { name: '技术文档', state: '未通过', reason: '没有 tech-design.md' }
+    stages[3] = { name: '技术文档', state: '未通过', reason: '没有 tech-design.md' }
     next = '先写 tech-design.md，并点名需求里的每个功能编号'
     blocked = true
   } else {
     const miss = missingF(featureIDs, techBody)
     if (miss.length) {
-      stages[1] = {
+      stages[3] = {
         name: '技术文档',
         state: '未通过',
         reason: `技术文档未覆盖 ${miss.join(' ')}`,
@@ -743,29 +895,51 @@ export function evaluate(
     } else {
       const extra = techExtra(dir, techBody)
       if (extra) {
-        stages[1] = { name: '技术文档', state: '未通过', reason: extra }
+        stages[3] = { name: '技术文档', state: '未通过', reason: extra }
         next = extra
         blocked = true
       } else {
-        stages[1] = { name: '技术文档', state: '通过' }
+        stages[3] = { name: '技术文档', state: '通过' }
       }
     }
   }
   if (blocked) {
-    markRest(2)
+    markRest(4)
     return finish(stages, next)
   }
 
-  // 2 执行方案
+  // 4 技术评审：默认关闭；澄清写明开启后，人工明确通过之前不进入执行方案
+  {
+    if (!techReviewEnabled(readText(clarifyPath))) {
+      stages[4] = { name: '技术评审', state: '通过', reason: '需求澄清未开启技术评审' }
+    } else {
+      const review = humanReviewGap(dir, 'tech-review.json', 'tech-design.md', '技术评审')
+      if (review.ok) {
+        stages[4] = { name: '技术评审', state: '通过', reason: review.reason }
+      } else {
+        stages[4] = { name: '技术评审', state: '未通过', reason: review.reason }
+        next = review.rewindDoc
+          ? '按人工意见修改 tech-design.md，改完后重新提交技术评审'
+          : '把 tech-design.md 交给人工评审。有意见就改文档；人工明确通过后，按当前文档的 sha256 写入 tech-review.json'
+        blocked = true
+      }
+    }
+  }
+  if (blocked) {
+    markRest(5)
+    return finish(stages, next)
+  }
+
+  // 5 执行方案
   const progBody = readText(progPath)
   if (!fs.existsSync(progPath)) {
-    stages[2] = { name: '执行方案', state: '未通过', reason: '没有 progress.md' }
+    stages[5] = { name: '执行方案', state: '未通过', reason: '没有 progress.md' }
     next = '写 progress.md：按每个 F 分组并加任务勾选行'
     blocked = true
   } else {
     const gaps = progressGaps(featureIDs, progBody)
     if (gaps.length) {
-      stages[2] = {
+      stages[5] = {
         name: '执行方案',
         state: '未通过',
         reason: `progress 缺少按 F 分组的任务勾选: ${gaps.join(' ')}`,
@@ -773,28 +947,28 @@ export function evaluate(
       next = `在 progress.md 为这些 F 建分组并加 - [ ] 任务: ${gaps.join(' ')}`
       blocked = true
     } else {
-      stages[2] = { name: '执行方案', state: '通过' }
+      stages[5] = { name: '执行方案', state: '通过' }
     }
   }
   if (blocked) {
-    markRest(3)
+    markRest(6)
     return finish(stages, next)
   }
 
-  // 3 代码
+  // 6 代码
   const env = parseEnv(envPath)
   if (!fs.existsSync(envPath)) {
-    stages[3] = { name: '代码', state: '未通过', reason: '没有 workflow.env' }
+    stages[6] = { name: '代码', state: '未通过', reason: '没有 workflow.env' }
     next = '在需求目录写 workflow.env，用 code=、deploy_local=、test_fe=、test_be=、deploy= 声明路径和命令'
     blocked = true
   } else if (env.code.length === 0) {
-    stages[3] = { name: '代码', state: '未通过', reason: '未配置 code=' }
+    stages[6] = { name: '代码', state: '未通过', reason: '未配置 code=' }
     next = '在 workflow.env 增加 code=相对仓库根的路径'
     blocked = true
   } else {
     const missing = env.code.filter((p) => !fs.existsSync(absPath(root, p)))
     if (missing.length) {
-      stages[3] = {
+      stages[6] = {
         name: '代码',
         state: '未通过',
         reason: `代码路径不存在: ${missing.join(' ')}`,
@@ -805,7 +979,7 @@ export function evaluate(
       const layout = env.code.map((p) => layoutIssue(root, p)).filter((x): x is string => !!x)
       const offDesign = env.code.filter((p) => !techBody.includes(path.basename(p)))
       if (layout.length) {
-        stages[3] = {
+        stages[6] = {
           name: '代码',
           state: '未通过',
           reason: `不符合知识库落盘/分包: ${layout.join('；')}`,
@@ -813,7 +987,7 @@ export function evaluate(
         next = '把代码挪到知识库允许的目录，并按知识库分包规范重放（领域有专页则按领域）'
         blocked = true
       } else if (offDesign.length) {
-        stages[3] = {
+        stages[6] = {
           name: '代码',
           state: '未通过',
           reason: `代码未按设计方案落盘，技术文档未点名: ${offDesign.join(' ')}`,
@@ -821,54 +995,54 @@ export function evaluate(
         next = '只实现详细设计里写明的修改点，或把这些路径补进技术文档'
         blocked = true
       } else {
-        stages[3] = { name: '代码', state: '通过' }
+        stages[6] = { name: '代码', state: '通过' }
       }
     }
   }
   if (blocked) {
-    markRest(4)
+    markRest(7)
     return finish(stages, next)
   }
 
-  // 4 代码评审（必须 code-review skill，且无阻塞项）
+  // 7 代码评审（必须 code-review skill，且无阻塞项）
   {
     const cr = checkCr(root, dir, env, runCommands)
     if (cr.ok) {
-      stages[4] = { name: '代码评审', state: '通过', reason: cr.reason }
+      stages[7] = { name: '代码评审', state: '通过', reason: cr.reason }
     } else {
-      stages[4] = { name: '代码评审', state: '未通过', reason: cr.reason }
+      stages[7] = { name: '代码评审', state: '未通过', reason: cr.reason }
       next = '用 code-review skill 评审，把无阻塞项的结论写入 cr.json'
       blocked = true
     }
   }
   if (blocked) {
-    markRest(5)
+    markRest(8)
     return finish(stages, next)
   }
 
-  // 5 自动化测试：先按 local-deployer 重编前后端并启动本地服务，再跑前端浏览器 Case 与后端 HTTP Case
+  // 8 自动化测试：先按 local-deployer 重编前后端并启动本地服务，再跑前端浏览器 Case 与后端 HTTP Case
   {
     const gaps: string[] = []
     if (!env.deployLocal.trim()) {
-      stages[5] = {
+      stages[8] = {
         name: '自动化测试',
         state: '未通过',
         reason: '未配置 deploy_local=（自测前须按 local-deployer 重编前后端并启动本地服务）',
       }
       next = '在 workflow.env 写 deploy_local=，命令要重新编译前后端并启动本地服务，然后再跑测试脚本'
-      markRest(6)
+      markRest(9)
       return finish(stages, next)
     }
     if (runCommands) {
       const dep = runShell(root, env.deployLocal)
       if (!dep.ok) {
-        stages[5] = {
+        stages[8] = {
           name: '自动化测试',
           state: '未通过',
           reason: `本地部署失败，未执行测试脚本: ${env.deployLocal}；原因: ${dep.tail || '退出非 0'}`,
         }
         next = '先修好本地编译和启动，再跑测试脚本'
-        markRest(6)
+        markRest(9)
         return finish(stages, next)
       }
     }
@@ -915,21 +1089,21 @@ export function evaluate(
       }
     }
     if (gaps.length) {
-      stages[5] = { name: '自动化测试', state: '未通过', reason: gaps.join('；') }
+      stages[8] = { name: '自动化测试', state: '未通过', reason: gaps.join('；') }
       next = gaps[0]
-      markRest(6)
+      markRest(9)
       return finish(stages, next)
     }
-    stages[5] = {
+    stages[8] = {
       name: '自动化测试',
       state: '通过',
       reason: runCommands ? '前端与后端测试脚本通过' : '已配置前后端脚本（列表未执行）',
     }
   }
 
-  // 6 部署：开发分支推到远端，并合入远端默认分支
+  // 9 部署：开发分支推到远端，并合入远端默认分支
   if (!env.deploy.length) {
-    stages[6] = { name: '部署', state: '未通过', reason: '未配置 deploy=（仓库路径 开发分支）' }
+    stages[9] = { name: '部署', state: '未通过', reason: '未配置 deploy=（仓库路径 开发分支）' }
     next = '在 workflow.env 为每个改动的仓库写 deploy=<仓库路径> <开发分支>'
     return finish(stages, next)
   }
@@ -937,18 +1111,18 @@ export function evaluate(
   for (const item of env.deploy) {
     const gap = deployGap(absPath(root, item.repo), item.branch, runCommands)
     if (gap) {
-      stages[6] = { name: '部署', state: '未通过', reason: `${item.repo}: ${gap}` }
+      stages[9] = { name: '部署', state: '未通过', reason: `${item.repo}: ${gap}` }
       next = '把开发分支推到远端，再合入默认分支并推送：git push -u origin <分支>；git checkout master && git pull && git merge <分支> && git push origin master'
       return finish(stages, next)
     }
     merged.push(`${item.repo}@${item.branch}`)
   }
-  stages[6] = {
+  stages[9] = {
     name: '部署',
     state: '通过',
     reason: `开发分支已推到远端并合入默认分支: ${merged.join(' ')}（≠ 生产发布）`,
   }
-  next = '七阶段都已通过：开发分支已推到远端并合入默认分支（生产发布须人工确认）'
+  next = '十段都已通过：开发分支已推到远端并合入默认分支（生产发布须人工确认）'
   return finish(stages, next)
 }
 
@@ -1003,7 +1177,7 @@ export function printHuman(report: GateReport): void {
     `需求目录: ${report.dir}`,
     ...report.stages.map((s) => {
       const reason = s.reason ? ` ${s.reason}` : ''
-      return `${s.name.padEnd(8)} ${s.state}${reason}`
+      return `${s.name.padEnd(10)} ${s.state}${reason}`
     }),
     `下一动作: ${report.next_action}`,
   ]

@@ -99,11 +99,44 @@ func GetService() *Service {
 }
 
 func (s *Service) projectRoot() (string, error) {
-	return utils.FindProjectRoot()
+	return utils.FindDocsRoot()
 }
 
 func (s *Service) rdRoot(root string) string {
 	return filepath.Join(root, "doc", "rd")
+}
+
+var codeDirPrefixes = []string{"front_end/", "ios_app/", "back_end/", "scripts/", "sql/", "minigame/"}
+
+func resolveRepoPath(docsRoot, p string) string {
+	if filepath.IsAbs(p) {
+		return p
+	}
+	direct := filepath.Join(docsRoot, p)
+	if pathExists(direct) {
+		return direct
+	}
+	codeRoot, err := utils.FindProjectRoot()
+	if err != nil || codeRoot == "" {
+		codeRoot = docsRoot
+	}
+	if strings.HasPrefix(p, "futty_golang/") {
+		stripped := filepath.Join(codeRoot, strings.TrimPrefix(p, "futty_golang/"))
+		if pathExists(stripped) {
+			return stripped
+		}
+	} else {
+		for _, pre := range codeDirPrefixes {
+			if p == strings.TrimSuffix(pre, "/") || strings.HasPrefix(p, pre) {
+				nested := filepath.Join(codeRoot, p)
+				if pathExists(nested) {
+					return nested
+				}
+				break
+			}
+		}
+	}
+	return direct
 }
 
 // rdLoc is one RD directory under doc/rd/<category>/RD… (legacy flat doc/rd/RD… still accepted).
@@ -501,7 +534,7 @@ func evaluateStatic(root, dir, reqBody string, docs Documents) ([]*Stage, string
 		for _, p := range codePaths {
 			ap := p
 			if !filepath.IsAbs(p) {
-				ap = filepath.Join(root, p)
+				ap = resolveRepoPath(root, p)
 			}
 			if !pathExists(ap) {
 				missing = append(missing, p)
@@ -615,9 +648,12 @@ func hasCheckbox(body string) bool {
 }
 
 func (s *Service) runGate(root, rel string) (string, error) {
-	cli := filepath.Join(root, "scripts", "delivery_workflow", "src", "cli.ts")
+	cli := filepath.Join(root, "futty_golang", "scripts", "delivery_workflow", "src", "cli.ts")
 	if !fileExists(cli) {
-		return "", fmt.Errorf("找不到 scripts/delivery_workflow/src/cli.ts")
+		cli = filepath.Join(root, "scripts", "delivery_workflow", "src", "cli.ts")
+	}
+	if !fileExists(cli) {
+		return "", fmt.Errorf("找不到 futty_golang/scripts/delivery_workflow/src/cli.ts")
 	}
 	rdPath := filepath.ToSlash(filepath.Join("doc", "rd", filepath.FromSlash(rel)))
 	cmd := exec.Command("npx", "--yes", "tsx", cli, "status", rdPath)

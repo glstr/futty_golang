@@ -27,7 +27,7 @@ func TestListContainsRD002AICoding(t *testing.T) {
 		}
 	}
 	if !found {
-		root, _ := utils.FindProjectRoot()
+		root, _ := utils.FindDocsRoot()
 		if _, err := os.Stat(filepath.Join(root, "doc", "rd", "ai-workbench", "RD002-ai-coding-workbench")); err != nil {
 			t.Skip("RD002 not present")
 		}
@@ -38,7 +38,7 @@ func TestListContainsRD002AICoding(t *testing.T) {
 func TestDetailRD002AICoding(t *testing.T) {
 	resp, err := GetService().Detail("RD002-ai-coding-workbench", false)
 	if err != nil {
-		root, _ := utils.FindProjectRoot()
+		root, _ := utils.FindDocsRoot()
 		if _, serr := os.Stat(filepath.Join(root, "doc", "rd", "ai-workbench", "RD002-ai-coding-workbench")); serr != nil {
 			t.Skip("RD002 not present")
 		}
