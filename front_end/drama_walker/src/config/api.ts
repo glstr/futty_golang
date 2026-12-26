@@ -118,13 +118,28 @@ async function postJSON<T>(path: string, body?: unknown): Promise<ApiResp<T>> {
   return r.json() as Promise<ApiResp<T>>
 }
 
+export type CatalogListQuery = {
+  sort?: string
+  offset?: number
+  limit?: number
+}
+
 export const catalogAPI = {
-  list: (type?: ContentType | '', q?: string) => {
+  list: (type?: ContentType | '', q?: string, page?: CatalogListQuery) => {
     const p = new URLSearchParams()
     if (type) p.set('type', type)
     if (q) p.set('q', q)
+    if (page?.sort) p.set('sort', page.sort)
+    if (page?.offset !== undefined) p.set('offset', String(page.offset))
+    if (page?.limit !== undefined) p.set('limit', String(page.limit))
     const qs = p.toString()
-    return getJSON<{ items: CatalogItem[] }>(`/drama_walker/catalog/list${qs ? `?${qs}` : ''}`)
+    return getJSON<{
+      items: CatalogItem[]
+      total?: number
+      offset?: number
+      limit?: number
+      has_more?: boolean
+    }>(`/drama_walker/catalog/list${qs ? `?${qs}` : ''}`)
   },
   detail: (type: ContentType, id: string, unitId?: string) => {
     const p = new URLSearchParams({ type, id })

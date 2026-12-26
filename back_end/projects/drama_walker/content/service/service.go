@@ -40,6 +40,52 @@ func (s *ContentService) List(typ, q string) ([]Item, error) {
 	return s.catalog.List(typ, q)
 }
 
+type ListPageResult struct {
+	Items   []Item
+	Total   int
+	Offset  int
+	Limit   int
+	HasMore bool
+}
+
+// ListPage 校验分页参数后读取切片。搜索继续走全量 List。
+func (s *ContentService) ListPage(typ, q, sort string, offset, limit int, hasLimit bool) (*ListPageResult, error) {
+	if sort != "" && sort != "heat" {
+		return nil, ErrParamInvalid
+	}
+	if offset < 0 {
+		return nil, ErrParamInvalid
+	}
+	if hasLimit && (limit < 1 || limit > 50) {
+		return nil, ErrParamInvalid
+	}
+	useLimit := 0
+	if hasLimit {
+		useLimit = limit
+	}
+	items, total, err := s.catalog.ListPage(typ, q, sort, offset, useLimit)
+	if err != nil {
+		return nil, err
+	}
+	outLimit := limit
+	if !hasLimit {
+		outLimit = total
+		if offset > 0 && offset < total {
+			outLimit = total - offset
+		} else if offset >= total {
+			outLimit = 0
+		}
+	}
+	hasMore := offset+len(items) < total
+	return &ListPageResult{
+		Items:   items,
+		Total:   total,
+		Offset:  offset,
+		Limit:   outLimit,
+		HasMore: hasMore,
+	}, nil
+}
+
 func (s *ContentService) Detail(typ, id string) (*Item, error) {
 	return s.catalog.Detail(typ, id)
 }

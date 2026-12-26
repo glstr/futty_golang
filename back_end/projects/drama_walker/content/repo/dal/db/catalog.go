@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"sync"
 
@@ -124,6 +125,34 @@ func (s *CatalogService) List(typ, q string) ([]model.Item, error) {
 		out = append(out, sum)
 	}
 	return out, nil
+}
+
+// ListPage 在 List 过滤结果上可选按 heat 排序后再切片。limit<=0 时返回从 offset 起的剩余条目。
+func (s *CatalogService) ListPage(typ, q, sortKey string, offset, limit int) ([]model.Item, int, error) {
+	items, err := s.List(typ, q)
+	if err != nil {
+		return nil, 0, err
+	}
+	if sortKey == "heat" {
+		sort.SliceStable(items, func(i, j int) bool {
+			return items[i].Heat > items[j].Heat
+		})
+	}
+	total := len(items)
+	if offset < 0 {
+		offset = 0
+	}
+	if offset >= total {
+		return []model.Item{}, total, nil
+	}
+	end := total
+	if limit > 0 {
+		end = offset + limit
+		if end > total {
+			end = total
+		}
+	}
+	return items[offset:end], total, nil
 }
 
 func (s *CatalogService) Detail(typ, id string) (*model.Item, error) {

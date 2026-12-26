@@ -54,6 +54,41 @@ button {
   flex-wrap: wrap;
 }
 
+.home-hero {
+  text-align: center;
+  margin-bottom: 20px;
+}
+
+.home-hero .brand,
+.home-tagline {
+  text-align: center;
+}
+
+.home-tagline {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.home-fail {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+
+.home-fail button {
+  font: inherit;
+  color: var(--text);
+  background: var(--bg1);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 10px 16px;
+}
+
+.feed-sentinel {
+  height: 1px;
+}
+
 .nav-links {
   display: flex;
   flex-wrap: wrap;
@@ -195,6 +230,18 @@ button {
 
   .card h3 {
     font-size: 0.82rem;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 430px) {
+  .trend-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .feed-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
 }
 

@@ -8,6 +8,7 @@ import (
 // CatalogRepo 读取内容目录。当前只有文件实现。
 type CatalogRepo interface {
 	List(typ, q string) ([]model.Item, error)
+	ListPage(typ, q, sort string, offset, limit int) ([]model.Item, int, error)
 	Detail(typ, id string) (*model.Item, error)
 }
 
