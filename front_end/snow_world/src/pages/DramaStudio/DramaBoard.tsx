@@ -231,7 +231,7 @@ export default function DramaBoard() {
               onClick={async () => {
                 setBusy(true)
                 try {
-                  let last = p
+                  let last: (DramaProject & { error_code: number; error_msg?: string }) | null = null
                   for (const { sh } of allShots) {
                     if (sh.status === 'success' || sh.status === 'skipped') continue
                     last = await dramaAPI.shotAction({
@@ -240,7 +240,7 @@ export default function DramaBoard() {
                       action: 'enqueue',
                     })
                   }
-                  apply(last)
+                  if (last) apply(last)
                 } finally {
                   setBusy(false)
                 }

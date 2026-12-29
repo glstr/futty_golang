@@ -203,6 +203,8 @@ function Trace({ rows }: { rows: RecCard[] }) {
 function Detail({ userId, onError }: { userId: string; onError: (s: string) => void }) {
   const loc = useLocation()
   const id = loc.pathname.split('/').pop() || ''
+  const [item, setItem] = useState<RecItem | null>(null)
+  const [cards, setCards] = useState<RecCard[]>([])
   useEffect(() => {
     if (!id) return
     recommendApi.event({ user_id: userId, item_id: id, type: 'click', scene: 'home' }).catch(() => undefined)

@@ -961,6 +961,7 @@ show_help() {
   restart     重启所有服务 (停止 → 启动)
   status      查看所有服务状态
   health      执行健康检查
+  doctor      环境自检（Go/Node 版本、端口占用、配置文件、脚本权限），不启停服务
   rebuild     强制重新构建后端并启动
   logs [be|fe|ch-be|ch-fe|maker|seller]  查看日志
 
@@ -1038,6 +1039,135 @@ run_health_check() {
     log_success "健康检查完成"
 }
 
+NODE_MIN_MAJOR=18
+DOCTOR_PASS=0
+DOCTOR_FAIL=0
+
+doctor_pass() { echo "[PASS] $1"; DOCTOR_PASS=$((DOCTOR_PASS + 1)); }
+doctor_fail() { echo "[FAIL] $1"; DOCTOR_FAIL=$((DOCTOR_FAIL + 1)); }
+
+# 点分版本号 a >= b 时返回 0；每段只取数字
+version_ge() {
+    local IFS=.
+    local -a a b
+    read -r -a a <<< "$1"
+    read -r -a b <<< "$2"
+    local i x y
+    for i in 0 1 2; do
+        x=$(echo "${a[$i]:-0}" | tr -cd '0-9'); x=${x:-0}
+        y=$(echo "${b[$i]:-0}" | tr -cd '0-9'); y=${y:-0}
+        if [ "$((10#$x))" -gt "$((10#$y))" ]; then return 0; fi
+        if [ "$((10#$x))" -lt "$((10#$y))" ]; then return 1; fi
+    done
+    return 0
+}
+
+# 监听进程在 log/*.pid 里，或命令行、工作目录含本项目路径，算本项目服务
+is_project_pid() {
+    local pid=$1
+    if cat "$LOG_DIR"/*.pid 2>/dev/null | grep -qx "$pid"; then return 0; fi
+    if ps -o command= -p "$pid" 2>/dev/null | grep -qF "$PROJECT_ROOT"; then return 0; fi
+    if lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | grep -qF "n$PROJECT_ROOT"; then return 0; fi
+    return 1
+}
+
+doctor_ports() {
+    local port pids pid name foreign has_lsof=1
+    command -v lsof >/dev/null 2>&1 || has_lsof=0
+    for port in $BACKEND_PORT $PPROF_PORT $FRONTEND_PORT $DRAMA_WALKER_BE_PORT $DRAMA_MAKER_BE_PORT \
+        $DRAMA_SELLER_BE_PORT $DRAMA_OPS_BE_PORT $DRAMA_WALKER_FE_PORT $DRAMA_OPS_FE_PORT; do
+        if [ "$has_lsof" = 0 ]; then
+            doctor_fail "端口 $port 无法检查：找不到 lsof"
+            continue
+        fi
+        pids=$(lsof -nP -iTCP:"$port" -sTCP:LISTEN -t 2>/dev/null | sort -u || true)
+        if [ -z "$pids" ]; then
+            doctor_pass "端口 $port 空闲"
+            continue
+        fi
+        foreign=""
+        for pid in $pids; do
+            if ! is_project_pid "$pid"; then
+                name=$(ps -o comm= -p "$pid" 2>/dev/null | xargs basename 2>/dev/null || echo "?")
+                foreign="$name (PID=$pid)"
+                break
+            fi
+        done
+        if [ -n "$foreign" ]; then
+            doctor_fail "端口 $port 被 $foreign 占用，不是本项目服务"
+        else
+            doctor_pass "端口 $port 被本项目服务占用 (PID=$(echo "$pids" | tr '\n' ' ' | sed 's/ $//'))"
+        fi
+    done
+}
+
+run_doctor() {
+    local want have node_major f
+    want=$(awk '$1 == "go" { print $2; exit }' "$PROJECT_ROOT/back_end/go.mod" 2>/dev/null || true)
+    if ! command -v go >/dev/null 2>&1; then
+        doctor_fail "找不到 go"
+    else
+        have=$(go version 2>/dev/null | awk '{ print $3 }' | sed 's/^go//')
+        if [ -z "$want" ]; then
+            doctor_fail "back_end/go.mod 里没有 go 指令"
+        elif version_ge "$have" "$want"; then
+            doctor_pass "go ${have}，满足 go.mod 要求的 $want"
+        else
+            doctor_fail "go $have 低于 go.mod 要求的 $want"
+        fi
+    fi
+
+    if ! command -v node >/dev/null 2>&1; then
+        doctor_fail "找不到 node"
+    else
+        have=$(node -v 2>/dev/null | sed 's/^v//')
+        node_major=$(echo "$have" | cut -d. -f1 | tr -cd '0-9')
+        if [ "${node_major:-0}" -ge "$NODE_MIN_MAJOR" ]; then
+            doctor_pass "node ${have}，不低于 $NODE_MIN_MAJOR"
+        else
+            doctor_fail "node $have 低于 $NODE_MIN_MAJOR"
+        fi
+    fi
+    if command -v npm >/dev/null 2>&1; then
+        doctor_pass "npm $(npm -v 2>/dev/null || echo '?')"
+    else
+        doctor_fail "找不到 npm"
+    fi
+
+    doctor_ports
+
+    for f in "$PROJECT_ROOT/back_end/conf/snow.conf" "$FRONTEND_DIR/package.json" \
+        "$DRAMA_WALKER_FE_DIR/package.json" "$DRAMA_OPS_FE_DIR/package.json"; do
+        if [ -r "$f" ]; then
+            doctor_pass "配置文件 ${f#"$PROJECT_ROOT"/} 可读"
+        else
+            doctor_fail "配置文件 ${f#"$PROJECT_ROOT"/} 不存在或不可读"
+        fi
+    done
+
+    local self="$SCRIPT_DIR/start_all.sh"
+    if [ -x "$self" ]; then
+        doctor_pass "scripts/start_all.sh 有执行权限"
+    else
+        doctor_fail "scripts/start_all.sh 没有执行权限（chmod +x）"
+    fi
+    if bash -n "$self" 2>/dev/null; then
+        doctor_pass "scripts/start_all.sh 语法检查通过"
+    else
+        doctor_fail "scripts/start_all.sh 语法检查不通过（bash -n）"
+    fi
+    for f in "$BIN_DIR" "$LOG_DIR"; do
+        if [ -d "$f" ] && [ -w "$f" ]; then
+            doctor_pass "${f#"$PROJECT_ROOT"/}/ 可写"
+        else
+            doctor_fail "${f#"$PROJECT_ROOT"/}/ 不存在或不可写"
+        fi
+    done
+
+    echo "doctor: $DOCTOR_PASS 项通过，$DOCTOR_FAIL 项不通过"
+    [ "$DOCTOR_FAIL" -eq 0 ]
+}
+
 COMMAND=${1:-start}
 shift || true
 
@@ -1100,6 +1230,9 @@ case "$COMMAND" in
         ;;
     health)
         run_health_check
+        ;;
+    doctor)
+        run_doctor
         ;;
     rebuild)
         stop_backend

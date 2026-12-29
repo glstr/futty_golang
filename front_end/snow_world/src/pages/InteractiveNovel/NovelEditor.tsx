@@ -30,11 +30,13 @@ function normalizeDoc(r: NovelDoc): NovelDoc {
     stats: r.stats || [],
     story_map: r.story_map || null,
     nodes: (r.nodes || []).map((n) => ({
-      speaker_id: '', far_url: '', fore_url: '', portrait_l: '', portrait_c: '', portrait_r: '',
-      inherit_visual: false, effects: [], jump_id: '', call_id: '', end_call: false, force_save: false,
-      return_title: false, note: '', bgm: '', stop_bgm: false,
-      sfx: '', weather: 'none', pause_ms: 0, flash: false, flash_color: '', shake: false, shake_level: 3,
-      unlock_cg: false, unlock_bgm: false,
+      ...{
+        speaker_id: '', far_url: '', fore_url: '', portrait_l: '', portrait_c: '', portrait_r: '',
+        inherit_visual: false, effects: [], jump_id: '', call_id: '', end_call: false, force_save: false,
+        return_title: false, note: '', bgm: '', stop_bgm: false,
+        sfx: '', weather: 'none', pause_ms: 0, flash: false, flash_color: '', shake: false, shake_level: 3,
+        unlock_cg: false, unlock_bgm: false,
+      },
       ...n,
       effects: n.effects || [],
       choices: (n.choices || []).map((c) => ({ ...c, effects: c.effects || [] })),
